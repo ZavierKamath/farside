@@ -1,0 +1,13 @@
+# Local gallery proofs and layout checks
+/.check/
+/.trial/
+/chapters/assembled.html
+/chapters/thread.html
+
+# Local development
+node_modules/
+__pycache__/
+.venv/
+.env
+.env.local
+.DS_Store

@@ -1,0 +1,8 @@
+<style>
+#artwork .stage{position:relative;isolation:isolate}
+#artwork .stage::before{display:none}
+#artwork.compact .stage{padding:46px 14px 32px;background:#141619;overflow:hidden;justify-items:end}
+#artwork.compact .stage::before{content:'  probe.py     ground.py\A\A  1   from mission import plan\A  2\A  3   def decide(state):\A  4       action = plan(state)\A  5       if action is None:\A  6           return []\A  7       return [action]\A  8\A  9   ▏';display:block;z-index:-1;position:absolute;inset:0;font:14px/1.8 monospace;color:#b8c4cd;white-space:pre;background:linear-gradient(#2d3034 32px,transparent 32px)}
+#artwork.compact .stage img{box-shadow:0 9px 32px #0008;border-radius:6px;outline:1px solid #7776}
+@media(max-width:670px){#artwork.compact .stage img{max-width:70%}#artwork.compact .stage::before{font-size:12px}}
+</style>

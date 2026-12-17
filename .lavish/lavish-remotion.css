@@ -1,0 +1,240 @@
+:root {
+  color-scheme: dark;
+  --ink: #1b1e2b;
+  --panel: #252938;
+  --panel-strong: #303545;
+  --paper: #aab8ea;
+  --muted: #7886b3;
+  --line: #373c50;
+  --amber: #fff3a6;
+  --blue: #a8d8ff;
+  --green: #53f2ce;
+  --pink: #f37eb6;
+  --accent: var(--amber);
+  --page-gutter: clamp(24px, 6vw, 82px);
+  --content-width: 1180px;
+  font-family: Consolas, "Courier New", monospace;
+  background: var(--ink);
+  color: var(--paper);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  min-height: 100%;
+  margin: 0;
+  background: var(--ink);
+  color: var(--paper);
+}
+
+body {
+  font-family: Consolas, "Courier New", monospace;
+  font-size: 16px;
+  line-height: 1.45;
+}
+
+:where(.grid, .flex, [style*="display: grid"], [style*="display:grid"], [style*="display: flex"], [style*="display:flex"]) > * {
+  min-width: 0;
+}
+
+:where(p, h1, h2, h3, h4, h5, h6, li, dd, blockquote, figcaption, td, th, .badge, .label) {
+  overflow-wrap: anywhere;
+}
+
+:where(img, svg, video, canvas, iframe) {
+  max-width: 100%;
+  height: auto;
+}
+
+.lavish-page {
+  width: min(100%, calc(var(--content-width) + 2 * var(--page-gutter)));
+  margin: 0 auto;
+  padding: clamp(42px, 7vw, 88px) var(--page-gutter) 96px;
+}
+
+.lavish-header {
+  display: grid;
+  gap: 24px;
+  padding-bottom: 34px;
+  border-bottom: 1px solid var(--line);
+}
+
+.lavish-eyebrow,
+.lavish-label {
+  margin: 0;
+  color: var(--accent);
+  font-size: clamp(0.78rem, 1.3vw, 0.94rem);
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+
+.lavish-title {
+  max-width: 15ch;
+  margin: 0;
+  color: var(--paper);
+  font-size: clamp(2.6rem, 7vw, 5.1rem);
+  font-weight: 800;
+  letter-spacing: -0.045em;
+  line-height: 0.98;
+}
+
+.lavish-lede {
+  max-width: 72ch;
+  margin: 0;
+  color: var(--muted);
+  font-size: clamp(1.05rem, 2.2vw, 1.45rem);
+  font-weight: 600;
+}
+
+.lavish-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
+  gap: 18px;
+  margin-top: 30px;
+}
+
+.lavish-panel,
+.lavish-callout,
+.lavish-stat {
+  position: relative;
+  padding: clamp(24px, 4vw, 44px);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.lavish-panel--strong {
+  background: var(--panel-strong);
+}
+
+.lavish-panel--blue {
+  border-color: var(--blue);
+}
+
+.lavish-callout {
+  border-left: 8px solid var(--accent);
+}
+
+.lavish-panel::after,
+.lavish-callout::after {
+  position: absolute;
+  right: 18px;
+  top: 18px;
+  width: 9px;
+  height: 9px;
+  background: var(--accent);
+  content: "";
+  transform: rotate(45deg);
+}
+
+.lavish-panel h2,
+.lavish-panel h3,
+.lavish-callout h2,
+.lavish-callout h3 {
+  margin: 18px 0 12px;
+  color: var(--paper);
+  line-height: 1.05;
+}
+
+.lavish-panel p,
+.lavish-callout p {
+  margin: 0;
+  color: var(--muted);
+}
+
+.lavish-stat__value {
+  color: var(--accent);
+  font-size: clamp(3.6rem, 10vw, 8.5rem);
+  font-weight: 700;
+  letter-spacing: -0.065em;
+  line-height: 0.82;
+}
+
+.lavish-rule,
+.lavish-progress {
+  width: 100%;
+  height: 2px;
+  background: var(--line);
+}
+
+.lavish-progress > span {
+  display: block;
+  width: var(--progress, 50%);
+  height: 100%;
+  background: var(--accent);
+}
+
+.lavish-table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--line);
+}
+
+.lavish-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--panel);
+}
+
+.lavish-table th,
+.lavish-table td {
+  padding: 16px 18px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+
+.lavish-table th {
+  color: var(--blue);
+  font-size: 0.78rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.lavish-table td {
+  color: var(--paper);
+}
+
+.lavish-muted {
+  color: var(--muted);
+}
+
+.lavish-accent-amber {
+  --accent: var(--amber);
+}
+
+.lavish-accent-blue {
+  --accent: var(--blue);
+}
+
+.lavish-accent-green {
+  --accent: var(--green);
+}
+
+.lavish-accent-pink {
+  --accent: var(--pink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 3px;
+}
+
+@media (max-width: 640px) {
+  .lavish-page {
+    padding-top: 34px;
+  }
+
+  .lavish-panel,
+  .lavish-callout,
+  .lavish-stat {
+    padding: 24px;
+  }
+}

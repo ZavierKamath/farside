@@ -1,0 +1,29 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Three coding games worth a whole campaign</title><style>* { box-sizing: border-box; min-width: 0 }
+body { margin: 0; background: #fcfbf8; color: #242521; font: 18px/1.55 system-ui, sans-serif }
+main { max-width: 42rem; margin: auto; padding: 3rem 1.15rem 5rem; overflow-wrap: anywhere }
+h1,h2,h3 { line-height: 1.16; letter-spacing: -.033em; font-weight: 630; text-wrap: balance }
+h1 { margin: 0 0 .7em; font-size: clamp(1.9rem,5vw,2.45rem) }
+h2 { margin: 2.2em 0 .55em; font-size: 1.45em }
+p { margin: .7em 0 }
+figure { margin: 1.3em 0 }
+img,svg,video { display: block; max-width: 100%; height: auto }
+svg { width: 100% }
+figcaption,footer { font-size: .89em }
+a { color: inherit; text-underline-offset: .16em }
+button,input,select { font: inherit; max-width: 100% }
+button,summary { cursor: pointer }
+:focus-visible { outline: 2px solid currentColor; outline-offset: 4px }
+@media(max-width:480px){ body {font-size: 16px} main {padding-top: 1.5rem} }
+</style><style>
+h1,h2{font-family:Georgia,serif;font-weight:normal;letter-spacing:-.025em}h1{font-size:clamp(2.1rem,5vw,3rem)}h2{font-size:2rem}h3{font-size:1.05em;margin:1.8em 0 .6em}nav{display:flex;flex-wrap:wrap;gap:.35em 1.1em;font-size:.9em;margin:1.6em 0}figure{margin:1.6em auto;max-width:34rem}svg{font:12px system-ui,sans-serif;fill:#242521}svg path{stroke-linejoin:round;stroke-linecap:round}figcaption{margin-top:.65rem}button{background:transparent;border:none;padding:0;text-decoration:underline;text-underline-offset:3px;color:inherit;font-weight:550}ol{padding-left:1.55em}li{margin:.85em 0;padding-left:.18em}li::marker{font-variant-numeric:tabular-nums}strong{font-weight:620}code,samp{font: .9em ui-monospace,monospace}details{margin:1.1em 0}summary{font-weight:570}details p,dd{font-size:.94em}dl{margin:1em 0}dd{margin:.25em 0 1.05em}dt{font-weight:550}footer{margin-top:3em}output{display:block;margin-bottom:.45em}.fixed .before,figure:not(.fixed) .after{display:none}figure:not(.fixed) .before{display:inline}figure svg{overflow:visible}section{scroll-margin:1em}a:hover,button:hover{color:#185e81}p{line-height:1.55}svg .sm{font-size:10.5px}svg .label{font-size:13px;font-weight:550}svg .mute{fill:#555954}svg .white{fill:white}figure button{font-size:.98em} @media print{details>*{display:block!important}button,nav{display:none}figure{break-inside:avoid}}
+</style><style>body,main{background:transparent;color:var(--foreground);padding:0;font-size:16px}h2{margin:0;font-size:1.6em}svg{background:#fcfbf8;padding:16px;border-radius:var(--radius)}</style><main><h2>One More Train</h2>
+<p>You own a railway. Lay track with the mouse. Write the dispatcher that decides where each train goes and when it can leave. Deliveries pay for new routes, but extra track is expensive.</p>
+<figure data-demo><svg viewBox="0 0 360 149" role="img" aria-label="A freight train needs three free minutes on the bridge. Postponing one express creates the gap it needs.">
+<text x="5" y="16">Quarry</text><text x="178" y="16" text-anchor="middle">Single bridge</text><text x="355" y="16" text-anchor="end">Port</text>
+<path d="M16 40H344M49 40L69 59H108L127 40" fill="none" stroke="#333b36" stroke-width="3" /><path d="M142 32H219M142 48H219" stroke="#397990" stroke-width="2" /><circle cx="16" cy="40" r="6" /><circle cx="344" cy="40" r="6" />
+<path d="M269 40h22" stroke="#286785" stroke-width="10" /><g class="before"><path d="M75 59h26" stroke="#b54b23" stroke-width="10" /></g><g class="after"><path d="M167 40h26" stroke="#b54b23" stroke-width="10" /></g>
+<g text-anchor="middle" class="sm"><text x="14" y="94">0</text><text x="97" y="94">3</text><text x="180" y="94">6</text><text x="263" y="94">9</text><text x="346" y="94">12</text></g><path d="M14 100H346" stroke="#999" />
+<g fill="#286785"><rect x="14" y="104" width="27.67" height="17" /><rect x="180" y="104" width="27.67" height="17" /><rect x="263" y="104" width="27.67" height="17" /><rect class="before" x="97" y="104" width="27.67" height="17" /><rect class="after" x="124.67" y="104" width="27.67" height="17" /></g>
+<g class="before"><rect x="41.67" y="104" width="83" height="17" fill="none" stroke="#b54b23" stroke-width="2" stroke-dasharray="3 3" /><text x="42" y="139" fill="#9d3916">Freight needs 3 min</text></g><g class="after"><rect x="41.67" y="104" width="83" height="17" fill="#b54b23" /><text x="83" y="117" class="white sm" text-anchor="middle">Freight</text><text x="138" y="139" text-anchor="middle">1 min late</text></g><text x="355" y="139" text-anchor="end" fill="#286785">Express trains</text></svg>
+<figcaption><output aria-live="polite" data-alt="Freight crosses from minute 1 to 4. The second express leaves at 4. All later trains stay on time.">An express uses the bridge for one minute every three minutes. Freight never gets three clear minutes.</output><button data-alt="Restore the timetable">Hold the second express for one minute</button></figcaption></figure>
+</main><script>document.querySelectorAll('[data-demo]').forEach(f=>{const b=f.querySelector('button');b.onclick=()=>{f.classList.toggle('fixed');for(const e of f.querySelectorAll('[data-alt]')){const old=e.textContent;e.textContent=e.dataset.alt;e.dataset.alt=old}}})</script></html>

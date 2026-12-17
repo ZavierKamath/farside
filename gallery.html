@@ -1,0 +1,250 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>By hand · Five games for people who miss coding</title><style>:root {
+  color-scheme: dark;
+  --ink: #1b1e2b;
+  --panel: #252938;
+  --panel-strong: #303545;
+  --paper: #aab8ea;
+  --muted: #7886b3;
+  --line: #373c50;
+  --amber: #fff3a6;
+  --blue: #a8d8ff;
+  --green: #53f2ce;
+  --pink: #f37eb6;
+  --accent: var(--amber);
+  --page-gutter: clamp(24px, 6vw, 82px);
+  --content-width: 1180px;
+  font-family: Consolas, "Courier New", monospace;
+  background: var(--ink);
+  color: var(--paper);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  min-height: 100%;
+  margin: 0;
+  background: var(--ink);
+  color: var(--paper);
+}
+
+body {
+  font-family: Consolas, "Courier New", monospace;
+  font-size: 16px;
+  line-height: 1.45;
+}
+
+:where(.grid, .flex, [style*="display: grid"], [style*="display:grid"], [style*="display: flex"], [style*="display:flex"]) > * {
+  min-width: 0;
+}
+
+:where(p, h1, h2, h3, h4, h5, h6, li, dd, blockquote, figcaption, td, th, .badge, .label) {
+  overflow-wrap: anywhere;
+}
+
+:where(img, svg, video, canvas, iframe) {
+  max-width: 100%;
+  height: auto;
+}
+
+.lavish-page {
+  width: min(100%, calc(var(--content-width) + 2 * var(--page-gutter)));
+  margin: 0 auto;
+  padding: clamp(42px, 7vw, 88px) var(--page-gutter) 96px;
+}
+
+.lavish-header {
+  display: grid;
+  gap: 24px;
+  padding-bottom: 34px;
+  border-bottom: 1px solid var(--line);
+}
+
+.lavish-eyebrow,
+.lavish-label {
+  margin: 0;
+  color: var(--accent);
+  font-size: clamp(0.78rem, 1.3vw, 0.94rem);
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+
+.lavish-title {
+  max-width: 15ch;
+  margin: 0;
+  color: var(--paper);
+  font-size: clamp(2.6rem, 7vw, 5.1rem);
+  font-weight: 800;
+  letter-spacing: -0.045em;
+  line-height: 0.98;
+}
+
+.lavish-lede {
+  max-width: 72ch;
+  margin: 0;
+  color: var(--muted);
+  font-size: clamp(1.05rem, 2.2vw, 1.45rem);
+  font-weight: 600;
+}
+
+.lavish-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
+  gap: 18px;
+  margin-top: 30px;
+}
+
+.lavish-panel,
+.lavish-callout,
+.lavish-stat {
+  position: relative;
+  padding: clamp(24px, 4vw, 44px);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.lavish-panel--strong {
+  background: var(--panel-strong);
+}
+
+.lavish-panel--blue {
+  border-color: var(--blue);
+}
+
+.lavish-callout {
+  border-left: 8px solid var(--accent);
+}
+
+.lavish-panel::after,
+.lavish-callout::after {
+  position: absolute;
+  right: 18px;
+  top: 18px;
+  width: 9px;
+  height: 9px;
+  background: var(--accent);
+  content: "";
+  transform: rotate(45deg);
+}
+
+.lavish-panel h2,
+.lavish-panel h3,
+.lavish-callout h2,
+.lavish-callout h3 {
+  margin: 18px 0 12px;
+  color: var(--paper);
+  line-height: 1.05;
+}
+
+.lavish-panel p,
+.lavish-callout p {
+  margin: 0;
+  color: var(--muted);
+}
+
+.lavish-stat__value {
+  color: var(--accent);
+  font-size: clamp(3.6rem, 10vw, 8.5rem);
+  font-weight: 700;
+  letter-spacing: -0.065em;
+  line-height: 0.82;
+}
+
+.lavish-rule,
+.lavish-progress {
+  width: 100%;
+  height: 2px;
+  background: var(--line);
+}
+
+.lavish-progress > span {
+  display: block;
+  width: var(--progress, 50%);
+  height: 100%;
+  background: var(--accent);
+}
+
+.lavish-table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--line);
+}
+
+.lavish-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--panel);
+}
+
+.lavish-table th,
+.lavish-table td {
+  padding: 16px 18px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+
+.lavish-table th {
+  color: var(--blue);
+  font-size: 0.78rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.lavish-table td {
+  color: var(--paper);
+}
+
+.lavish-muted {
+  color: var(--muted);
+}
+
+.lavish-accent-amber {
+  --accent: var(--amber);
+}
+
+.lavish-accent-blue {
+  --accent: var(--blue);
+}
+
+.lavish-accent-green {
+  --accent: var(--green);
+}
+
+.lavish-accent-pink {
+  --accent: var(--pink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 3px;
+}
+
+@media (max-width: 640px) {
+  .lavish-page {
+    padding-top: 34px;
+  }
+
+  .lavish-panel,
+  .lavish-callout,
+  .lavish-stat {
+    padding: 24px;
+  }
+}
+</style><style>
+*{min-width:0}body{font-size:16px}h1,h2,p,figure{margin:0}h1{font-size:clamp(38px,6vw,70px);letter-spacing:-.065em;line-height:1;color:var(--amber)}h2{font-size:clamp(26px,4vw,36px);line-height:1.1;letter-spacing:-.04em;color:var(--blue)}small,summary,.tag{font-size:13px;text-transform:uppercase;letter-spacing:.09em;color:var(--green)}p{max-width:74ch}header p{font-size:18px}article{padding:34px 0;border-bottom:1px solid var(--line);display:grid;gap:20px}.pair{display:grid;grid-template-columns:1.16fr 1fr;gap:28px;align-items:center}.copy,header,section{display:grid;gap:14px}svg{display:block;width:100%}figcaption{margin-top:12px;font-size:14px}b{color:var(--amber);font-weight:500}a{color:var(--blue);text-underline-offset:4px}nav,.buttons{display:flex;gap:10px 20px;flex-wrap:wrap}section{padding:26px 0}summary,button{cursor:pointer}summary{padding:12px 0}button,input{font:inherit;padding:8px 12px;border:1px solid var(--muted);background:var(--ink);color:var(--amber);max-width:100%}button:hover,button:first-child{background:var(--green);color:var(--ink)}:focus-visible{outline:3px solid var(--pink)}.demo{background:var(--panel);border-left:5px solid var(--green);padding:18px;display:grid;gap:12px}.strip{display:grid;grid-template-columns:repeat(8,1fr);gap:3px}.strip span{background:var(--panel-strong);text-align:center;padding:6px 0;color:var(--blue)}.strip .bad{color:var(--pink);border-bottom:2px solid}.strip .now{background:var(--amber);color:var(--ink)}input{width:14ch;padding:5px}output{color:var(--green)}details p{margin:10px 0}.tags{display:flex;flex-wrap:wrap;gap:6px}.tags span{background:var(--panel);padding:6px 9px;font-size:14px}.tag{margin-bottom:6px}footer{padding:26px 0} @media(max-width:900px){.pair{grid-template-columns:1fr;gap:18px}.lavish-page{max-width:700px}.demo{padding:12px}.buttons{gap:8px}header p{font-size:16px}}
+</style><style>:root,body,main.lavish-page{background:transparent;padding:0;color:var(--foreground);--panel:var(--card);--panel-strong:var(--secondary);--line:var(--border);--green:var(--success);--amber:var(--foreground);--blue:var(--primary);--pink:var(--destructive);--ink:var(--background)}header.lavish-header{border:none;padding:0}button:first-child{color:var(--background)}</style><style>.plates{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 14px}.plates figure:first-child{grid-column:1/-1}figcaption{margin:6px 0;font-size:14px}svg{aspect-ratio:600/330}@media(max-width:490px){.plates{grid-template-columns:1fr}}</style><main class="plates"><figure><svg viewBox="0 0 600 330" id="music"></svg><figcaption><b>Second Chair</b> / Punched piano rolls</figcaption></figure><figure><svg viewBox="0 0 600 330" id="birds"></svg><figcaption><b>Borrowed Wings</b> / Cyanotype</figcaption></figure><figure><svg viewBox="0 0 600 330" id="stage"></svg><figcaption><b>The Understudy</b> / Shadow theatre</figcaption></figure><figure><svg viewBox="0 0 600 330" id="cloth"></svg><figcaption><b>Selvedge</b> / Counted thread</figcaption></figure><figure><svg viewBox="0 0 600 330" id="orbit"></svg><figcaption><b>A Second Sun</b> / Banknote engraving</figcaption></figure></main><script>
+const $=id=>document.getElementById(id),many=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join(''),{cos,sin,PI}=Math,T=2*PI;let seed=41;function r(){seed=seed*16807%2147483647;return seed/2147483647}const rect=(x,y,w,h,c)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}"/>`,circle=(x,y,a,c)=>`<circle cx="${x}" cy="${y}" r="${a}" fill="${c}"/>`,path=(d,c,s='none',w=1)=>`<path d="${d}" fill="${c}" stroke="${s}" stroke-width="${w}"/>`,draw=(id,c,body)=>$(id).innerHTML=rect(0,0,600,330,c)+body+`<g opacity=".19">${many(900,()=>circle(r()*600,r()*330,r()*1.1,r()>.5?'#fff':'#291500'))}</g>`;
+draw('music','#482521',`<g transform="rotate(-11 300 165)">${many(2,k=>`<g transform="translate(-50 ${k*157+15})">${rect(0,0,720,144,k?'#e1b260':'#f9e5b7')}${many(17,i=>rect(0,5+i*8,720,.5,'#976742'))}${many(36,i=>rect(i*20,8,9,5,'#522c25')+rect(i*20,132,9,5,'#522c25')+many(i%4===1?3:1,j=>rect(i*20,24+8*((Math.floor(5+4*sin((k?-i:i)*.53))+j*3)%13),16,6,k?'#6f3024':'#362027')))}</g>`)}${rect(372,-50,48,440,'#672f1f')}${rect(370,-50,32,440,'#c84327')}${many(30,i=>rect(349,i*12,48,6,'#602919')+rect(348,i*12,45,4,'#ffda83')+circle(390,i*12+2,2,'#994924'))}</g>`);
+draw('birds','#063d83',many(85,i=>path(`M0 ${270+i} Q160 ${210+r()*80} 340 ${291+i} T610 ${240+i}`,'none','#2965a0',.8))+path('M436 330L454 213L481 182L499 117L522 104L552 52L568 66L604 19V330Z','#c6e1e6')+many(64,i=>path(`M${478+r()*150} ${160+r()*170}l${r()*45} -115`,'none','#5485aa',r()*2))+many(510,i=>{let t=r(),x=18+t*475,y=162+67*sin(t*5.8)+57*(r()+r()+r()-1.5),s=.25+r()**4*1.45;return `<g transform="translate(${x} ${y}) rotate(${27*cos(t*5.8)+r()*36-18}) scale(${s})">${path('M-11 -5Q-3 -5 0 0Q6 -7 12 -4Q5 -3 0 3Z','#e1f3ea')}</g>`}));
+const dark='#261821',gold='#e4a449';draw('stage','#8d2926',circle(222,170,156,'#eda94f')+circle(402,178,142,'#ffd77d')+many(2,i=>`<g transform="translate(${i?600:0} 0) scale(${i?-1:1} 1)">${many(9,j=>path(`M${j*26} 0Q${75+j*6} 117 53 186L${110-j*7} 320H0V0Z`,j%2?'#541e2a':'#6f2125'))}</g>`)+many(2,i=>`<g transform="translate(${i?410:198} ${i?102:80}) scale(${i?-1:1} 1)">${path('M-24 4Q-30 -39 19 -20L33 2L20 3L18 17L6 18L10 30L31 41L16 81L48 180H-62L-21 82L-30 44L-9 28Z',dark)}${path('M5 46L41 89L85 49','none',dark,14)}${circle(41,89,4,gold)+circle(5,46,4,gold)+circle(11,-4,2,gold)}${rect(-40,-24,76,5,dark)+rect(-25,-48,40,26,dark)+rect(-26,-33,43,4,'#b83724')}${path('M-5 128L-28 216M16 151L32 211','none',dark,11)}</g>`)+circle(298,129,11,dark)+circle(298,129,6,gold)+rect(295,137,6,35,dark)+rect(298,162,13,6,dark)+rect(0,287,600,43,dark)+many(24,i=>circle(12+i*25,301,3,gold)));
+draw('cloth','#301e21',`<g transform="rotate(7 300 165)">${many(84,j=>{let y=j*4-8;return rect(-30,y,585+r()*44,3.6,'#bb854d')+many(72,i=>{let a=Math.abs(i%18-9),b=Math.abs(j%36-18)/2,d=a+b;let c=['#812c21','#d25734','#f3bd6a','#283d3a','#ecc681','#b13622','#e05930','#571e22'][Math.floor(d)%8];if(i%18===0||j%36===0)c='#deb261';return rect(i*8-30,y,7.6,3.5,c)+rect(i*8-30,y,7,.55,'#f3bf77')})})}</g>`);
+draw('orbit','#e9dfbf',many(55,j=>{let a=j*T/55;return `<ellipse cx="295" cy="165" rx="${233+24*cos(5*a)}" ry="${74+47*sin(4*a)}" transform="rotate(${27*sin(a)} 295 165)" fill="none" stroke="#215150" stroke-width=".78"/>`})+many(2,k=>{let x=k?396:211,y=k?196:129;return many(92,i=>{let a=i*T/92;return path(`M${x+29*cos(a)} ${y+29*sin(a)}l${(i%2?12:28)*cos(a)} ${(i%2?12:28)*sin(a)}`,'none','#b74227',1)})+circle(x,y,26,'#b74227')+circle(x,y,21,'#e9dfbf')+circle(x,y,17,'#b74227')})+many(4,i=>`<circle cx="300" cy="165" r="${141+i*5}" stroke="#295353" stroke-width=".8" fill="none"/>`));
+</script></html>

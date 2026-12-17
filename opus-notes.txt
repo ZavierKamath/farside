@@ -1,0 +1,11 @@
+opus1.svg — Pastel low-poly diorama
+Situation: Asteroid, job 3. The probe touches the gravel to grab a sample. The ground barely pushes back, so the arm keeps sinking. The player's trigger in touch.py line 14 fired the thrusters at 1.9 s. The arm sank 12 cm and the probe collected 61 g. Build 11 waited longer, sank 31 cm and bent the arm.
+Why it works: Faceted lavender and peach rock under a low sun reads instantly as a tiny world, and it looks nothing like a NASA diagram. The push-back chart, the line of code and the depth gauge all point at the same instant. The replay bar says where the new build first differs from the old one, so a save turns into a visible before and after.
+
+opus2.svg — Green phosphor instrument screen
+Situation: Outer dwarf, 3 days before the only pass. The probe's code found the dwarf 1,840 km north of the plan and nudged its course, so 92% of the dwarf now falls inside the camera strip instead of 38%. It also stacked 12 noisy frames, tried 81 guesses for how fast a moon would drift, and found something too faint to see in any single frame.
+Why it works: One-colour CRT rendering suits a probe that is far away, running alone on old orders. The log shows file:line, what the code decided and what happened, like a terminal devs already read every day. "1 frame / 12 stacked / 81 guesses" explains the trick with pictures instead of maths. Two countdowns build the tension: time to the pass, and the last moment a command from home can still arrive.
+
+opus3.svg — Raw camera frame with a glass HUD
+Situation: Ice moon, plume flyby 3, 12-minute window. Radiation reset the probe after step 2. It woke with its saved step, flyby.py line 18 resumed at step 3, and it is now photographing the spray 1 minute after the player's predicted peak. A second row shows build 6, which kept its plan in memory, started over and missed step 4.
+Why it works: A backlit grey crescent with a glowing plume looks like a real raw spacecraft frame, so the place feels real without any explanation. Cyan marks everything the player's code controls and amber marks everything space did to it, so the story reads left to right: done, reset, resumed, still to do. The two build rows show why saving progress to storage matters without saying "idempotent".

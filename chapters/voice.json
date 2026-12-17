@@ -1,0 +1,140 @@
+{
+  "ui": {
+    "play": "Play",
+    "pause": "Pause",
+    "replay": "Replay",
+    "before": "Old code",
+    "after": "Fixed code",
+    "editor": "Code",
+    "closeEditor": "Hide code",
+    "previous": "Previous",
+    "next": "Next",
+    "seek": "Mission time",
+    "chapters": "Chapters",
+    "expand": "Larger",
+    "shrink": "Smaller",
+    "goal": "Goal",
+    "switch": "Switch between old and fixed code"
+  },
+  "chapters": [
+    {
+      "place": "Near moon",
+      "title": "The far side",
+      "goal": "Hold the photos while Earth is out of sight. Send all three once the radio link comes back.",
+      "common": [
+        "You're going around the back of the Moon. We lose you in a minute.",
+        "The camera takes three photos while we can't hear you."
+      ],
+      "before": [
+        "Your code sends each photo the moment it's taken.",
+        "Nobody was listening. All three are gone. Keep them until we're back."
+      ],
+      "after": [
+        "Your code holds each photo and waits for our signal.",
+        "Earth comes up over the edge. All three photos come in."
+      ]
+    },
+    {
+      "place": "Asteroid",
+      "title": "Touch and go",
+      "goal": "Lift the arm as soon as it has 60 grams of gravel, not after a fixed wait.",
+      "common": [
+        "The arm is coming down on the asteroid. The ground is loose gravel.",
+        "It needs 60 grams in the cup. The scale reads it as the arm sinks."
+      ],
+      "before": [
+        "Your code waits two full seconds, then lifts.",
+        "The gravel gave way. The arm sank 31 cm and bent. Lift on the weight."
+      ],
+      "after": [
+        "Your code lifts the moment the scale reads 60 grams.",
+        "Out at 12 cm, arm straight. A piece of the asteroid is coming home."
+      ]
+    },
+    {
+      "place": "Dust planet",
+      "title": "Around the canyon",
+      "goal": "When the scout's map changes, plan a new route to the beacon on the crater rim.",
+      "common": [
+        "The rover is driving to the beacon on the crater rim. It's a long way.",
+        "The scout flew ahead and found a gap in the canyon. The map changed."
+      ],
+      "before": [
+        "Your code keeps the route it planned this morning.",
+        "The rover stopped at the drop and it's still there. Replan on a new map."
+      ],
+      "after": [
+        "Your code plans again and goes north, around the head of the canyon.",
+        "The rover is at the beacon. You can see the whole crater from up there."
+      ]
+    },
+    {
+      "place": "Ice moon",
+      "title": "The fourth exposure",
+      "goal": "After a restart, read the last saved shot number from disk and carry on from there.",
+      "common": [
+        "The geyser on this moon goes off once. We get one try at it.",
+        "The camera takes three shots. Then the probe restarts."
+      ],
+      "before": [
+        "Your count lived in memory. After the restart it went back to zero.",
+        "It retook shot one and the spray came and went. Save the count to disk."
+      ],
+      "after": [
+        "Your code reads the disk. The last saved shot was 3, so it takes 4.",
+        "Shot 4 caught the spray. Ice, going straight up into the dark."
+      ]
+    },
+    {
+      "place": "Haze moon",
+      "title": "Three winds",
+      "goal": "Pick a height every 4 hours so the winds carry the balloon to the lake: high, then middle, then low.",
+      "common": [
+        "The balloon is drifting in thick orange haze. The lake is ahead.",
+        "Each height has its own wind. You can change height every 4 hours."
+      ],
+      "before": [
+        "Your code stays high the whole time.",
+        "The high wind took us past the lake. Drop lower to catch another wind."
+      ],
+      "after": [
+        "Your code flies high, then middle, then low. 4 hours each.",
+        "12 hours in, the balloon is over the lake. It's raining down there."
+      ]
+    },
+    {
+      "place": "Outer dwarf",
+      "title": "A moving target",
+      "goal": "Stack 12 photos so the moon stays sharp. Shift each one 1 pixel left for every frame since the first.",
+      "common": [
+        "We think this dwarf planet has a small moon. Too faint for one photo.",
+        "The camera takes 12 pictures. Stack them and faint things show up."
+      ],
+      "before": [
+        "Your code lines the photos up on the stars.",
+        "The moon moved between frames and smeared away. Line up on the moon."
+      ],
+      "after": [
+        "Your code shifts each photo 1 pixel left for every frame that's passed.",
+        "The stars leave dotted trails. The moon sits there, sharp. It's real."
+      ]
+    },
+    {
+      "place": "Next star",
+      "title": "Seven sails home",
+      "goal": "Split the photo across 10 sails so that any 6 that arrive are enough to rebuild all of it.",
+      "common": [
+        "Ten sails are coming back from the next star, carrying one photo.",
+        "The trip takes 4.2 years. Sails 2, 4 and 9 don't make it."
+      ],
+      "before": [
+        "Your code cut the photo into 10 strips, one strip per sail.",
+        "Three strips never came, so the photo has holes. Make any 6 enough."
+      ],
+      "after": [
+        "Your code spreads the photo so any 6 of the 10 can rebuild it.",
+        "7 sails made it. That's enough. There's a blue planet out there."
+      ]
+    }
+  ]
+}

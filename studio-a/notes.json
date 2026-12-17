@@ -1,0 +1,37 @@
+[
+  {
+    "title": "Clockwork pass",
+    "caption": "The rover stops at the cliff. Your code uses the scout’s map to plan a detour.",
+    "source": "Yonezawa Toys, Moon Rocket, Smithsonian National Air and Space Museum",
+    "url": "https://airandspace.si.edu/collection-objects/toy-tin-toy-moon-rocket/nasm_A20060092000",
+    "influence": "I gave the rover a stamped metal shell and a winding key that turns as the battery drains."
+  },
+  {
+    "title": "A moving target",
+    "caption": "Your code lines up 12 photos so the moon stays sharp while the stars leave dotted trails.",
+    "source": "Warren de la Rue, photographs of prominences during totality, Royal Society, PT/65/1/22",
+    "url": "https://catalogues.royalsociety.org/CalmView/Record.aspx?id=PT%2F65%2F1%2F22&src=CalmView.Catalog",
+    "influence": "I used the glare around an eclipsing disc to make the faint companion hard to spot."
+  },
+  {
+    "title": "The fourth exposure",
+    "caption": "After a crash, the probe checks the last photo it saved. It resumes in time to catch the spray.",
+    "source": "Kawase Hasui, Kegon Waterfall, Nikkō, 1931, Harvard Art Museums",
+    "url": "https://harvardartmuseums.org/collections/object/185191",
+    "influence": "I turned the waterfall upside down and cut the spray into the blue with narrow strokes of bare paper."
+  },
+  {
+    "title": "First contact",
+    "caption": "Your gripper stops closing when both sides feel pressure. The rock stays intact.",
+    "source": "Surveyor III surface sampler photographs, April 1967, Lunar and Planetary Institute",
+    "url": "https://www.lpi.usra.edu/resources/mapcatalog/Surveyor/press_releases/surveyor_III/",
+    "influence": "I put the camera low on the lander so you can judge the grip by the dust falling between the jaws."
+  },
+  {
+    "title": "Seven threads home",
+    "caption": "Each thread carries part of the report. Three break, but six would have been enough to read it.",
+    "source": "Paracas, Man’s mantle and two border fragments, Museum of Fine Arts, Boston, 16.34a–c",
+    "url": "https://collections.mfa.org/objects/456932/mans-mantle-and-two-border-fragments",
+    "influence": "I repeated a winged sail in different thread colors on dark wool and left frayed ends where signals broke off."
+  }
+]

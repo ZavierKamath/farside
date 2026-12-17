@@ -1,0 +1,189 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; worker-src blob:; connect-src 'none'; base-uri 'none'">
+<title>Far Side · The launch yard</title>
+<style>
+:root{color-scheme:dark;--fg:#efece4;--hint:#b4afa9;--line:#444448;--accent:#ffcd80;--well:#212328;font:15px/1.4 system-ui,sans-serif;color:var(--fg)}*{box-sizing:border-box}body{margin:0 auto;width:min(100%,848px)}main{width:100%}canvas{display:block;width:100%;height:auto;background:#152f48}button,textarea{font:inherit;color:inherit}button{cursor:pointer;border:none;padding:0;background:none;white-space:nowrap;min-height:36px}button:focus-visible,textarea:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}button:hover{color:var(--accent)}.row{display:flex;align-items:center;gap:17px}#bar{margin:4px 0 6px;font-size:14px;gap:15px}#bar button{min-width:30px}#count{font-family:Georgia,serif;font-size:19px;white-space:nowrap}#count b{font-weight:normal}#rate{color:var(--hint);font-size:13px;white-space:nowrap}#speed{margin-left:auto}#play{font-size:15px;line-height:1}#source{display:block;width:100%;font:clamp(12.5px,2.2vw,16px)/1.52 'SFMono-Regular',Consolas,'Liberation Mono',monospace;tab-size:2;padding:11px 14px;background:var(--well);border:0;border-radius:0;resize:vertical;min-height:94px;white-space:pre;outline-offset:-2px;caret-color:var(--accent);color:var(--fg)}#run{color:var(--accent)}#run:disabled{color:var(--hint);cursor:default}#tools{margin-top:4px;font-size:14px}#example{text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:4px}#status{margin-left:auto;font-size:13px;color:var(--hint)}#status.bad{color:#fa8d76}details{font-size:14px;border-top:1px solid var(--line);margin-top:5px;padding-top:10px}summary{color:var(--hint);cursor:pointer}details p{margin:7px 0 10px;max-width:71ch}code{font: .95em monospace;color:var(--accent)}#hint{margin:0 0 12px;font:clamp(17px,2.7vw,22px)/1.3 Georgia,serif;letter-spacing:-.014em}#hint code{font-size:.85em}#status:empty{display:none}#tools{flex-wrap:wrap;row-gap:0}#status.bad{width:100%;margin-bottom:6px;overflow-wrap:anywhere}
+@media(max-width:510px){#bar{gap:8px;margin-top:1px}#count{font-size:16px}#rate{font-size:12px}#bar button{min-width:25px}#tools{font-size:13px;gap:12px;row-gap:0}#status{font-size:12px}#hint{font-size:17px}#source{padding-inline:9px}#rate span{display:none}}
+/*standalone*/
+</style></head><body><main>
+<canvas width="1440" height="820" aria-label="Three rovers bring ice to a lunar launch pad. The dotted tracks show which ice each rover is chasing."></canvas>
+<div class="row" id="bar"><span id="count"><b id="fuel">0</b>/6 loads · <b id="flights">0 flights</b></span><span id="rate"></span><button id="speed" aria-label="Change simulation speed">1×</button><button id="play" aria-label="Pause" title="Pause">Ⅱ</button><button id="reset" title="Restart the yard with the current code" aria-label="Restart the yard" style="font-size:22px">↻</button></div>
+<p id="hint">Six loads of ice fuel a flight. Watch which ice the rovers pick.</p>
+<textarea id="source" rows="3" spellcheck="false" autocapitalize="off" aria-label="Rover program in JavaScript" autocomplete="off">function pick(ice) {
+  return ice[0];
+}</textarea>
+<div class="row" id="tools"><button id="run" title="Ctrl or Command + Enter">Run code</button><button id="example">Skip claimed ice</button><span role="status" id="status"></span></div>
+<details><summary>What can my code use?</summary><p>Each empty rover calls <code>pick(ice)</code> about four times a second. Return one chunk, or nothing to wait. The oldest chunk comes first. Each has <code>x</code>, <code>y</code>, <code>distance</code> from this rover and <code>claimed</code>. A claim means another rover picked it first this tick or is drilling there. Only one drill fits on each chunk.</p><p>Try picking the closest unclaimed chunk. Run your JavaScript with Ctrl + Enter. Loaded rovers finish their trip. The yard keeps running while you edit.</p></details>
+</main>
+<script>
+'use strict';
+const $=s=>document.querySelector(s),canvas=$('canvas'),c=canvas.getContext('2d'),art={},urls=/*assets*/{};
+const source=$('#source'),initial=source.value,claimed=initial.replace('ice[0]','ice.find(p => !p.claimed)');
+const colors=['#d53723','#134e91','#883066'];
+const locs=[[912,553],[1254,408],[664,707],[590,399],[1265,690],[964,713],[836,380],[1141,549],[718,546],[1054,383],[529,590]];
+const origin=[[362,393],[329,538],[334,692]];
+let rovers,ice,queue,clock,stored,flights,takeoff,deliveries,dust,tracks,order,paused=false,speed=1,simTime=0;
+function reset(){
+  clock=0;stored=flights=0;takeoff=-20;deliveries=[];tracks=[];dust=[];order=0;queue=[];
+  ice=locs.slice(0,7).map(([x,y],id)=>({x,y,id,born:-1}));
+  rovers=origin.map(([x,y],i)=>({x,y,home:{x,y},i,face:1,load:false,target:null,angle:0,markX:x,markY:y}));
+  for(let i=7;i<locs.length;i++)queue.push({id:i,when:5+i});
+  simTime=0;updateScore();if(active)ask(active);paint();
+}
+const dist=(r,p)=>Math.hypot(p.x-r.x,p.y-r.y);
+// A worker owns the player's program. Only return the indices of real chunks.
+const runner=`
+const emit=self.postMessage.bind(self);
+self.onmessage=e=>{
+ try{
+   const {rovers,ice}=e.data, busy=new Set();
+   const targets=rovers.map((r,i)=>{
+     if(r.load)return null;
+     const points=ice.map(p=>({x:p.x,y:p.y,distance:Math.hypot(p.x-r.x,p.y-r.y),claimed:busy.has(p.id)||(p.driller!=null&&p.driller!==i)}));
+     if(!points.length)return null;
+     const ids=new Map(points.map((p,i)=>[p,ice[i].id]));
+     const chosen=pick(points);
+     if(chosen==null)return null;
+     if(!ids.has(chosen))throw Error('Return one of the chunks in ice.');
+     busy.add(ids.get(chosen));return ids.get(chosen);
+   });
+   emit({targets});
+ }catch(e){emit({error:String(e).slice(0,130)})}
+};`;
+let active=null,trial=null,current='',dirty=false;
+function note(text,bad=false){$('#status').textContent=text;$('#status').classList.toggle('bad',bad)}
+function controls(){
+  $('#run').disabled=source.value===current&&!!active;
+  $('#example').textContent=current===claimed?'Use first chunk':'Skip claimed ice';
+}
+function stop(job){if(!job)return;clearTimeout(job.timer);job.worker.terminate();job.waiting=false}
+function failed(job,why){
+  if(job!==trial&&job!==active)return;
+  stop(job);if(job===trial)trial=null;else{active=null;for(const r of rovers)if(!r.load)r.target=null}
+  note(why,true);controls();
+}
+function ask(job){
+  if(!job||job.waiting)return;
+  job.waiting=true;job.timer=setTimeout(()=>failed(job,'Program took too long. Check your loop.'),900);
+  job.worker.postMessage({rovers:rovers.map(({x,y,load})=>({x,y,load})),ice});
+}
+function run(code){
+  stop(trial);trial=null;
+  const u=URL.createObjectURL(new Blob([`'use strict';\n`,code,'\n',runner],{type:'text/javascript'}));
+  const job=trial={worker:new Worker(u),waiting:false};URL.revokeObjectURL(u);
+  job.worker.onerror=e=>{e.preventDefault();failed(job,e.message||'Check the syntax of pick().')};
+  job.worker.onmessage=({data})=>{
+    if(job!==trial&&job!==active)return;
+    clearTimeout(job.timer);job.waiting=false;
+    if(!Array.isArray(data?.targets)||data.targets.length!==3){failed(job,String(data?.error||'No targets.'));return}
+    if(job===trial){stop(active);active=job;trial=null;current=code;dirty=source.value!==current;controls();note(dirty?'Edited':'Running')}
+    rovers.forEach((r,i)=>{if(!r.load)r.target=ice.find(p=>p.id===data.targets[i])||null});
+    if(paused)paint();
+  };
+  ask(job);
+}
+function updateScore(){
+  if($('#fuel').textContent!==String(stored))$('#fuel').textContent=stored;
+  const text=flights+(flights===1?' flight':' flights');
+  if($('#flights').textContent!==text)$('#flights').textContent=text;
+  const rate=clock>=30?deliveries.length+' loads / 30 s':Math.floor(clock)+' s';
+  if($('#rate').textContent!==rate)$('#rate').textContent=rate;
+}
+function burst(x,y,num,hot){for(let n=0;n<num;n++){
+  const a=order++*37.37;
+  dust.push({x,y,dx:Math.sin(a)*119*(hot?1.7:1),dy:-Math.abs(Math.cos(a*.93))*130,t:clock,r:2+Math.abs(Math.sin(a*.67))*6,color:hot?'#ffca5d':n%2?'#fff8dc':'#55cedc'});
+}}
+function update(dt){
+  clock+=dt;simTime-=dt;
+  if(simTime<=0){simTime=.25;ask(active)}
+  while(deliveries.length&&clock-deliveries[0]>=30)deliveries.shift();
+  for(const q of queue)if(clock>=q.when&&ice.length<7){
+    const [x,y]=locs[q.id];ice.push({x,y,id:q.id,born:clock});q.done=true;
+  }
+  queue=queue.filter(q=>!q.done);
+  for(const p of ice)if(p.driller!=null&&rovers[p.driller].target!==p){p.driller=null;p.start=null}
+  for(const r of rovers){
+    if(!r.load&&!ice.includes(r.target))r.target=null;
+    const p=r.load?r.home:r.target;if(!p)continue;
+    const d=dist(r,p),dx=p.x-r.x,dy=p.y-r.y;
+    const waiting=p.driller!=null&&p.driller!==r.i;
+    const step=Math.min(Math.max(0,d-(waiting?113:0)),(r.load?193:222)*dt);
+    if(d>.01&&(r.load||d>48)){r.x+=dx/d*step;r.y+=dy/d*step;r.face=dx<0?-1:1;r.angle=dy/d*.19}
+    if(Math.hypot(r.x-r.markX,r.y-r.markY)>13){
+      tracks.push({x:r.x,y:r.y,t:clock,a:Math.atan2(dy,dx)});r.markX=r.x;r.markY=r.y;
+    }
+    if(d<=(r.load?12:48)&&!waiting){
+      if(r.load){stored++;deliveries.push(clock);burst(r.x,r.y,15,true);r.load=false;r.target=null}
+      else{
+        if(p.driller==null){p.driller=r.i;p.start=clock}
+        if(clock-p.start<2.1){
+          if(!p.spark||clock-p.spark>.11){burst(p.x,p.y-32,3,false);p.spark=clock}
+          continue;
+        }
+        r.load=true;r.target=null;ice.splice(ice.indexOf(p),1);queue.push({id:p.id,when:clock+9});burst(p.x,p.y,23,false)
+      }
+      simTime=0;
+    }
+  }
+  if(stored>=6&&clock-takeoff>4){stored-=6;flights++;takeoff=clock;burst(203,542,60,true)}
+  dust=dust.filter(p=>clock-p.t<.69);tracks=tracks.filter(p=>clock-p.t<11);
+  updateScore();
+}
+function poly(points,color){c.beginPath();for(let p of points)c.lineTo(...p);c.closePath();c.fillStyle=color;c.fill()}
+function line(a,b,x,y,color,w){c.beginPath();c.moveTo(a,b);c.lineTo(x,y);c.strokeStyle=color;c.lineWidth=w;c.stroke()}
+function disc(x,y,r,color){c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fillStyle=color;c.fill()}
+function shadow(x,y,w){poly([[x-w*.48,y-3],[x+w*.46,y-2],[x-.28*w,y+13],[x-w*1.07,y+13]],'#0e3751a6')}
+function ship(){
+  const t=clock-takeoff;let h=t<2?-Math.pow(t,2)*208:t<4?-760*((4-t)/2)**2:0;
+  c.drawImage(art.pad,0,178);
+  if(t<4)for(const x of [182,232]){
+    const y=522+h,b=50+20*Math.sin(clock*53);
+    poly([[x-18,y],[x+18,y],[x,y+b*1.8]],'#ff6329');poly([[x-12,y],[x+12,y],[x,y+b]],'#fff3ab');
+  }
+  c.drawImage(art.rocket,110,200+h);
+  for(let i=0;i<(t<2?6:stored);i++){
+    const x=186+(i%2)*40,y=426+h-21*Math.floor(i/2);
+    line(x-7,y,x+7,y,'#18e4ff',9);line(x-7,y-3,x+6,y-3,'#c3ffff',3);
+  }
+}
+function drawRover(r){
+  c.save();c.translate(r.x,r.y);shadow(0,21,108);c.scale(r.face,1);c.rotate(r.angle*r.face);
+  c.drawImage(art.rover,-57,-57,114,82);
+  const color=colors[r.i];line(-38,-40,-38,-84,'#142343',4);
+  poly([[-39,-84],[-76,-78],[-39,-66]],color);
+  if(r.load)c.drawImage(art.ice,-59,-80,73,62);
+  c.restore();
+}
+function paint(){
+  c.drawImage(art.plain,0,0);
+  for(let p of tracks){c.globalAlpha=.54*(1-(clock-p.t)/11);c.save();c.translate(p.x,p.y+16);c.rotate(p.a);for(let y of [-8,8])line(-4,y,4,y,'#28536b',4);c.restore()}
+  c.globalAlpha=1;ship();
+  for(const r of rovers){
+    const p=r.load?r.home:r.target;if(!p)continue;
+    const d=dist(p,r);for(let j=24+(clock*38)%18;j<d-18;j+=18)disc(r.x+(p.x-r.x)*j/d,r.y+(p.y-r.y)*j/d,3.6,colors[r.i]);
+  }
+  for(const p of ice){
+    const s=Math.min(1,.1+(clock-p.born)*1.7),w=98*s*(p.driller==null?1:1-.22*(clock-p.start));shadow(p.x,p.y+13,w*.79);
+    c.drawImage(art.ice,p.x-w/2,p.y+12-w*.83,w,w*.84);
+    const l=Math.sin(clock*3+p.id*5.23);
+    if(l>.54){const x=p.x+8,y=p.y-50;line(x-8,y,x+8,y,'#fffef2',2);line(x,y-13,x,y+13,'#fffef2',3)}
+  }
+  for(let r of rovers.slice().sort((a,b)=>a.y-b.y))drawRover(r);
+  for(const p of dust){let t=clock-p.t;disc(p.x+p.dx*t,p.y+p.dy*t+235*t*t,p.r*(1-t/.7),p.color)}
+}
+let previous=0;
+function frame(ms){
+  const elapsed=Math.min(.08,(ms-previous)/1000);previous=ms;
+  if(!paused&&ms>0){const n=Math.ceil(elapsed*speed*60);for(let i=0;i<n;i++)update(elapsed*speed/n);paint()}
+  requestAnimationFrame(frame);
+}
+$('#run').onclick=()=>run(source.value);
+$('#example').onclick=()=>{source.value=current===claimed?initial:claimed;run(source.value)};
+source.oninput=()=>{dirty=source.value!==current;note(dirty?'Edited':'Running');controls()};
+source.onkeydown=e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();run(source.value)}};
+$('#play').onclick=()=>{paused=!paused;$('#play').textContent=paused?'▶':'Ⅱ';$('#play').title=paused?'Resume':'Pause';$('#play').setAttribute('aria-label',$('#play').title)};
+$('#speed').onclick=()=>{speed=speed===4?1:speed*2;$('#speed').textContent=speed+'×'};
+$('#reset').onclick=reset;
+for(const [name,url] of Object.entries(urls)){const img=art[name]=new Image();img.decoding='sync';img.src=url}
+window.addEventListener('load',()=>{reset();run(initial);requestAnimationFrame(frame)});
+</script></body></html>

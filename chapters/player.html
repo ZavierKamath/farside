@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Far Side</title>
+<link rel="stylesheet" href="./lavish-remotion.css">
+<style>
+:root{color-scheme:dark;--ink:#18191b;--paper:#f4eedf;--quiet:#b6b3ad;--gold:#ffca75;--fine:#424244;--type:Georgia,'Liberation Serif',serif;--sys:system-ui,sans-serif}
+body{font:15px/1.4 var(--sys);background:var(--ink)}
+*{min-width:0}button,input{font:inherit;cursor:pointer}button{background:none;color:var(--quiet);border:0;padding:0;display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:36px;white-space:nowrap}button:hover{color:white}button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-offset:3px}button svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.6;flex-shrink:0}
+.lavish-page{padding:0;margin:0 auto;width:min(calc(100% - 40px),max(690px, min(1050px,calc((100dvh - 243px) * 1.6))));container-type:inline-size}
+body.small main{width:min(100% - 28px,560px)}body.coding main{width:min(100% - 56px,1230px)}
+#workspace{display:grid;align-items:center;gap:0}body.coding #workspace{grid-template-columns:minmax(340px,1fr) minmax(470px,1.54fr);gap:clamp(18px,3vw,53px)}
+#panel{container-type:inline-size}header,.transport,.switch,header div{display:flex;align-items:center}
+header{height:clamp(52px,7cqw,72px);gap:14px}header div{margin-left:auto;gap:18px}header button{font-size:14px}
+.brand{display:flex;align-items:center;gap:7px;font:italic bold clamp(22px,3.25cqw,33px)/1 var(--type);letter-spacing:-.04em;white-space:nowrap}
+.brand svg{width:1.25em;height:1.25em;color:var(--gold)}
+#title{font:normal clamp(18px,2.55cqw,27px)/1 var(--type);letter-spacing:-.025em;margin:0;display:flex;align-items:baseline;gap:.46em}#number{color:var(--quiet);font:normal .69em/1 var(--type);font-variant-numeric:lining-nums;letter-spacing:.04em}
+header:has(.brand) .brand{padding-right:14px;border-right:1px solid var(--fine)}
+#frame{position:relative;background:#10131b;isolation:isolate;cursor:pointer;overflow:hidden}#view{display:block;width:100%;height:auto;aspect-ratio:1.6}
+#voice{margin:0;position:absolute;inset:auto 0 0;pointer-events:none;display:flex;align-items:flex-end;justify-content:center;padding:13% 4% 3.4%;color:#fff8ea;font:clamp(17px,2.72cqw,28px)/1.18 var(--type);letter-spacing:-.014em;text-align:center;text-wrap:balance;text-shadow:0 1px 3px #000,0 1px 9px #08081799;background:linear-gradient(transparent,rgba(9,10,19,.35) 38%,rgba(8,10,18,.78))}
+.transport{gap:clamp(9px,1.8cqw,20px);padding:9px 0 10px;color:var(--quiet)}.transport button{font-size:clamp(13px,1.8cqw,15px)}.transport>button{min-width:24px}.transport button svg{width:21px;height:21px}#play{color:var(--paper)}#play svg{fill:currentColor;stroke:none}#time{white-space:nowrap;font:clamp(12px,1.8cqw,15px)/1 Consolas,'Liberation Mono',monospace;font-variant-numeric:tabular-nums;color:#dbd6cc}
+input{flex:1;margin:0;height:32px;appearance:none;background:transparent;--at:0%;--rail:linear-gradient(to right,var(--gold) var(--at),#565456 var(--at))}input::-webkit-slider-runnable-track{background:var(--rail);height:3px}input::-moz-range-track{background:var(--rail);height:3px}input::-webkit-slider-thumb{appearance:none;background:var(--gold);width:11px;height:11px;border-radius:50%;margin-top:-4px}input::-moz-range-thumb{background:var(--gold);border:0;width:11px;height:11px;border-radius:50%}
+.switch{gap:clamp(12px,2.15cqw,24px);padding-left:5px}.switch button{position:relative}.switch [aria-pressed=true]{color:var(--gold)}.switch [aria-pressed=true]:after{content:'';height:1px;background:currentColor;position:absolute;inset:auto 0 1px}
+nav{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:clamp(6px,1.15cqw,14px);padding:clamp(13px,2.2cqw,26px) 0 14px;border-top:1px solid #38393a;margin-top:5px}nav button{display:flex;flex-direction:column;gap:7px;color:var(--quiet);font:clamp(13px,1.8cqw,19px)/1.15 var(--type)}nav canvas{display:block;width:100%;height:auto;opacity:.74;aspect-ratio:2.15;object-fit:cover;transition:opacity .18s}nav button:hover canvas,nav [aria-current] canvas{opacity:1}nav [aria-current] canvas{outline:2px solid var(--gold);outline-offset:1px}nav [aria-current]{color:var(--gold)}
+#editor{display:none}body.coding #editor{display:block}body.coding #size{display:none}#filename{display:flex;align-items:center;gap:9px;padding:12px 15px;border-bottom:1px solid #363739;color:#dedbd3;font:14px/1.3 Consolas,monospace}#filename span{margin-left:auto;font:13px var(--sys);color:var(--quiet)}#goal{font:clamp(19px,2cqw,24px)/1.28 var(--type);margin:0 0 22px;max-width:40ch;text-wrap:pretty}#buffer{background:#202124}#listing{display:block;padding:16px 0;min-height:265px;--diffs-font-size:14px;--diffs-line-height:24px;--diffs-font-family:Consolas,'Liberation Mono',monospace}
+@container(max-width:580px){header{gap:9px;height:50px}header:has(.brand) .brand{padding-right:9px}header div{gap:12px}#size{display:none}.transport{gap:10px;padding:5px 0}#voice{font-size:clamp(15px,3.6cqw,19px)}#time{font-size:12px}nav{gap:6px}nav button{font-size:13px}nav canvas{aspect-ratio:1.4}nav span{white-space:normal;min-height:2.3em;display:flex;align-items:center;text-align:center}#editor{padding-top:12px}}
+@container(max-width:465px){.brand{font-size:21px;gap:4px}.brand svg{display:none}#number{display:none}#title{font-size:17px}#code svg{display:none}#code{font-size:13px}.transport{gap:7px}.switch{gap:10px}.switch button{font-size:12px}.transport button svg{width:17px}.transport>button{min-width:20px}#voice{padding:17% 4% 4%;font-size:16px}nav{grid-template-columns:repeat(4,1fr);gap:11px 8px}nav span{min-height:1.15em}nav canvas{aspect-ratio:1.85}}
+@media(max-width:920px){body.coding #workspace{display:flex;flex-direction:column-reverse;gap:6px}body.coding #workspace>*{width:100%}body.coding main{width:min(100% - 24px,700px)}#editor{padding:8px 0 20px}#goal{font-size:19px;margin-bottom:12px}#listing{min-height:0}}
+@media(max-width:730px){.lavish-page{width:calc(100% - 24px)}}
+@media(min-width:731px){body{display:grid;min-height:100dvh;align-items:center}}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main class="lavish-page">
+<div id="workspace">
+<section id="editor"><p id="goal"></p><div id="buffer"><div id="filename"></div><div id="listing"></div></div></section>
+<section id="panel">
+<header>
+<span class="brand"><svg aria-hidden="true" viewBox="0 0 42 42"><g transform="rotate(-32 21 21)"><path fill="currentColor" d="M7 20a14 14 0 0 1 28 0H7m.2 3h27.6l-.7 2H7.9zm1.8 4h24l-1.7 2H10.6zm3.7 4h16.6a14 14 0 0 1-16.6 0"/><path fill="none" stroke="currentColor" stroke-width="1.6" d="M1 21h40"/></g></svg>Far Side</span>
+<h1 id="title"><span id="number"></span><span id="name"></span></h1>
+<div><button id="code" aria-expanded="false" aria-controls="editor"><svg viewBox="0 0 24 24"><path d="m7 6-6 6 6 6m10-12 6 6-6 6m-4-14-3 16"/></svg><span></span></button><button id="size"><svg viewBox="0 0 24 24"><path/></svg></button></div>
+</header>
+<div id="frame"><canvas id="view" width="1440" height="900"></canvas><p id="voice" aria-live="polite"></p></div>
+<div class="transport">
+<button id="play"><svg viewBox="0 0 24 24"><path/></svg></button>
+<button id="restart"><svg viewBox="0 0 24 24"><path d="M3.6 10a8.6 8.6 0 1 1 .6 6M3.6 4v6h6"/></svg></button>
+<input id="scrub" type="range" min="0" max="1000" step="1"><output id="time" for="scrub"></output>
+<div class="switch" role="group"><button id="before"></button><button id="after"></button></div>
+</div>
+</section></div>
+<nav></nav>
+</main>
+<script>
+/*DATA*/
+/*ART*/
+/*PLAYER*/
+</script>
+</body>
+</html>

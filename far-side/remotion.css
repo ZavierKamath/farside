@@ -1,0 +1,19 @@
+* { box-sizing: border-box; min-width: 0 }
+:root { color-scheme: dark; --canvas: #202123; --ink: #e9e8e4; --muted: #b8babd; --line: #83878c; --accent: #93c8ee }
+svg text { fill: currentColor }
+figcaption,footer { color: var(--muted) }
+body { margin: 0; background: var(--canvas); color: var(--ink); font: 18px/1.55 system-ui, sans-serif }
+main { max-width: 42rem; margin: auto; padding: 3rem 1.15rem 5rem; overflow-wrap: anywhere }
+h1,h2,h3 { line-height: 1.16; letter-spacing: -.033em; font-weight: 630; text-wrap: balance }
+h1 { margin: 0 0 .7em; font-size: clamp(1.9rem,5vw,2.45rem) }
+h2 { margin: 2.2em 0 .55em; font-size: 1.45em }
+p { margin: .7em 0 }
+figure { margin: 1.3em 0 }
+img,svg,video { display: block; max-width: 100%; height: auto }
+svg { width: 100% }
+figcaption,footer { font-size: .89em }
+a { color: inherit; text-underline-offset: .16em }
+button,input,select { font: inherit; max-width: 100% }
+button,summary { cursor: pointer }
+:focus-visible { outline: 2px solid currentColor; outline-offset: 4px }
+@media(max-width:480px){ body {font-size: 16px} main {padding-top: 1.5rem} }

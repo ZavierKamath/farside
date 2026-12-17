@@ -1,0 +1,37 @@
+[
+  {
+    "title": "Rim pass",
+    "caption": "The photo arrives 12 minutes late. The tracks tell you the rover stopped at the rim and turned east.",
+    "source": "ARISS SSTV Gallery",
+    "url": "https://ariss-usa.org/ARISS_SSTV/",
+    "influence": "The scout photo arrives as a PD-mode slow-scan frame with chroma shared across line pairs, clock slant, fade noise bands, burned-in station text, and its last lines still unreceived."
+  },
+  {
+    "title": "Page 704",
+    "caption": "Seven probes called home. Your code can rebuild this page from any six replies.",
+    "source": "International Teletext Art Festival (FixC), Teletext as Art",
+    "url": "https://www.teletextart.com/information/teletext-as-art/",
+    "influence": "The page follows Level 1 rules (40×25 cells, 2×3 mosaics, seven colours, a black cell spent on every colour change), so the planet is painted in one colour per row."
+  },
+  {
+    "title": "Three winds",
+    "caption": "Your balloon drops twice to catch a different wind. The last one carries it to the lake.",
+    "source": "Joseph Huckaby, Old School Color Cycling with HTML5 (Canvas Cycle, art by Mark Ferrari)",
+    "url": "https://www.effectgames.com/effect/article-Old_School_Color_Cycling_with_HTML5.html",
+    "influence": "It is one flat 360×225 indexed image built from a few ordered-dither colour ramps, and the lake, haze and sky each get their own ramp, the way Ferrari's single-layer scenes are built."
+  },
+  {
+    "title": "Restart marker",
+    "caption": "Your code saves progress after each row. When the camera crashes, you lose one strip of the photo.",
+    "source": "Rosa Menkman, A Vernacular of File Formats",
+    "url": "https://beyondresolution.info/A-Vernacular-of-File-Formats",
+    "influence": "The frame is coded as 8×8 DCT blocks, and the damage simulates a real decoder losing sync: shifted blocks and colour casts that stop at the next restart marker."
+  },
+  {
+    "title": "Touch and go",
+    "caption": "The gravel gives way. Your code pulls the probe free before the arm sinks too deep.",
+    "source": "Computer History Museum, MacPaint and QuickDraw Source Code",
+    "url": "https://computerhistory.org/blog/macpaint-and-quickdraw-source-code/",
+    "influence": "A Blender Cycles render is reduced to 480×300 and Atkinson-dithered, which spreads only six-eighths of the error, so the black sky stays black and every grain of the spray stays sharp."
+  }
+]

@@ -1,0 +1,411 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Far Side, from the near moon to the next star</title>
+<style>* { box-sizing: border-box; min-width: 0 }
+:root { color-scheme: dark; --canvas: #202123; --ink: #e9e8e4; --muted: #b8babd; --line: #83878c; --accent: #93c8ee }
+svg text { fill: currentColor }
+figcaption,footer { color: var(--muted) }
+body { margin: 0; background: var(--canvas); color: var(--ink); font: 18px/1.55 system-ui, sans-serif }
+main { max-width: 42rem; margin: auto; padding: 3rem 1.15rem 5rem; overflow-wrap: anywhere }
+h1,h2,h3 { line-height: 1.16; letter-spacing: -.033em; font-weight: 630; text-wrap: balance }
+h1 { margin: 0 0 .7em; font-size: clamp(1.9rem,5vw,2.45rem) }
+h2 { margin: 2.2em 0 .55em; font-size: 1.45em }
+p { margin: .7em 0 }
+figure { margin: 1.3em 0 }
+img,svg,video { display: block; max-width: 100%; height: auto }
+svg { width: 100% }
+figcaption,footer { font-size: .89em }
+a { color: inherit; text-underline-offset: .16em }
+button,input,select { font: inherit; max-width: 100% }
+button,summary { cursor: pointer }
+:focus-visible { outline: 2px solid currentColor; outline-offset: 4px }
+@media(max-width:480px){ body {font-size: 16px} main {padding-top: 1.5rem} }
+</style>
+<style>
+h1,h2{font-family:"Iowan Old Style",Charter,"Bitstream Charter",Georgia,serif;font-weight:500;letter-spacing:-.02em}
+h1{font-size:clamp(2.1rem,6vw,3.1rem)}
+h2{font-size:1.7em;margin-top:2.6em}
+h3{font-size:1.05em;margin:1.8em 0 .4em}
+code,pre,samp{font:.86em/1.5 ui-monospace,SFMono-Regular,Menlo,monospace}
+p code{color:#d6e6f2;white-space:nowrap}
+pre{background:#18191b;border:1px solid #34363a;border-radius:6px;padding:.85em 1em;overflow-x:auto;white-space:pre;margin:1em 0}
+figure{margin:2em auto;max-width:34rem}
+figcaption{margin-top:.7em}
+svg{font:12.5px system-ui,sans-serif;overflow:visible}
+svg path{stroke-linecap:round;stroke-linejoin:round}
+svg .s{font-size:11px;fill:var(--muted)}
+svg .mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+svg .acc{fill:var(--accent)}svg .amb{fill:#e6b56c}svg .red{fill:#ef8a6f}svg .grn{fill:#93d3a3}svg .dark{fill:#15191d}
+.controls{display:flex;flex-wrap:wrap;gap:.4em;margin:.9em 0 .6em;align-items:center}
+.controls .lbl{font-size:.86em;color:var(--muted);min-width:4.6em}
+button{background:transparent;color:var(--ink);border:1px solid #56595e;border-radius:5px;padding:.22em .62em;font-size:.88em}
+button:hover{border-color:var(--ink)}
+button[aria-pressed=true]{border-color:var(--accent);background:#2a3946;color:#fff}
+output{display:block}
+#ladder-fig output{min-height:6.2em}
+.mk{cursor:pointer}.mk circle{fill:#202123;stroke:#b8babd;stroke-width:1.4}.mk.on circle{fill:var(--accent);stroke:var(--accent)}.mk.on text{fill:#15191d}
+.fixed .before,figure:not(.fixed) .after{display:none}
+input[type=range]{width:100%;accent-color:var(--accent);margin:.3em 0}
+table{border-collapse:collapse;width:100%;font-size:.94em;margin:1em 0}
+th,td{text-align:left;vertical-align:top;padding:.6em .8em .6em 0;border-top:1px solid #3a3d41}
+th{font-weight:600;white-space:nowrap}
+details{margin:1em 0}summary{font-weight:560}details>*:not(summary){font-size:.95em}
+.split>figure,.split>pre{margin-top:1em}
+@media(min-width:1000px){
+.split{width:min(60rem,calc(100vw - 4rem));margin-left:50%;transform:translateX(-50%);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:2.6rem;align-items:center}
+.split.flip>:first-child{order:2}
+.split>figure,.split>pre{margin:0}
+}
+footer{margin-top:3em}
+</style>
+<main>
+
+<h1>Far Side, from the near moon to the next star</h1>
+<p>You write the software for a fleet of space probes, and for the dishes at home that listen to them. Each mission goes farther out. The farther a probe goes, the longer your commands take to reach it, so more of the thinking has to happen on board.</p>
+<p>At the near moon a command arrives in 1.3 seconds and you can fly by hand. At the next star the probe decides what to tell you, and you hear it four years later.</p>
+<p>Each campaign generates a new planetary system. The physics is real and the map starts blank. It fills in only with what your probes see and manage to send home.</p>
+
+<h2>Seven places, each farther from your keyboard</h2>
+<figure id="ladder-fig">
+<svg viewBox="0 0 420 150" role="img" aria-labelledby="ladder-t">
+<title id="ladder-t">One-way radio delay to seven places on a log scale: near moon 1.3 seconds, asteroid 30 seconds, dust planet 3 to 22 minutes, ice moon about 45 minutes, haze moon about 80 minutes, outer dwarf 6 hours, next star 4.2 years.</title>
+<path d="M14 92H345" stroke="#83878c" /><path d="M345 92l4-6 4 12 4-6" stroke="#83878c" fill="none" /><path d="M357 92H412" stroke="#83878c" />
+<path d="M20 87v10M134 87v10M248 87v10M340 87v10M382 87v10" stroke="#83878c" />
+<g text-anchor="middle" class="s"><text x="20" y="112" class="s">1 s</text><text x="134" y="112" class="s">1 min</text><text x="248" y="112" class="s">1 h</text><text x="340" y="112" class="s">1 day</text><text x="382" y="112" class="s">1 yr</text></g>
+<path d="M165 92H220M232 92H243M252 92H257" stroke="#e6b56c" stroke-width="5" />
+<g fill="#e9e8e4"><circle cx="27" cy="92" r="3" /><circle cx="115" cy="92" r="3" /><circle cx="297" cy="92" r="3" /><circle cx="400" cy="92" r="3" /></g>
+<path d="M27 67V89M115 67V89M192 67V89M237 37V89M255 67V89M297 67V89M400 67V89" stroke="#6b6f74" stroke-dasharray="2 3" />
+<g text-anchor="middle">
+<g class="mk" transform="translate(27 58)"><circle r="9" /><text y="4.3">1</text></g>
+<g class="mk" transform="translate(115 58)"><circle r="9" /><text y="4.3">2</text></g>
+<g class="mk" transform="translate(192 58)"><circle r="9" /><text y="4.3">3</text></g>
+<g class="mk" transform="translate(237 28)"><circle r="9" /><text y="4.3">4</text></g>
+<g class="mk" transform="translate(255 58)"><circle r="9" /><text y="4.3">5</text></g>
+<g class="mk" transform="translate(297 58)"><circle r="9" /><text y="4.3">6</text></g>
+<g class="mk" transform="translate(400 58)"><circle r="9" /><text y="4.3">7</text></g>
+</g>
+<text x="14" y="140" class="s">home can steer</text><path d="M100 136H290" stroke="#6b6f74" /><path d="M284 132l6 4-6 4" stroke="#6b6f74" fill="none" /><text x="412" y="140" text-anchor="end" class="s">probe decides alone</text>
+</svg>
+<div class="controls" role="group" aria-label="Choose a place">
+<button>1 Near moon</button><button>2 Asteroid</button><button>3 Dust planet</button><button>4 Ice moon</button><button>5 Haze moon</button><button>6 Outer dwarf</button><button>7 Next star</button>
+</div>
+<figcaption><output aria-live="polite"><strong>Near moon, 1.3 seconds each way.</strong> You can steer by hand, and everything you collect fits through the radio.</output></figcaption>
+</figure>
+<p>The game never changes the rules between places. It changes the distance, and the distance changes which of your decisions can wait for home.</p>
+
+<h2>What you see while it runs</h2>
+<figure>
+<svg viewBox="0 0 400 240" role="img" aria-labelledby="desk-t">
+<title id="desk-t">A small game window floats over a code editor. It shows the rover where home last heard from it, 12 minutes ago, and a dashed circle where it could be now. Ground the rover never saw is blank.</title>
+<defs>
+<pattern id="topo" width="14" height="9" patternUnits="userSpaceOnUse"><path d="M0 5q3.5-4 7 0t7 0" fill="none" stroke="#8a98a3" stroke-width=".8" /></pattern>
+</defs>
+<rect x="1" y="1" width="268" height="226" rx="6" fill="#17181a" stroke="#3a3c40" />
+<text x="14" y="19" class="s">rover.py</text><path d="M1 28H269" stroke="#3a3c40" />
+<g class="mono" font-size="11">
+<text x="14" y="49"><tspan class="acc">def</tspan> on_wake(s):</text>
+<text x="34" y="66"><tspan class="acc">if</tspan> steep(s.heights(20)):</text>
+<text x="54" y="83"><tspan class="acc">return</tspan> replan(s)</text>
+<text x="34" y="100"><tspan class="acc">return</tspan> [drive(s.path[:4])]</text>
+</g>
+<path d="M14 109v12" stroke="#e9e8e4" />
+<g transform="translate(128 106)">
+<rect width="268" height="128" rx="7" fill="#2a2c30" stroke="#5b5f64" />
+<text x="12" y="19">Dust planet, rover 1</text><text x="256" y="19" text-anchor="end" class="s">now 14:10</text>
+<path d="M18 90C60 86 90 62 140 58S196 50 212 46" fill="none" stroke="#34393e" stroke-width="22" />
+<path d="M18 90C60 86 90 62 140 58S196 50 212 46" fill="none" stroke="url(#topo)" stroke-width="22" />
+<rect x="208" y="42" width="8" height="8" fill="#e6b56c" />
+<circle cx="236" cy="50" r="17" fill="none" stroke="#e6b56c" stroke-dasharray="3 3" />
+<text x="200" y="38" text-anchor="end" class="s">heard 13:58</text>
+<text x="256" y="82" text-anchor="end" class="s">here by now?</text>
+<text x="40" y="46" class="s">not seen</text>
+<path d="M64 112H256" stroke="#83878c" /><circle cx="214" cy="112" r="4.5" fill="#e9e8e4" /><text x="12" y="116" class="s">replay</text>
+</g>
+</svg>
+<figcaption>The window shows only what home has heard. The rover is 12 minutes ahead of it.</figcaption>
+</figure>
+<p>Open a folder in Neovim, VS Code or any other editor. The game opens a small window you can float beside it or move to a second screen. Ground a probe never photographed stays blank. The map is your data and nothing else.</p>
+<p>Save, and the run restarts from the same seed and jumps to the first decision that changed. Click a probe at any moment to see what your program received and what it sent back. Keep that moment as a local test.</p>
+<p>When a mission ends, turn on the truth layer. It draws everything that was there, including the cave your rover drove past at night.</p>
+
+<h2>Two programs with a delay between them</h2>
+<figure>
+<svg viewBox="0 0 360 150" role="img" aria-labelledby="two-t">
+<title id="two-t">The ground program at home sees everything, late. The probe program sees only what is nearby, but sees it now. Plans and new code go out. Data and claims come back. Each way takes 45 minutes at the ice moon.</title>
+<path d="M26 46Q50 84 74 46" fill="none" stroke="#e9e8e4" stroke-width="1.6" /><path d="M50 65V42" stroke="#e9e8e4" /><circle cx="50" cy="40" r="2.2" fill="#e9e8e4" /><path d="M50 65L42 94H58Z" fill="#e9e8e4" />
+<rect x="300" y="58" width="20" height="20" fill="#e6b56c" /><path d="M276 64h20v8h-20zM324 64h20v8h-20z" fill="#5d6a74" /><path d="M310 58V46" stroke="#e9e8e4" />
+<path d="M90 54H268" stroke="#93c8ee" stroke-width="1.6" /><path d="M262 49l7 5-7 5" stroke="#93c8ee" fill="none" stroke-width="1.6" />
+<path d="M270 84H92" stroke="#93d3a3" stroke-width="1.6" stroke-dasharray="5 4" /><path d="M98 79l-7 5 7 5" stroke="#93d3a3" fill="none" stroke-width="1.6" />
+<text x="179" y="44" text-anchor="middle" class="s">plans, advice, new code</text>
+<text x="179" y="73" text-anchor="middle">45 min each way</text>
+<text x="179" y="102" text-anchor="middle" class="s">data and claims</text>
+<g text-anchor="middle"><text x="50" y="118">Ground program</text><text x="50" y="134" class="s">everything, late</text><text x="310" y="118">Probe program</text><text x="310" y="134" class="s">nearby, now</text></g>
+</svg>
+</figure>
+<p>The ground program runs at home. It sees everything every probe has sent, all of it late. It books dish time, sends plans and new code, and files discoveries.</p>
+<p>Each probe runs its own copy of the probe program. It sees only its surroundings, but it sees them now.</p>
+<p>Where each decision lives is the real puzzle of the campaign. At the near moon the ground can plan every move. At the dust planet it can plan the day. At the outer dwarf it sends a plan days ahead and waits. At the next star it can't help at all.</p>
+
+<h2>At the near moon, you can still fly by hand</h2>
+<p>The first job has no code. Fly an orbiter with the arrow keys and photograph a crater. Every two hours it goes behind the moon and you lose it for 40 minutes.</p>
+<p>Then write the loop that does it for you. Plan strips that cover the crater once. Store photos while hidden and send them when home rises. The last job adds a lander on the far side that can only talk through your orbiter, which passes overhead twice a day.</p>
+<p>Four actions cover the chapter: <code>point</code>, <code>observe</code>, <code>send</code> and <code>sleep</code>. Every later place adds one or two.</p>
+
+<h2>At the asteroid, walking pace is faster than escape speed</h2>
+<p>The asteroid is 500 m of loose gravel held together by almost nothing. Its escape speed is about 20 cm/s. Nobody knows its mass. Time one lap of your orbit and Kepler gives it to you, <code>M = 4π²a³ / GT²</code>.</p>
+<p>Then the variation. The rock is lumpy and it spins, so your orbit drifts a little every lap. Fit a better gravity model from range measurements. A small Kalman filter works. So does least squares, if you're patient.</p>
+<p>The final job is to touch the surface for five seconds, grab a sample and back away. The surface barely pushes back. OSIRIS-REx found this at Bennu in 2020. Watch the accelerometer and fire the thrusters before you sink.</p>
+
+<h2>The dust planet is 22 minutes away, so the rover picks its own path</h2>
+<div class="split">
+<div>
+<p>The rover sees about 20 m ahead and drives about 100 m a day. A small helicopter scout can fly 300 m and photograph the ground, then needs a day to recharge.</p>
+<p>The hours go into choosing where the scout looks. A flight over ground you could have guessed is wasted. Stitch its photos into the rover's height map, replan when the map changes, and decide how far to drive before stopping to look again.</p>
+</div>
+<figure data-demo>
+<svg viewBox="0 0 360 200" role="img" aria-labelledby="scout-t">
+<title id="scout-t">A rover must reach a delta rim past a U-shaped ravine it cannot see. Driving straight leads into the dead end. A scout flight first reveals the ravine, and the rover goes around the north rim.</title>
+<defs><pattern id="unk" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0v7" stroke="#34373b" /></pattern></defs>
+<rect x="0" y="0" width="360" height="200" fill="url(#unk)" />
+<g class="before">
+<path d="M34 110H256M256 110H146V50H290L330 110" fill="none" stroke="#2b2e32" stroke-width="36" />
+<path d="M160 62H268V158H160" fill="none" stroke="#ef8a6f" stroke-width="8" stroke-linecap="butt" stroke-dasharray="6 5" opacity=".75" />
+<path d="M34 110H254M248 116H146V50H290L330 110" fill="none" stroke="#e6b56c" stroke-width="2" stroke-dasharray="5 4" />
+<path d="M250 104l10 10M260 104l-10 10" stroke="#ef8a6f" stroke-width="2.5" />
+<text x="212" y="140" text-anchor="middle" class="s">dead end, day 3</text>
+</g>
+<g class="after">
+<ellipse cx="222" cy="110" rx="92" ry="74" fill="#2b2e32" />
+<path d="M34 110L130 52L292 46L330 110" fill="none" stroke="#2b2e32" stroke-width="36" />
+<path d="M160 62H268V158H160" fill="none" stroke="#ef8a6f" stroke-width="8" stroke-linecap="butt" />
+<path d="M34 110C100 20 312 14 312 110S100 200 34 110" fill="none" stroke="#93c8ee" stroke-width="2" stroke-dasharray="1 5" />
+<path d="M34 110L130 52L292 46L330 110" fill="none" stroke="#e6b56c" stroke-width="2.5" />
+<text x="214" y="114" text-anchor="middle" class="s">ravine</text>
+<text x="96" y="186" class="acc">scout flight</text>
+</g>
+<rect x="29" y="105" width="10" height="10" fill="#e6b56c" />
+<path d="M330 110V88l13 5-13 5" fill="#e9e8e4" stroke="#e9e8e4" />
+<text x="34" y="134" text-anchor="middle" class="s">rover</text><text x="330" y="132" text-anchor="middle" class="s">delta rim</text>
+</svg>
+<figcaption><output aria-live="polite" data-alt="One scout flight, a day to recharge, then 350 m around the north rim. About 5 days.">Driving blind, the rover enters the ravine, finds the dead end on day 3 and backs out. About 630 m and 7 days.</output><button data-alt="Drive blind instead">Fly the scout first</button></figcaption>
+</figure>
+</div>
+<p>Home hears from the rover only when an orbiter passes overhead, twice a day. Halfway through the chapter a dust storm cuts solar power by two thirds. Hibernate, or push on and gamble the batteries.</p>
+<p>This chapter adds <code>drive(path)</code>, <code>stereo()</code>, which returns a height map of the ground ahead, and <code>scout(route)</code>.</p>
+
+<h2>At the ice moon, radiation keeps switching the probe off</h2>
+<p>The ice moon orbits inside its giant's radiation belt. A few times each orbit the probe resets. The game kills your process and starts it again. Memory is gone. Only the probe's storage survives, and radiation flips bits in that too.</p>
+<div class="split flip">
+<div>
+<p>Write each step to storage before you act on it. Make every action safe to repeat. Add checksums, then error correction once flipped bits start costing you whole plans.</p>
+<p>Storage holds 64 KB. <code>store(key, bytes)</code> writes it. After a reset the probe wakes with a <code>boot</code> message that hands back everything stored and says why it reset.</p>
+</div>
+<figure>
+<svg viewBox="0 0 360 150" role="img" aria-labelledby="reset-t">
+<title id="reset-t">Two probes plan four observations in a 12-minute window. Both reset after the second. The one that kept its plan in memory starts over and misses the fourth. The one that saved each step resumes at the third and finishes.</title>
+<rect x="70" y="28" width="230" height="102" fill="#93c8ee" opacity=".09" />
+<text x="185" y="20" text-anchor="middle" class="s">12-minute flyby window</text>
+<text x="4" y="64" class="s">in memory</text><text x="4" y="114" class="s">in storage</text>
+<defs><pattern id="redo" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0v5" stroke="#5b6b78" stroke-width="2" /></pattern></defs>
+<g fill="#3d505e">
+<rect x="70" y="50" width="38" height="20" /><rect x="110" y="50" width="38" height="20" />
+<rect x="240" y="50" width="38" height="20" />
+<rect x="70" y="100" width="38" height="20" /><rect x="110" y="100" width="38" height="20" />
+<rect x="174" y="100" width="38" height="20" /><rect x="214" y="100" width="38" height="20" />
+</g>
+<rect x="160" y="50" width="38" height="20" fill="url(#redo)" /><rect x="200" y="50" width="38" height="20" fill="url(#redo)" />
+<rect x="280" y="50" width="38" height="20" fill="none" stroke="#ef8a6f" stroke-dasharray="3 3" />
+<rect x="160" y="100" width="11" height="20" fill="#e6b56c" />
+<g text-anchor="middle"><text x="89" y="64">1</text><text x="129" y="64">2</text><text x="179" y="64">1</text><text x="219" y="64">2</text><text x="259" y="64">3</text><text x="299" y="64" class="red">4</text>
+<text x="89" y="114">1</text><text x="129" y="114">2</text><text x="193" y="114">3</text><text x="233" y="114">4</text></g>
+<path d="M154 36V128" stroke="#ef8a6f" stroke-dasharray="4 3" stroke-width="1.5" /><text x="150" y="144" class="red" text-anchor="middle">reset</text>
+<text x="324" y="64" class="red">missed</text><text x="260" y="114" class="grn">done</text>
+</svg>
+<figcaption>Hatched steps are repeats. The short amber block is the probe reading its saved plan.</figcaption>
+</figure>
+</div>
+<p>The prize is water. Cracks near the south pole vent spray from the ocean underneath, strongest at one point in each 3.6-day orbit. Enceladus does this. Its plumes are brightest when it's farthest from Saturn.</p>
+<p>Your camera measures the plume on most passes. Find its period and phase from those gappy, noisy measurements, then fly through the peak. If you've ever built a periodogram, this is that, on a probe that keeps rebooting.</p>
+
+<h2>On the haze moon, the balloon steers with the wind</h2>
+<p>Sunlight here is 1% of what it is at home. A balloon floats in thick, cold air. It can't steer. It can only rise or sink, and each height has its own wind. Google's Loon balloons crossed Earth this way.</p>
+<figure id="balloon">
+<svg viewBox="0 0 360 225" role="img" aria-labelledby="bal-t">
+<title id="bal-t">Top-down map. The balloon drifts for three 4-hour periods. The path depends on which height you choose for each period. The lake is northeast of the start.</title>
+<defs><pattern id="dots" x="0" y="10" width="24" height="20" patternUnits="userSpaceOnUse"><circle cx="12" cy="10" r="1" fill="#4c5055" /></pattern></defs>
+<rect x="48" y="10" width="312" height="200" fill="url(#dots)" />
+<ellipse cx="204" cy="100" rx="17" ry="11" fill="#93c8ee" fill-opacity=".25" stroke="#93c8ee" />
+<text x="204" y="84" text-anchor="middle" class="acc">lake</text>
+<circle cx="132" cy="140" r="4" fill="#e9e8e4" /><text x="132" y="160" text-anchor="middle" class="s">start</text>
+<polyline id="drift" fill="none" stroke="#e6b56c" stroke-width="2.4" points="132,140 204,160 276,180 348,200" />
+<g fill="#e6b56c"><circle id="b0" r="3.5" cx="204" cy="160" /><circle id="b1" r="3.5" cx="276" cy="180" /><circle id="b2" r="5" cx="348" cy="200" /></g>
+<text x="4" y="24" class="s">20 km</text><path d="M4 30h24" stroke="#83878c" />
+</svg>
+<div class="controls" role="group" aria-label="First 4 hours"><span class="lbl">First 4 h</span><button data-s="0" data-k="h" aria-pressed="true">High, east</button><button data-s="0" data-k="m">Middle, northeast</button><button data-s="0" data-k="l">Low, northwest</button></div>
+<div class="controls" role="group" aria-label="Next 4 hours"><span class="lbl">Next 4 h</span><button data-s="1" data-k="h" aria-pressed="true">High, east</button><button data-s="1" data-k="m">Middle, northeast</button><button data-s="1" data-k="l">Low, northwest</button></div>
+<div class="controls" role="group" aria-label="Last 4 hours"><span class="lbl">Last 4 h</span><button data-s="2" data-k="h" aria-pressed="true">High, east</button><button data-s="2" data-k="m">Middle, northeast</button><button data-s="2" data-k="l">Low, northwest</button></div>
+<figcaption><output aria-live="polite">Misses the lake by 156 km.</output></figcaption>
+</figure>
+<p>In the game you learn a layer's wind only by sitting in it, and the winds shift with the time of day. Estimate the wind field from your own drift. Then plan a sequence of heights to reach the lakes the orbiter's radar spotted. The balloon talks to home only when the orbiter passes, so it plans alone for half a day at a time.</p>
+
+<h2>At the outer dwarf, there's one pass and no second try</h2>
+<p>The probe passes the dwarf once, at 14 km/s. Commands take six hours, so the encounter runs on code you sent days earlier.</p>
+<p>You don't know exactly where the dwarf is. The error is a few thousand kilometres, and at closest approach the camera sees a strip narrower than that. Track the dwarf against the stars in your approach images and correct your aim as you close in.</p>
+<p>There's also a small moon nobody knows about. It's in your approach images, too faint to see in any one frame. Add many frames together, shifting each by the moon's motion, and its light builds up while the noise averages out. You don't know the motion, so you try many.</p>
+<figure id="stack">
+<svg viewBox="0 0 360 128" role="img" aria-labelledby="stack-t">
+<title id="stack-t">Left, one noisy frame. Right, twelve frames added after shifting each by the guessed motion. At the right guess a faint moon appears.</title>
+<text x="8" y="14" class="s">One frame</text><text x="192" y="14" class="s">12 frames, shifted and added</text>
+<g id="f1" transform="translate(8 22)"></g><g id="f2" transform="translate(192 22)"></g>
+<circle id="ring" r="9" fill="none" stroke="#93c8ee" stroke-width="1.5" visibility="hidden" />
+</svg>
+<label for="vel" style="font-size:.9em">Guessed motion: <span id="velv">0 pixels</span> per frame</label>
+<input id="vel" type="range" min="-3" max="3" step="1" value="0">
+<figcaption><output aria-live="polite"></output></figcaption>
+</figure>
+<p>The flyby collects 6 GB. At 1 kbit/s, sending it home takes a year and a half. Send thumbnails and measurements first. The ground looks at them and asks for full frames, six hours each way.</p>
+
+<h2>From the next star, you get four kilobytes</h2>
+<p>A laser at home pushes a thousand gram-sized sails to a fifth of light speed. They cross the next star's system in a few hours and keep going. None can carry a dish. Each sends weak bursts back to the sail behind it, down a line that stretches home.</p>
+<figure>
+<svg viewBox="0 0 360 122" role="img" aria-labelledby="relay-t">
+<title id="relay-t">Ten sails relay ten pieces of one message back toward home across 4.2 light years. Three sails are lost. Seven pieces arrive, and any six rebuild the message.</title>
+<path d="M26 62V44M16 56Q26 70 36 56" fill="none" stroke="#e9e8e4" stroke-width="1.5" /><path d="M26 62l-6 14h12z" fill="#e9e8e4" />
+<path d="M40 62H58M70 62H320" stroke="#5b5f64" stroke-dasharray="2 4" /><path d="M58 70l6-16M64 70l6-16" stroke="#83878c" />
+<text x="62" y="90" text-anchor="middle" class="s">4.2 light years</text>
+<circle cx="336" cy="62" r="8" fill="#e6b56c" /><ellipse cx="336" cy="62" rx="20" ry="9" fill="none" stroke="#6b6f74" />
+<g id="sails"></g>
+<text x="188" y="22" text-anchor="middle" class="s">10 pieces sent</text>
+<text x="200" y="112" text-anchor="middle">7 arrive. Any 6 rebuild the message.</text>
+</svg>
+</figure>
+<p>Each sail sees one slice of the system. They have hours to agree on what they saw and fit it into a few kilobytes. Encode the message so any six pieces of ten rebuild it, because dust will destroy many of the sails.</p>
+<p>Then nothing happens for 4.2 years of game time, and the game skips ahead. The truth layer opens only after your message lands. You find out what you missed at the moment you find out what you got right.</p>
+
+<h2>A discovery counts once home can prove it</h2>
+<div class="split">
+<div>
+<p>The game keeps the true system hidden. A discovery counts when the ground program files a claim that matches the truth within its stated error, and the data behind it has reached home.</p>
+<p>Wrong claims cost dish time in the next chapter, the way a retracted paper costs telescope time. The first correct claim on anything gets to name it, so your chart fills with your names.</p>
+</div>
+<pre>{"op": "claim",
+ "kind": "moon", "of": "dwarf",
+ "period_h": [38.2, 0.4],
+ "radius_km": [11, 3],
+ "evidence": ["stack-0412",
+              "stack-0419"]}</pre>
+</div>
+
+<h2>Old probes never retire</h2>
+<p>Missions don't end when a chapter does. The rover you wrote in week one keeps running week-one code, and it keeps asking for dish time. By the ice moon you might have five probes and three dishes. Each dish sees a given probe only while home's rotation keeps it in view.</p>
+<figure>
+<svg viewBox="0 0 360 152" role="img" aria-labelledby="dish-t">
+<title id="dish-t">A day of time on three dishes. The old rover's code books dish 2 from hour 6 to 14, so the ice moon flyby data waits eight hours for dish 3.</title>
+<g text-anchor="middle" class="s"><text x="64" y="18" class="s">0 h</text><text x="136" y="18" class="s">6</text><text x="208" y="18" class="s">12</text><text x="280" y="18" class="s">18</text><text x="352" y="18" class="s">24</text></g>
+<path d="M64 24V136M136 24V136M208 24V136M280 24V136M352 24V136" stroke="#34373b" />
+<text x="4" y="48">Dish 1</text><text x="4" y="86">Dish 2</text><text x="4" y="124">Dish 3</text>
+<g fill="none" stroke="#6b6f74" stroke-dasharray="3 3"><rect x="64" y="33" width="96" height="22" /><rect x="328" y="33" width="24" height="22" /><rect x="136" y="71" width="96" height="22" /><rect x="232" y="109" width="96" height="22" /></g>
+<defs><pattern id="amb" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0v5" stroke="#e6b56c" stroke-width="1.6" /></pattern></defs>
+<rect x="88" y="36" width="24" height="16" fill="#7a8a80" /><text x="116" y="48" class="s">lander</text>
+<rect x="136" y="74" width="96" height="16" fill="url(#amb)" stroke="#e6b56c" /><text x="136" y="68" class="amb">old rover, week-one code</text>
+<rect x="232" y="112" width="96" height="16" fill="#93c8ee" /><text x="280" y="124" text-anchor="middle" class="dark">flyby data</text>
+<path d="M138 120H224" stroke="#93c8ee" stroke-dasharray="4 3" /><path d="M219 116l6 4-6 4" fill="none" stroke="#93c8ee" /><text x="182" y="112" text-anchor="middle" class="s">waits 8 h</text>
+<text x="64" y="150" class="s">dashed boxes: when each dish can see the ice moon</text>
+</svg>
+</figure>
+<p>The ground program books the dishes. Flyby downlinks, weather reports and a lander that only wakes at dawn all want the same hours. An uplink has to leave home 45 minutes before the probe is listening.</p>
+<p>You can reflash an old probe with new code. It costs one full dish pass whatever the size of the build, and the probe reboots when the code arrives. Anything it kept only in memory is gone.</p>
+
+<h2>Harder settings change the world, not the API</h2>
+<p>Here's the plume flyby at three settings.</p>
+<table>
+<tr><th>Normal</th><td>The briefing gives the plume's period. One reset, at a known time. Fly within five minutes of the peak on one seed.</td></tr>
+<tr><th>Hard</th><td>Find the period yourself. Two resets at random times. Pass 8 of 10 published seeds.</td></tr>
+<tr><th>Expert</th><td>The period drifts as the orbit precesses. Storage takes bit flips. Fly within 60 seconds of the peak on 19 of 20 fresh seeds.</td></tr>
+</table>
+<p>Only generate seeds that a reference probe has passed with the same information. Replay every failure. Normal opens the next place. Hard and Expert open alternate systems and records. Records rank science per kilogram of propellant or per dish hour, never source length, language or typing speed.</p>
+<details><summary>How long a job should take</summary><p>Aim for 10 to 15 minutes to the first visible win, 45 to 90 minutes for a midgame contract, and several evenings for an Expert finale. These are playtest targets, not measurements. If most testers spend their first half hour decoding the API, fix the starter project. The time should go into the probe.</p></details>
+
+<h2>Any language can fly a probe</h2>
+<p>The game is written in Rust. The ground program and each probe run as separate local processes. Each reads one line of JSON from standard input and writes one line back. There's no editor plugin and no bindings.</p>
+<p>Starter projects for Python, TypeScript and Rust handle the loop, so you write one function per program. Any other language works if you give the game a build command and a launch command.</p>
+<p>A probe wakes only when something happens: a timer, a finished observation, a message or a reset. A year of cruise simulates in a moment because nothing wakes.</p>
+<details><summary>One rover wake-up, exactly</summary>
+<p>Game to probe, on standard input. Unrelated fields are left out.</p>
+<pre>{"v":1,"t":148200,"probe":"rover-1","wake":"done",
+ "power_wh":412,"pose":[1204,388,1.57],
+ "result":{"op":"stereo","id":"st-77",
+           "heights":[[0.1,0.1,0.3],[0.2,0.9,1.4]]}}</pre>
+<p>Probe to game, on standard output.</p>
+<pre>{"t":148200,"actions":[
+ {"op":"store","key":"step","data":"c3QtNzc="},
+ {"op":"drive","path":[[1210,390],[1216,395]]},
+ {"op":"send","to":"home","id":"st-77","priority":3}]}</pre>
+<p>Flush after each line and send logs to standard error. The next wake reports whether each action worked or why it failed. An empty list sleeps until the next event. The ground program uses the same format with <code>book</code>, <code>uplink</code>, <code>reflash</code> and <code>claim</code>. Publish a versioned JSON Schema, examples, and a command that checks a program against recorded wakes.</p>
+</details>
+<details><summary>Running and debugging your own project</summary>
+<p>Run one persistent process per probe, never one per wake. Ask before running commands from a newly opened folder, because they run with your permissions.</p>
+<p>For breakpoints, let the IDE launch the program and connect to the game over a local socket with the same messages. The game clock pauses while you step. A malformed reply stops the run at that wake.</p>
+<p>On save, build in the background. If the build fails, keep the last replay. Otherwise rerun from time zero with the same seed. A reset is literal. The game kills the process, starts it again and sends the <code>boot</code> wake.</p>
+</details>
+<details><summary>Replays, reruns and old builds</summary>
+<p>Time is integer milliseconds. Every process woken at the same moment sees the same world, and the game collects all replies before anything changes. Conflicting requests resolve oldest first, then by probe ID.</p>
+<p>A recording holds the engine version, seed, every wake and every reply. Replaying the recorded replies reproduces the run exactly. Rerunning code that reads its own clock or randomness may not, so the game compares the two traces instead of promising a match.</p>
+<p>When a probe launches or is reflashed, the game snapshots its build output and launch command. For interpreted languages it copies the source tree and lockfile. The campaign save carries those snapshots so week-one code still runs in week six.</p>
+</details>
+<details><summary>Light delay is on your honor</summary>
+<p>Every program runs on your machine as you. A probe could read the ground program's files and learn things faster than light. The game can't prevent that, so there's no verified leaderboard. A later sealed mode could run each process in its own Linux sandbox.</p>
+</details>
+<h3>Rust now, Blood later</h3>
+<p>The <a href="https://github.com/anomalyco/blood">Blood README</a> still says the full compiler source "drops next week" (checked 15 December 2026). Build the game in Rust with <a href="https://github.com/emilk/egui">eframe and egui</a> for the window. A Blood starter can use the same protocol once the compiler is out.</p>
+<p>Give the window a stable app ID and request always-on-top where supported. On Hyprland, offer a window rule to float and pin it. Keep a normal window mode for desktops that ignore those requests, and never take focus when a build finishes.</p>
+
+<h2>What I'd build first</h2>
+<p>The near moon by hand, then the same arrow keys at the dust planet with a 12-minute delay. Let the player press stop and watch the rover keep driving.</p>
+<p>If they open the editor before the rover reaches the ravine, build the rest.</p>
+
+</main>
+<script>
+// Place ladder
+const P=[["Near moon","1.3 seconds each way","You can steer by hand, and everything you collect fits through the radio. The orbiter loses contact for 40 minutes of every two-hour orbit while it's behind the moon."],
+["Asteroid","30 seconds each way","Commands arrive fast, but gravity is so weak that a careless push throws you into space. Nobody knows its mass. Your own orbit is how you measure it."],
+["Dust planet","3 to 22 minutes each way","A rover at 4 cm/s drives 100 m while a stop command makes the round trip. It picks its own path. About a third of what it records fits through the relay."],
+["Ice moon","35 to 52 minutes each way","Radiation resets the probe several times an orbit, so it has to pick up where it left off. One image in twenty gets home."],
+["Haze moon","70 to 84 minutes each way","A balloon that can only rise or sink. It talks to home through an orbiter that passes twice a day, so it plans alone for half a day at a time."],
+["Outer dwarf","6 hours each way","One flyby at 14 km/s, run entirely on code sent days earlier. Sending the data home takes a year and a half."],
+["Next star","4.2 years each way","The sails cross the system in hours and home can't help. Between them they get a few kilobytes back, so they send conclusions, not pictures."]];
+{const f=document.getElementById('ladder-fig'),bs=[...f.querySelectorAll('.controls button')],ms=[...f.querySelectorAll('.mk')],o=f.querySelector('output');
+const pick=i=>{bs.forEach((b,j)=>b.setAttribute('aria-pressed',i==j));ms.forEach((m,j)=>m.classList.toggle('on',i==j));o.innerHTML=`<strong>${P[i][0]}, ${P[i][1]}.</strong> ${P[i][2]}`};
+bs.forEach((b,i)=>b.onclick=()=>pick(i));ms.forEach((m,i)=>m.onclick=()=>pick(i));pick(0)}
+
+// Before/after toggles
+document.querySelectorAll('[data-demo]').forEach(f=>{const b=f.querySelector('button');b.onclick=()=>{f.classList.toggle('fixed');for(const e of f.querySelectorAll('[data-alt]')){const t=e.textContent;e.textContent=e.dataset.alt;e.dataset.alt=t}}});
+
+// Balloon
+{const W={h:[3,-1],m:[1,2],l:[-1,1]},plan=['h','h','h'],X=x=>60+(x+3)*24,Y=y=>200-(y+3)*20,f=document.getElementById('balloon'),o=f.querySelector('output');
+const draw=()=>{let x=0,y=0,pts=[[X(0),Y(0)]];plan.forEach((k,i)=>{x+=W[k][0];y+=W[k][1];pts.push([X(x),Y(y)]);const c=document.getElementById('b'+i);c.setAttribute('cx',X(x));c.setAttribute('cy',Y(y))});
+document.getElementById('drift').setAttribute('points',pts.join(' '));const d=Math.round(Math.hypot(x-3,y-2)*20);
+o.textContent=d?`Misses the lake by ${d} km.`:'Lands on the lake after 12 hours. No single wind blows that way, so it took all three.'};
+f.querySelectorAll('button').forEach(b=>b.onclick=()=>{plan[b.dataset.s]=b.dataset.k;f.querySelectorAll(`button[data-s="${b.dataset.s}"]`).forEach(c=>c.setAttribute('aria-pressed',c===b));draw()});draw()}
+
+// Shift and stack
+{let a=7;const R=()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296},G=()=>Math.sqrt(-2*Math.log(R()||1e-9))*Math.cos(2*Math.PI*R());
+const C=20,H=12,N=12,A=1.5,PX=8,F=[];for(let k=0;k<N;k++){const f=new Float32Array(C*H).map(G);f[6*C+4+k]+=A;F.push(f)}
+const ns='http://www.w3.org/2000/svg',mk=id=>{const g=document.getElementById(id),r=[];for(let i=0;i<C*H;i++){const e=document.createElementNS(ns,'rect');e.setAttribute('x',i%C*PX);e.setAttribute('y',Math.floor(i/C)*PX);e.setAttribute('width',PX);e.setAttribute('height',PX);g.append(e);r.push(e)}return r};
+const r1=mk('f1'),r2=mk('f2'),shade=z=>{const c=Math.round(26+214*Math.min(1,Math.max(0,(z+1.6)/6.4)));return`rgb(${c},${c},${c-3})`};
+F[0].forEach((z,i)=>r1[i].setAttribute('fill',shade(z)));
+const fig=document.getElementById('stack'),o=fig.querySelector('output'),ring=document.getElementById('ring'),vin=document.getElementById('vel');
+const run=()=>{const v=+vin.value;let best=-9,bi=0;for(let y=0;y<H;y++)for(let x=0;x<C;x++){let s=0,n=0;for(let k=0;k<N;k++){const xs=x+v*k;if(xs>=0&&xs<C){s+=F[k][y*C+xs];n++}}const z=n?s/Math.sqrt(n):0,i=y*C+x;r2[i].setAttribute('fill',shade(z));if(z>best){best=z;bi=i}}
+document.getElementById('velv').textContent=`${v>0?'+':''}${v} pixel${Math.abs(v)==1?'':'s'}`;const hit=best>=4.5;
+ring.setAttribute('cx',192+(bi%C+.5)*PX);ring.setAttribute('cy',22+(Math.floor(bi/C)+.5)*PX);ring.setAttribute('visibility',hit?'visible':'hidden');
+o.textContent=hit?`Brightest pixel ${best.toFixed(1)}σ, in the same spot in every shifted frame. That's a moon.`:`Brightest pixel ${best.toFixed(1)}σ. Among 240 pixels, noise does that on its own.`};
+vin.oninput=run;run()}
+
+// Relay sails
+{const g=document.getElementById('sails'),ns='http://www.w3.org/2000/svg',lost=[2,5,8];for(let i=0;i<10;i++){const x=88+i*24,l=lost.includes(i),s=document.createElementNS(ns,'path');s.setAttribute('d',`M${x-5} 68L${x+5} 62L${x-5} 56Z`);s.setAttribute('fill',l?'none':'#e9e8e4');s.setAttribute('stroke',l?'#6b6f74':'#e9e8e4');g.append(s);
+const p=document.createElementNS(ns,'rect');p.setAttribute('x',x-4);p.setAttribute('y',32);p.setAttribute('width',8);p.setAttribute('height',8);p.setAttribute('fill',l?'none':'#93c8ee');p.setAttribute('stroke',l?'#ef8a6f':'#93c8ee');if(l)p.setAttribute('stroke-dasharray','2 2');g.append(p);
+if(l){const x2=document.createElementNS(ns,'path');x2.setAttribute('d',`M${x-4} 74l8 8M${x+4} 74l-8 8`);x2.setAttribute('stroke','#ef8a6f');x2.setAttribute('stroke-width','1.5');g.append(x2)}}}
+</script>
+</html>
