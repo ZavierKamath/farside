@@ -47,8 +47,11 @@ const optics=(()=>{
      const n=args[0].length,dx=306/n,X=k=>29+(k+.5)*dx,Y=b=>555-b*12;
      const row=test.row||Array.from({length:n},(_,k)=>test.expected.includes(k)?16:4);
      line([[22,Y(10)],[344,Y(10)]],gold);label(351,Y(10)+7,10,gold,20,'left');
-     row.forEach((b,j)=>{line([[X(j),555],[X(j),Y(b)]],seq.includes(j)?color:'#fff3dd95',min(10,dx*.64));if(seq.includes(j)&&dx>=14)label(X(j),592,j,color,17)});
-     const beam=phase*n;line([[X(beam),265],[X(beam),570]],cream,1.3);aim=phase;
+     const design=k=>[620+500*(k+.5)/n,140+noise(k+7)*385];
+     const beam=phase*n;
+     for(const k of test.expected){const [x,y]=design(k);c.save();c.setLineDash([5,8]);const on=abs(k-beam)<1;line([[X(k),Y(row[k])],[x,y]],on?'#ffe8aea6':'#ffe8ae46',on?2.5:1.6);c.restore()}
+     row.forEach((b,j)=>{line([[X(j),555],[X(j),Y(b)]],seq.includes(j)?color:b>=10?gold:'#fff3dd95',min(10,dx*.64));if(dx>=21||j%Math.ceil(26/dx)===0)label(X(j),586,j,b>=10?gold:cream,dx>=21?17:15)});
+     line([[24,558],[341,558]],'#fff4ceaf',1.4);glow(X(beam),Y(row[Math.floor(beam)]),26,cream);aim=phase;
      for(const k of new Set([...test.expected,...seq.slice(0,80)])){
        if(!Number.isInteger(k)||k<0||k>=n)continue;
        const x=620+500*(k+.5)/n,y=140+noise(k+7)*385;
@@ -75,26 +78,31 @@ const optics=(()=>{
    }else if(i===4){
      const dips=args[0], span=dips.at(-1)+1, x=n=>26+304*n/span;
      aim=phase;const f=phase*span;
-     const dist=min(...dips.map(n=>abs(n-f))),v=clamp(dist*22/span);
-     glow(865,322,134+v*59,'#ffb655');point(865,322,44+v*6,'#fff1bd');if(v<1)point(865+90*(1-v)*Math.sign(f-dips.find(n=>abs(n-f)===dist)),320,21,'#271633');
+     const next=dips.reduce((p,d)=>abs(p-f)<abs(d-f)?p:d),v=clamp(abs(next-f)*22/span);
+     glow(865,322,134+v*59,'#ffb655');point(865,322,48,'#fff1bd');
+     if(v<1){const px=865+90*v*Math.sign(f-next);point(px,320,21,'#271633');glow(px-18,313,8,gold)}
+     if(dips.length<=10)for(const d of dips)label(x(d),327,d,cream,18);
+     line([[x(f),315],[x(f),523]],gold,2);
      const points=[[25,365]];for(const d of dips)points.push([x(d)-4,365],[x(d),434],[x(d)+4,365]);points.push([340,365]);line(points,cream,3);
      if(seq.length===2&&seq[1]>=2&&seq[0]>=0){for(let j=seq[0];j<span;j+=seq[1])line([[x(j),467],[x(j),509]],color,3);label(179,567,`${seq[0]} + k × ${seq[1]}`,color,24)}
-     line([[x(f),315],[x(f),523]],gold,2);
    }else{
      const slots=args.at(-2),budget=args.at(-1),xs=slots.map(s=>s[1]),lo=min(...xs),scale=max(1,max(...xs)-lo),first=slots[0][0],duration=max(1,slots.at(-1)[0]-first);
      const X=n=>608+504*(n-first)/duration,Y=x=>548-366*(x-lo)/scale;
+     const progress=clamp((age%9)/5.2);
      const valid=seq.slice(0,64).filter(j=>Number.isInteger(j)&&slots[j]);
      const path=valid.map(j=>[X(slots[j][0]),Y(slots[j][1])]);line(path,color,3);
      let energy=0,science=0;
-     slots.forEach(([time,x,cost,v],j)=>{const lit=valid.includes(j),on=phase*duration>=time-first,px=X(time),py=Y(x);
+     slots.forEach(([time,x,cost,v],j)=>{const lit=valid.includes(j),on=progress*duration>=time-first,px=X(time),py=Y(x);
        if(lit&&on){energy+=cost;science+=v}if(lit)reticle(px,py,22,color,1);
        if(test.eligible.includes(j))spark(px,py,lit&&on?8:4,lit?mint:cream);else point(px,py,5,red);
        if(slots.length<18)label(px,py+44,j,lit?color:cream,20)
      });
-     line([[X(first+phase*duration),128],[X(first+phase*duration),607]],'#fff4de8a',1.5);
-     label(173,342,`Energy   ${energy} / ${budget}`,energy>budget?red:cream,24);label(173,410,`Value    ${science} / ${test.score}`,color,24);
+     line([[X(first+progress*duration),128],[X(first+progress*duration),607]],'#fff4de8a',1.5);
+     if(i===6&&valid.length){const lost=valid.filter(j=>slots[j][0]<=first+progress*duration).sort((a,b)=>slots[b][3]-slots[a][3])[0];if(lost!==undefined){const [time,x,,v]=slots[lost];science-=v;const px=X(time),py=Y(x);glow(px,py,46,red);line([[px-14,py-14],[px+14,py+14]],red,4);line([[px+14,py-14],[px-14,py+14]],red,4);label(173,467,`Flare   −${v}`,red,22)}}
+     label(173,342,`Energy   ${energy} / ${budget}`,energy>budget?red:cream,24);label(173,410,`${i===6?'Kept ':'Value'}    ${science} / ${test.score}`,color,24);
      for(let j=0;j<slots.length;j++){const x=34+286*j/slots.length;line([[x,480],[x,valid.includes(j)?525:495]],valid.includes(j)?color:'#9f928d',min(8,220/slots.length))}
-     aim=phase;
+     const angles=valid.map(j=>(slots[j][1]-lo)/scale);
+     aim=.28;for(const [k,j] of valid.entries())aim+=(angles[k]-aim)*ease((progress-(slots[j][0]-first)/duration+.12)/.12);
    }
    return aim;
  }
@@ -103,7 +111,7 @@ const optics=(()=>{
    const lock=ok?ease(age*.74):0;
    const aim=wide?.52+.05*sin(t*.67):plot(i,t,age,test,a,ok);
    if(wide&&i<6)spark(879,315,6+sin(t*1.3),gold);
-   if(i===6&&ok){const r=(wide?234:157)*ease((age-1.4)*.48);if(r){c.globalAlpha=clamp(r/110);glow(875,310,r*1.5,'#ffa056');c.drawImage(art['moon-puddle'],875-r,310-r,r*2,r*2);c.globalAlpha=1}}
+   if(i===6&&ok){const r=(wide?234:185)*ease((age-5.8)*.48);if(r){c.globalAlpha=clamp(r/110);glow(875,310,r*1.5,'#ffa056');c.drawImage(art['moon-puddle'],875-r,310-r,r*2,r*2);c.globalAlpha=1}}
    c.drawImage(art['moon-ridge'],0,520,1200,440);
    for(const [x,y] of [[349,789],[764,838],[190,735],[501,827],[1084,798]]){c.globalAlpha=.57+.23*cos(t*4+x);glow(x,y,39,'#ff7726')}c.globalAlpha=1;
    if(typeof drawDome==='function')drawDome(c,t,aim,lock,art);

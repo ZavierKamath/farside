@@ -8,7 +8,7 @@ from pathlib import Path
 from random import Random
 from threading import Lock
 
-from engines import LANGUAGES, run, starter
+from engines import LANGUAGES, session, starter
 from observations import HOOKS, SETS, scan, verdict
 
 
@@ -41,7 +41,7 @@ class Project:
         self.progress=self.meta/'progress.json'
         self.lock=Lock()
         self.state={'level':0,'opened':0,'wins':[]}
-        if self.root.is_symlink(): raise ValueError('Project folders cannot be links.')
+        if self.root.is_symlink() or self.meta.is_symlink(): raise ValueError('Project folders cannot be links.')
         if self.progress.exists():
             self.state.update(json.loads(self.progress.read_text()))
         else:
@@ -74,7 +74,7 @@ class Project:
         with self.lock:
             files=self.snapshot();op=q['op'];level=self.state['level']
             if op=='load':return self.info(files)
-            if op=='sync':return {} if q['rev']==revision(files) else self.info(files)
+            if op=='sync':return {} if q['rev']==revision(files) and q.get('level',level)==level else self.info(files)
             if q['rev']!=revision(files):raise Conflict('Files changed on disk.')
             if op=='save':
                 name=q['name'];text=q['text']
@@ -96,41 +96,116 @@ class Project:
                 self.state['level']=target;self.save()
             elif op=='run':
                 answer=observe(self.lang,files,self.state['opened'],level,q.get('case',0))
-                if answer.get('pass') and revision(self.snapshot())==q['rev']:
+                if revision(self.snapshot())!=q['rev']:raise Conflict('Files changed during this run.')
+                if answer.get('pass'):
                     if level not in self.state['wins']:self.state['wins'].append(level)
                     atomic(self.snapshot_win(level),json.dumps(files));self.save()
                 return dict(answer,wins=self.state['wins'])
             elif op=='read_win':
-                return {'files':json.loads(self.snapshot_win(q['level']).read_text())}
+                last=max(self.state['wins']);old=json.loads(self.snapshot_win(last).read_text())
+                for i in range(last+1,self.state['opened']+1):
+                    old[self.main]+=starter(self.lang,i)
+                return {'files':old}
             else:raise ValueError('Unknown action')
             return self.info()
 
 
+def explain(level,test,answer):
+    if level<5:return ''
+    slots,budget=test['args'][-2:];highest=total=spent=0;last=None
+    if not isinstance(answer,list):return 'Return a list of slot indices.'
+    for j in answer:
+        if j not in test['eligible']:
+            if not 0<=j<len(slots):return f'No slot {j}. Indices start at 0.'
+            t,x=slots[j][:2];phase,gap=test['period'];x0,step=test['track']
+            if t%gap!=phase:return f'Slot {j} opens at {t}. The star is not dim then.'
+            return f'Slot {j} points at {x}. The planet is at {x0+t*step}.'
+        t,x,cost,value=slots[j]
+        if last is not None:
+            dt=t-slots[last][0];needed=1+abs(x-slots[last][1])
+            if last>=j:return f'Slot {j} is out of order.'
+            if dt<needed:return f'Slots {last} → {j}: need {needed} ticks, have {dt}.'
+        spent+=cost;last=j;highest=max(highest,value);total+=value
+        if spent>budget:return f'Slot {j} takes the cost to {spent}. Budget: {budget}.'
+    score=test['score']
+    return f'Value {total}. Best: {score}.' if level==5 else f'After the flare: {total} − {highest} = {total-highest}. Best: {score}.'
+
+
 def observe(lang,files,opened,level,selected):
-    tests=SETS[level];sample=tests[selected]
-    # Run the focused observation in isolation. Only its prints reach the console.
-    def batch(calls):return run(lang,files,calls,opened)
+    with session(lang,files,opened) as batch:
+        return check_night(batch,level,selected)
+
+
+def check_night(batch,level,selected):
+    from copy import deepcopy
+    tests=deepcopy(SETS[level]);sample=tests[selected]
     def failure(i,n,case,got,log,**kw):
-        return dict({'pass':False,'level':i,'case':n,'problem':case,'answer':got,'log':log},**kw)
+        return dict({'pass':False,'level':i,'case':n,'problem':case,'answer':got,'log':log,'detail':explain(i,case,got)},**kw)
     def single(i,case):return batch([(HOOKS[i],case['args'])])
+    # Instrument pass. The answers here become the actual arguments to the
+    # player's next hook. An outlier stops at its source, with the exact scan.
+    rng=Random(904);sensors=[];trace=[]
+    def measure(i,args,expected,dest,key):
+        sensors.append((i,dict(args=args,expected=expected),dest,key))
+    def calibrate(levels,key):
+        value=levels[key];measure(0,[[value+1,value,137,value-1,value]],value,levels,key)
+    def detect(parent,k):
+        row=parent[k];measure(1,[scan(row,84,rng)],row,parent,k)
+    for n,case in enumerate(tests):
+        args=case['args']
+        if level==2 and n==0:
+            for j in (0,1):
+                args[j]=sorted(args[j]);row=args[j]
+                measure(1,[scan(row,96,rng)],row,args,j)
+        if level in (3,6):
+            detect(args,0)
+            for j in range(len(args[1])):detect(args[1],j)
+        if level in (4,6):
+            # Integrate brightness readings at candidate dip times. A bright
+            # point is a passing flash, not a dip in the light curve.
+            j=0 if level==4 else 2
+            times=args[j];samples=sorted(set(times+[t+1 for t in times]))
+            flux=[7 if t in times else 14 for t in samples]
+            for k in range(len(flux)):calibrate(flux,k)
+            case['curve']=(samples,flux)
+        if level in (5,6):
+            for slot in args[-2]:calibrate(slot,3)
+    if sensors:
+        raw=batch([(HOOKS[i],test['args']) for i,test,_,_ in sensors])
+        if raw['error']:
+            if 'failed_index' in raw:
+                i,test,_,_=sensors[raw['failed_index']];raw.update(level=i,case=None,problem=test)
+            return raw
+        for (i,test,dest,key),actual in zip(sensors,raw['answers'],strict=True):
+            if not verdict(test,actual):return failure(i,None,test,actual,single(i,test)['log'],prior=True)
+            dest[key]=actual
+        if level in (4,6):
+            for case in tests:
+                samples,flux=case.pop('curve');case['args'][0 if level==4 else 2]=[t for t,v in zip(samples,flux) if v<10]
+        for i in [0,1]:
+            group=[test for idx,test,_,_ in sensors if idx==i]
+            if group:trace.append(dict(name=HOOKS[i],count=len(group),sample=group[0]))
     result=single(level,sample)
-    if result['error']:return result
+    if result['error']:return dict(result,level=level,case=selected,problem=sample)
     log=result['log'];got=result['answers'][0]
-    if not verdict(sample,got):return failure(level,selected,sample,got,log)
-    # Run the actual optics on the tracking exposures before using the detected
-    # stars downstream. This also catches an old helper broken by a refactor.
+    if not verdict(sample,got):return failure(level,selected,sample,got,log,trace=trace)
     checks=[]
-    if level in (3,6):
-        rng=Random(904)
-        for frame in tests[0]['args'][1]:
-            checks.append((1,None,dict(args=[scan(frame,84,rng)],expected=frame)))
     for i in range(level,-1,-1):
-        for n,case in enumerate(SETS[i]):
+        for n,case in enumerate(tests if i==level else SETS[i]):
             if i!=level or n!=selected:checks.append((i,n,case))
     rest=batch([(HOOKS[i],test['args']) for i,n,test in checks])
-    if rest['error']:return rest
+    if rest['error']:
+        if 'failed_index' in rest:
+            i,n,test=checks[rest['failed_index']];rest.update(level=i,case=n,problem=test)
+        return rest
     for (i,n,test),actual in zip(checks,rest['answers'],strict=True):
         if not verdict(test,actual):
             debug=single(i,test)
             return failure(i,n,test,actual,debug['log'],prior=True)
-    return {'pass':True,'level':level,'case':selected,'problem':sample,'answer':got,'log':log,'checked':len(checks)+1}
+    # A different selected test can pass with a different brightness. Bring
+    # the story back to the real observation, including its matching prints.
+    if selected:
+        result=single(level,tests[0])
+        if result['error']:return result
+        got=result['answers'][0];log=result['log']
+    return {'pass':True,'level':level,'case':0,'problem':tests[0],'answer':got,'log':log,'trace':trace,'checked':len(checks)+1}

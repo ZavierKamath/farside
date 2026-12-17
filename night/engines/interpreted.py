@@ -1,4 +1,11 @@
-"""Append calls to a scratch copy so even unexported functions are visible."""
+"""Append calls to a scratch copy so even unexported functions are visible.
+
+Python and JavaScript create .night/answers only after the player's module
+code has run, then write one line per finished call. If the program then
+exits with an error, the number of lines is the zero-based index of the call
+that failed (see FAILED_INDEX in __init__). Python flushes as the `with` block
+unwinds; Node appends synchronously.
+"""
 
 import json
 import sys
@@ -13,7 +20,8 @@ with open(".night/answers", "w") as _night_file:
 """
 
 _JS = r"""
-;import('node:fs').then(({ appendFileSync }) => {
+;import('node:fs').then(({ appendFileSync, writeFileSync }) => {
+    writeFileSync(".night/answers", "");
     const _night_emit = value =>
         appendFileSync(".night/answers", JSON.stringify(value ?? null) + "\n");
     CALLS

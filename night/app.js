@@ -38,7 +38,7 @@ function openFile(name,jump=false){
  if(jump){const lines=editor.getValue().split('\n'),found=lines.findIndex(s=>new RegExp('\\b'+book.hooks[stage()]+'\\s*\\(').test(s));editor.setCursor(Math.max(0,found),0);editor.scrollIntoView(null,90)}pos();
 }
 function loadLevel(state){
- info=state;dirty=false;conflict=false;docs={};latest=null;selected=0;epoch=t;$('#log').hidden=true;showError('');
+ info=state;dirty=false;conflict=false;docs={};latest=null;selected=0;epoch=t;$('#log').hidden=true;output('');showError('');
  $('h1').textContent=mission().title;$('#brief').innerHTML=prose(mission().brief);$('#desk').className=stage()>=2?'dense':'';
  $('#chapters').innerHTML=`${voice.title} <span>${stage()+1} / 7</span>`+icon('m5 9 7 7 7-7');
  $('#story').hidden=true;$('#bench').hidden=false;
@@ -49,11 +49,15 @@ function hud(){
  if(!info)return;
  const l=stage(),r=latest,idx=r?.level??l,test=r?.problem||book.sets[l][selected],answer=JSON.stringify(r?.answer),title=book.hooks[idx];
  const names=book.args[idx].split(' '),args=test.args.map((v,j)=>JSON.stringify(v).length<=30?JSON.stringify(v).replaceAll(',',', '):names[j]);
- $('#call').textContent=summary(`${title}(${args.join(', ')})${answer===undefined?'':' → '+answer}`);
- let msg=l===0?ui.firstRun:`${info.main} · ${ui.introTip}`;
+ const got=answer===undefined?'':r.pass?' → '+answer:` · Got ${answer} · ${idx>=5?'One best plan':'Expected'} ${JSON.stringify(test.expected)}`;
+ const call=`${title}(${args.join(', ')})`;
+ $('#call').textContent=summary((call.length+got.length>69?title+'(…)':call)+got);
+ let msg=l===0?ui.firstRun:mission().nudge;
  if(r)msg=r.pass?mission().win:r.level!==l?ui.earlierBroken.replace('{name}',title):r.prior?`${ui.failedCase} · ${title} · ${ui.expected} ${summary(JSON.stringify(test.expected))}`:mission().fail;
- $('#message').textContent=dirty?ui.pending:msg;$('#message').className=!dirty&&r?(r.pass?'pass':'fail'):'';
- $('#cases').textContent=r?.pass?`✓ ${r.checked} calls`:r?`Call ${(r.case??0)+1} / ${book.sets[idx].length}`:ui.tests;
+ if(r?.detail)msg=r.detail;
+ if(r?.error)msg=ui.crash;
+ $('#message').textContent=dirty?ui.pending:msg.replaceAll('`','');$('#message').className=!dirty&&r?(r.pass?'pass':'fail'):'';
+ $('#cases').textContent=r?.pass?`✓ ${r.checked} calls`:r?r.case==null?'Sensor call':`Call ${r.case+1} / ${book.sets[idx].length}`:ui.tests;
  $('#cases').className=r?.pass&&!dirty?'pass':'';$('#next').hidden=!r?.pass||dirty||busy;
  $('#next').textContent=l===6?'Dawn →':'Next →';$('#run').disabled=busy||conflict;
  $('#run').innerHTML=busy?ui.checking:ui.run+' <small>Ctrl + Enter</small>';
@@ -62,11 +66,11 @@ function hud(){
 function output(log){const text=(log||'').trimEnd();$('#print').textContent=text||ui.printEmpty;$('#output').innerHTML=ui.output+(text?` <small>${esc(text.split('\n').at(-1))}</small>`:'')}
 $('#output').onclick=()=>{$('#log').hidden=!$('#log').hidden};$('#closeLog').onclick=()=>$('#log').hidden=true;
 editor.on('change',()=>{
- if(!info)return;dirty=true;latest=null;clearTimeout(saveTimer);saveTimer=setTimeout(flush,420);showError('');hud();
+ if(!info)return;dirty=true;clearTimeout(saveTimer);saveTimer=setTimeout(flush,420);showError('');hud();
 });
 function askConflict(){
  conflict=true;hud();modal(ui.diskTitle,`<p>${esc(ui.diskConflict.replace('{file}',active))}</p><div class="row"><button id="disk">${ui.keepDisk}</button><button id="local">${ui.keepHere}</button></div>`);
- $('#disk').onclick=async()=>{dlg.close();loadLevel(await api('load'))};
+ $('#disk').onclick=async()=>{const state=await api('load');conflict=false;dlg.close();loadLevel(state)};
  $('#local').onclick=async()=>{const state=await api('load');const text=editor.getValue(),name=active;dlg.close();loadLevel(state);openFile(name);editor.setValue(text);await flush()};
 }
 async function flush(){
@@ -79,7 +83,7 @@ async function flush(){
 async function sync(){
  if(!info||busy||saving||conflict||dlg.open||$('#bench').hidden||editor.getValue()!==info.files[active])return;
  const rev=info.rev,id=++requestId;
- try{const state=await api('sync');if(!state.rev||id!==requestId||busy||saving||info.rev!==rev)return;
+ try{const state=await api('sync',{level:stage()});if(!state.rev||id!==requestId||busy||saving||info.rev!==rev)return;
  if(editor.getValue()!==info.files[active]){askConflict();return}
  const name=active,here=editor.getCursor();loadLevel(state);if(name in state.files){openFile(name);editor.setCursor(here)}
  if(watch&&trusted)run();else $('#message').textContent=`${ui.draftSaved}. ${ui.introTip}`;
@@ -87,15 +91,14 @@ async function sync(){
 }
 async function run(){
  if(busy||!info||$('#bench').hidden||conflict)return;
- if(!trusted){modal(ui.trustTitle,`<p>${ui.trust}</p><pre>${esc(info.path)}</pre><div class="row"><button class="primary" id="trust">${ui.trustYes}</button><button id="cancel">${ui.trustNo}</button></div>`);
- $('#cancel').onclick=()=>dlg.close();$('#trust').onclick=()=>{trusted=true;dlg.close();run()};return}
+ if(!trusted)return;
  busy=true;requestId++;hud();showError('');
  try{
    if(!await flush())return;
    const rev=info.rev,result=await api('run',{case:selected});
    if(rev!==info.rev||editor.getValue()!==info.files[active])return;
    output(result.log);dirty=false;
-   if(result.error){latest=null;showError(result.error);note([150]);return}
+   if(result.error){latest=result.problem?result:null;if(result.level===stage())selected=result.case;showError(result.error);note([150]);return}
    latest=result;info.wins=result.wins;if(result.level===stage()&&result.case!=null)selected=result.case;
    if(paused)togglePause();epoch=t;paint();note(result.pass?[293.66,440,659.25]:[220,164.81]);editor.focus();
  }catch(e){if(e.status===409)askConflict();else report(e)}finally{busy=false;hud()}
@@ -107,7 +110,7 @@ $('#chapters').onclick=()=>{
  modal(voice.title,voice.levels.map((l,i)=>`<button class="level" data-i="${i}" ${i&&!info.wins.includes(i-1)?'disabled':''}>${i+1}. ${l.title}<small>${info.wins.includes(i)?'✓':''}</small></button>`).join(''));
  for(const b of dlg.querySelectorAll('.level'))b.onclick=()=>move(+b.dataset.i);
 };
-$('#rules').onclick=()=>modal(mission().title,mission().rules.split('\n').map(p=>`<p>${prose(p)}</p>`).join(''));
+$('#rules').onclick=()=>modal(mission().title,mission().rules.split('\n').map(p=>`<p>${prose(p)}</p>`).join('')+`<p>${prose(mission().nudge)}</p>`);
 $('#hint').onclick=()=>modal(ui.hint,`<p>${prose(latest||info.wins.includes(stage())?mission().hint:ui.hintLocked)}</p>`);
 function inspect(){
  const r=latest,idx=r?.level??stage(),list=book.sets[idx],n=r?.case??selected;
@@ -116,9 +119,11 @@ function inspect(){
  function update(){
    const current=r&&n===+s.value,test=current?r.problem:list[+s.value],names=book.args[idx].split(' ');
    $('#input').textContent=test.args.map((v,j)=>names[j]+' = '+JSON.stringify(v)).join('\n');
-   let out=current?`<p class="${r.pass?'ok':'bad'}">${ui.got} <code>${esc(JSON.stringify(r.answer))}</code></p>`:'';
+   let out=current?`<p class="${r.pass?'ok':'bad'}">${r.error?ui.crash:`${ui.got} <code>${esc(JSON.stringify(r.answer))}</code>`}</p>`:'';
+   if(current&&r.detail)out+=`<p>${esc(r.detail)}</p>`;
    if(current||idx<stage())out+=`<p>${'score' in test?'One best plan':ui.expected} <code>${JSON.stringify(test.expected)}</code>${'score'in test?` · Value ${test.score}`:''}</p>`;
-   if(current&&r.log)out+=`<pre>${esc(r.log)}</pre>`;
+   if(current&&r.log)out+=`<p>Printed</p><pre>${esc(r.log)}</pre>`;
+   if(current&&r.trace?.length)out+=`<details><summary>How your code made this input</summary>${r.trace.map(({name,count,sample})=>`<p><code>${name}</code> ran ${count} times. First result:</p><pre>${name}(${esc(JSON.stringify(sample.args[0]))}) → ${esc(JSON.stringify(sample.expected))}</pre>`).join('')}</details>`;
    $('#result').innerHTML=out;$('#again').textContent=idx===stage()?ui.rerun:voice.levels[idx].title+' →';
    $('#copy').onclick=async()=>{await navigator.clipboard.writeText(book.hooks[idx]+'('+test.args.map(v=>JSON.stringify(v)).join(', ')+')');$('#copy').textContent='Copied'};
  }
@@ -135,18 +140,21 @@ $('#project').onclick=()=>{
 $('#add').onclick=()=>{
  modal('New file',`<p>Use a normal import to share code with <code>${esc(info.main)}</code>.</p><input aria-label="File name" id="filename" placeholder="optics.${info.main.split('.').at(-1)}"><p class="bad" id="fileerror"></p><button class="primary" id="create">Create</button>`);
  const input=$('#filename');input.focus();input.onkeydown=e=>{if(e.key==='Enter')$('#create').click()};
- $('#create').onclick=async()=>{if(!await flush())return;const name=input.value.trim();try{info=await api('save',{name,text:'',create:true});dlg.close();openFile(name);editor.focus();dirty=true;hud()}catch(e){$('#fileerror').textContent=e.message}};
+ $('#create').onclick=async()=>{if(!await flush())return;const name=input.value.trim();try{info=await api('save',{name,text:'',create:true});dlg.close();openFile(name);editor.focus();dirty=true;hud();$('#message').textContent=`Import a helper from ${name} in ${info.main}.`}catch(e){$('#fileerror').textContent=e.message}};
 };
 $('#close').onclick=()=>dlg.close();dlg.onclose=()=>{if(conflict)askConflict()};dlg.onclick=e=>{const r=dlg.getBoundingClientRect();if(e.target===dlg&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))dlg.close()};
 function paint(){
- if(!$('#story').hidden){const c=$('#movie').getContext('2d');c.save();const z=1+.04*Math.sin(t*.16);c.translate(960,540);c.scale(1.6*z,1.6*z);c.translate(-600,-592);optics(c,t,t-epoch+5,ended?6:0,null,null,ended,true);c.restore();return}
+ if(!$('#story').hidden){const c=$('#movie').getContext('2d');if(ended&&typeof drawDawn==='function'){drawDawn(c,t-epoch,art);return}c.save();const z=1.03+.03*Math.sin(t*.16);c.translate(960,540);c.scale(1.6*z,1.6*z);c.translate(-600,-592);optics(c,t,t-epoch+5,ended?6:0,null,null,ended,true);c.restore();return}
  const r=latest;optics($('#sky').getContext('2d'),t,t-epoch,r?.level??stage(),r?.problem??book.sets[stage()][selected],r?.answer,r?.pass);
 }
 let last=0;function frame(ms){if(!paused&&!document.hidden){t+=Math.min(.08,(ms-last)/1000);paint()}last=ms;requestAnimationFrame(frame)}
 async function start(){
  if(ended){$('#story').hidden=true;$('#bench').hidden=false;ended=false;$('#chapters').click();return}
  lang=$('#language').value;if(!book.languages[lang].available){modal(book.languages[lang].name,'<p>'+esc(book.languages[lang].requires)+'</p>');return}
- prefs.set('language',lang);try{const state=await api('load');loadLevel(state);toggleVim(prefs.get('vim')==='yes');output('');note([293.66,392]);if(!recording)setInterval(sync,1100)}catch(e){report(e)}
+ prefs.set('language',lang);try{const state=await api('load');
+ const enter=()=>{dlg.close();loadLevel(state);toggleVim(prefs.get('vim')==='yes');note([293.66,392]);if(!recording)setInterval(sync,1100)};
+ modal(ui.trustTitle,`<p>${ui.trust}</p><pre>${esc(state.path)}</pre><div class="row"><button class="primary" id="trust">${ui.trustYes}</button><button id="cancel">${ui.trustNo}</button></div>`);
+ $('#cancel').onclick=()=>dlg.close();$('#trust').onclick=()=>{trusted=true;enter()};}catch(e){report(e)}
 }
 $('#begin').onclick=start;
 addEventListener('beforeunload',e=>{if(info&&editor.getValue()!==info.files[active]){e.preventDefault();e.returnValue=true}});

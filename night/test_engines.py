@@ -8,7 +8,7 @@ import unittest
 from unittest.mock import patch
 
 import engines
-from engines import LANGUAGES, run, starter
+from engines import LANGUAGES, run, session, starter
 
 READINGS = [12, 11, 240, 13, 12, 90, 14]
 CALLS = [
@@ -151,10 +151,142 @@ class Languages(unittest.TestCase):
             result = run(lang, {main: "??? bad syntax !!!"}, CALLS[:1], 0)
             self.assertIn(main, result["error"])
             self.assertNotIn("/farside-", result["error"])
+        with self.subTest("session"):
+            files = {main: "".join(starter(lang, i) for i in range(7))}
+            with patch.object(engines, "_execute", wraps=engines._execute) as execute:
+                with session(lang, files, 6) as batch:
+                    first = batch(CALLS[:1])
+                    empty = batch([])
+                    every = batch(CALLS)
+                    last = batch(CALLS[7:])
+            phases = [c.args[3] for c in execute.call_args_list]
+            compiled = lang in engines.COMPILED
+            self.assertEqual(phases, ["Build"] * compiled + ["Program"] * 3)
+            self.assertEqual(empty, dict(answers=[], log="", error=""))
+            for result, answers in ((first, [56]), (every, ANSWERS), (last, ANSWERS[7:])):
+                self.assertEqual(result["error"], "")
+                self.assertEqual(result["answers"], answers)
+            # Only the first batch carries the build log (warnings, if any).
+            self.assertEqual(first["log"].splitlines()[-1:], ["56"])
+            self.assertEqual(every["log"].splitlines(), ["56", "-3", "2147483647"])
+            self.assertEqual(last["log"].splitlines(), ["-3", "2147483647"])
+        with self.subTest("session syntax error"):
+            with patch.object(engines, "_execute", wraps=engines._execute) as execute:
+                with session(lang, {main: "??? bad syntax !!!"}, 0) as batch:
+                    results = [batch(CALLS[:1]), batch(CALLS[:1])]
+            for result in results:
+                self.assertIn(main, result["error"])
+                self.assertNotIn("/farside-", result["error"])
+                self.assertNotIn("failed_index", result)
+            self.assertEqual(execute.call_count, 1 if compiled else 2)
 
 
 for slug in PROJECTS:
     setattr(Languages, "test_" + slug, lambda self, lang=slug: self.check_language(lang))
+
+
+class Sessions(unittest.TestCase):
+    def test_batches_are_new_processes(self):
+        counter = """n = 0
+def clean(r):
+    global n
+    n += 1
+    print(n)
+    return n
+"""
+        with session("py", {"main.py": counter}, 0) as batch:
+            self.assertEqual(batch(CALLS[:1] * 3), dict(answers=[1, 2, 3], log="1\n2\n3\n", error=""))
+            self.assertEqual(batch(CALLS[:1] * 2), dict(answers=[1, 2], log="1\n2\n", error=""))
+            self.assertIn("locked", batch(CALLS[1:2])["error"])
+            self.assertEqual(batch(CALLS[:1])["answers"], [1])
+
+    def test_one_temporary_copy_removed_at_exit(self):
+        files = {"main.py": "import os\ndef clean(r):\n    return len(os.getcwd())"}
+        with session("py", files, 0) as batch:
+            self.assertEqual(batch(CALLS[:1])["answers"], batch(CALLS[:1])["answers"])
+            root = batch.root
+            self.assertTrue(root.is_dir())
+        self.assertFalse(root.exists())
+        self.assertIn("ended", batch(CALLS[:1])["error"])
+
+    def test_project_errors_repeat(self):
+        with session("py", {"main.py": "", "../x.py": ""}, 0) as batch:
+            self.assertEqual(batch([]), dict(answers=[], log="", error=""))
+            for _ in range(2):
+                self.assertIn("Invalid project path", batch(CALLS[:1])["error"])
+        with session("nope", {}, 0) as batch:
+            self.assertIn("Unknown language", batch(CALLS[:1])["error"])
+
+    def test_native_build_runs_once_for_all_opened_hooks(self):
+        if not LANGUAGES["cpp"]["available"]:
+            self.skipTest(LANGUAGES["cpp"]["requires"])
+        files = {"main.cpp": "".join(starter("cpp", i) for i in range(3))}
+        with patch.object(engines, "_execute", wraps=engines._execute) as execute:
+            with session("cpp", files, 2) as batch:
+                self.assertEqual(batch(CALLS[2:3])["answers"], [0])
+                self.assertEqual(batch(CALLS[:2])["answers"], [56, []])
+        self.assertEqual([c.args[3] for c in execute.call_args_list], ["Build", "Program", "Program"])
+        # A hook that's opened but missing is a build error, reported each time.
+        with session("cpp", {"main.cpp": starter("cpp", 0)}, 1) as batch:
+            for _ in range(2):
+                result = batch(CALLS[:1])
+                self.assertIn("Build exited", result["error"])
+                self.assertIn("stars", result["error"])
+
+    @patch.object(engines, "RUN_SECONDS", 0.5)
+    def test_timeout_then_next_batch(self):
+        code = "def clean(r):\n    while r[0] == 0: pass\n    return r[0]"
+        with session("py", {"main.py": code}, 0) as batch:
+            self.assertIn("timed out", batch([("clean", [[0]])])["error"])
+            self.assertEqual(batch([("clean", [[4]])]), dict(answers=[4], log="", error=""))
+
+
+class FailedIndex(unittest.TestCase):
+    CODE = {
+        "py": "def clean(r):\n    if r[0] == 37: raise ValueError('bad scan')\n    return r[0]\n",
+        "js": "function clean(r) {\n  if (r[0] === 37) throw new Error('bad scan');\n  return r[0];\n}\n",
+        "ts": "function clean(r: number[]): number {\n  if (r[0] === 37) throw new Error('bad scan');\n  return r[0];\n}\n",
+    }
+
+    def check(self, lang):
+        if not LANGUAGES[lang]["available"]:
+            self.skipTest(LANGUAGES[lang]["requires"])
+        main = LANGUAGES[lang]["main"]
+        calls = [("clean", [[n]]) for n in range(500)]
+        with session(lang, {main: self.CODE[lang]}, 0) as batch:
+            result = batch(calls)
+            self.assertIn("bad scan", result["error"])
+            self.assertEqual(result["failed_index"], 37)
+            self.assertEqual(result["answers"], [])
+            result = batch(calls[38:])
+            self.assertEqual(result["answers"], list(range(38, 500)))
+            self.assertNotIn("failed_index", result)
+            self.assertEqual(batch(calls[37:38])["failed_index"], 0)
+        # An error before the first call isn't blamed on any input.
+        loading = run(lang, {main: self.CODE[lang] + "\nthrow_now();\n"}, calls, 0)
+        self.assertTrue(loading["error"])
+        self.assertNotIn("failed_index", loading)
+
+    def test_py(self):
+        self.check("py")
+
+    def test_js(self):
+        self.check("js")
+
+    def test_ts(self):
+        self.check("ts")
+
+    @patch.object(engines, "RUN_SECONDS", 0.5)
+    def test_not_for_native_or_timeouts(self):
+        result = run("py", {"main.py": "def clean(r):\n    while r[0]: pass\n    return 0"},
+                     [("clean", [[0]]), ("clean", [[1]])], 0)
+        self.assertIn("timed out", result["error"])
+        self.assertNotIn("failed_index", result)
+        if LANGUAGES["c"]["available"]:
+            code = starter("c", 0).replace("long long total", "if (readings.len == 1) exit(3);\n    long long total")
+            result = run("c", {"main.c": code}, [("clean", [[1, 2]]), ("clean", [[5]])], 0)
+            self.assertIn("status 3", result["error"])
+            self.assertNotIn("failed_index", result)
 
 
 class Runner(unittest.TestCase):

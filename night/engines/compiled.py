@@ -224,15 +224,21 @@ def _numbers(value):
             yield from _numbers(item)
 
 
-def prepare(lang, root, main, files, calls):
+def write_input(root, calls):
+    """Replace .night/input with one batch. The built runner reads it fresh on
+    every start, so a session can build once and then run many batches."""
     ids = {hook[0]: i for i, hook in enumerate(HOOKS)}
     with (root / ".night/input").open("w") as stream:
         print(len(calls), file=stream)
         for name, args in calls:
             print(ids[name], *(" ".join(_numbers(a)) for a in args), file=stream)
 
+
+def prepare(lang, root, main, files, names):
+    """Append a runner that dispatches every hook in `names` and return the
+    (build, run) commands. Only these hooks need to exist in the project."""
     templates = {"c": _C, "cpp": _CPP, "rust": _RUST, "go": _GO, "java": _JAVA}
-    source = templates[lang].replace("DISPATCH", _dispatch(lang, {name for name, _ in calls}))
+    source = templates[lang].replace("DISPATCH", _dispatch(lang, set(names)))
     binary = ".night/run"
     if lang == "go":
         if "go.mod" not in files:
