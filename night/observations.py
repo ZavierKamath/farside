@@ -129,7 +129,7 @@ def shot_case(slots,budget,sky=None,clock=None):
 def cases():
     rng=Random(92161);sets=[[] for _ in HOOKS]
     def add(i,args,expected,**info):sets[i].append(dict(args=args,expected=expected,**info))
-    for readings in [[12,11,240,13,12,90,14],[9,10,10,30,30,30],[3,4],[51],[17,16,18,18,19,15,15]]+[[rng.randrange(31) for _ in range(5+rng.randrange(60))] for _ in range(15)]:
+    for readings in [[12,11,240,13,12,90,14],[9,10,10,11,30,30],[9,10,10,30,30,30],[3,4],[51]]+[[rng.randrange(31) for _ in range(5+rng.randrange(60))] for _ in range(15)]:
         add(0,[readings],brightness(readings))
     for row in [[2,10,14,14,7,3,15,6,12,18,13,7,4,11],[12,10,2,8,9],[3,6],[10],[9,10,9,9,12,18,18]]+[[rng.randrange(2,19) for _ in range(3+rng.randrange(40))] for _ in range(13)]:
         pixels=[[v+1,v,v-1,rng.randint(42,150),v] for v in row]
@@ -177,8 +177,11 @@ def practice_cases():
     # full observation, on a single exposure with the next constraint absent.
     watch=SETS[6][0].copy()
     watch['score'],watch['expected']=optimum(*watch['args'][-2:],watch['eligible'])
+    base=[4,12,38,51,70]
+    frames=[sorted(base+[17+k*3]) for k in range(5)]
+    trial=dict(args=[base,frames],expected=[17,3],shifts=[0]*5)
     return {i:dict(case,practice=True) for i,case in {
-        0:SETS[0][0],4:dict(args=[[2,7,12,22,27,32]],expected=[2,5]),
+        0:SETS[0][0],3:trial,4:dict(args=[[2,7,12,22,27,32]],expected=[2,5]),
         5:shot_case([[1,3,2,5],[4,3,2,6],[7,3,3,9]],4),6:watch,
     }.items()}
 

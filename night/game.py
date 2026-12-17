@@ -117,6 +117,30 @@ class Project:
 
 
 def explain(level,test,answer):
+    if level==0:
+        if test.get('practice'):return 'The two red readings are flares. Leave 90 and 240 out of the average.'
+        ns=test['args'][0]
+        groups=sorted(([x for x in ns if lo<=x<=lo+2] for lo in sorted(set(ns))),key=len,reverse=True)
+        g=groups[0];avg=sum(g)/len(g)
+        if len(groups)>1 and len(groups[1])==len(g):return f'Two groups of {len(g)}. Start at {min(g)}, not {min(groups[1])}.'
+        if avg%1==.5:return f'The mean is {avg:g}. Round a half up to {test["expected"]}.'
+        return f'The {len(g)} readings in green run from {min(g)} to {max(g)}. Average just those.'
+    if level==1 and isinstance(answer,list):
+        missing=next((k for k in test['expected'] if k not in answer),None)
+        if missing is not None:return f'Check x = {missing}. That star is missing from your list.'
+    if level==2 and isinstance(answer,int):
+        base,shot=test['args'];hits=lambda delta:sum(x+delta in base for x in shot)
+        return f'Your shift lines up {hits(answer)} stars. A shift of {test["expected"]} lines up {hits(test["expected"])}.'
+    if level==3 and isinstance(answer,list) and len(answer)==2:
+        base,frames=test['args'];x,v=answer
+        if not v:return 'A step of 0 is a fixed star. Look at the points that move.'
+        hits=sum(x+j*v-d in frame and x+j*v not in base for j,(frame,d) in enumerate(zip(frames,test['shifts'])))
+        return f'Your path meets a dot in {hits} of {len(frames)} frames.'
+    if level==4 and isinstance(answer,list) and len(answer)==2:
+        phase,gap=answer
+        if gap<2:return 'The gap must be at least 2 ticks.'
+        missed=[t for t in test['args'][0] if t%gap!=phase]
+        if missed:return f'Your beat misses these dips: {missed[:6]}.'
     if level<5:return ''
     slots,budget=test['args'][-2:];highest=total=spent=0;last=None
     if not isinstance(answer,list):return 'Return a list of slot indices.'

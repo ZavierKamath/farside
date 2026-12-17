@@ -44,7 +44,7 @@ def proof(out):
                 ev('sync()');hold(280);run()
             for i in range(1,7):
                 if i>1:click('#next');hold(180)
-                if i in (4,5):click('#skip');hold(600)
+                if i in (3,4,5):snap('practice'+str(i));click('#skip');hold(600)
                 if i==6:
                     files=project(i);files['main.py']=files['main.py'].replace(WATCH,GREEDY);external(files);assert ev('latest.pass');snap('beforeflare');click('#next');hold(1200);assert not ev('latest.pass');snap('flare')
                 external(project(i));assert ev('latest?.pass'),ev('[stage(),latest?.level,latest?.case,$("#error").textContent]');snap('win'+str(i))

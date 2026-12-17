@@ -150,7 +150,7 @@ $('#codeBack').onclick=()=>{external=false;watch=false;resize();editor.focus()};
 $('#add').onclick=()=>{
  modal('New file',`<p>Use a normal import to share code with <code>${esc(info.main)}</code>.</p><input aria-label="File name" id="filename" placeholder="optics.${info.main.split('.').at(-1)}"><p class="bad" id="fileerror"></p><button class="primary" id="create">Create</button>`);
  const input=$('#filename');input.focus();input.onkeydown=e=>{if(e.key==='Enter')$('#create').click()};
- $('#create').onclick=async()=>{if(!await flush())return;const name=input.value.trim();try{info=await api('save',{name,text:'',create:true});dlg.close();openFile(name);editor.focus();dirty=true;hud();$('#message').textContent=`Import a helper from ${name} in ${info.main}.`}catch(e){$('#fileerror').textContent=e.message}};
+ $('#create').onclick=async()=>{if(!await flush())return;const name=input.value.trim();try{info=await api('save',{name,text:'',create:true});dlg.close();openFile(name);editor.focus();dirty=true;hud();$('#message').textContent=stage()===1?`Move clean into ${name}, then import it from ${info.main}.`:`Write a helper in ${name}, then import it in ${info.main}.`}catch(e){$('#fileerror').textContent=e.message}};
 };
 $('#close').onclick=()=>dlg.close();dlg.onclose=()=>{if(conflict)askConflict()};dlg.onclick=e=>{const r=dlg.getBoundingClientRect();if(e.target===dlg&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))dlg.close()};
 function paint(){

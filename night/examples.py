@@ -51,7 +51,8 @@ TRACK='''class Sky:
                 for y in rows[i+1]:
                     step = y - x
                     start = x - step * i
-                    if step and self.hits(start, step) >= len(rows)-1:
+                    hits = self.hits(start, step)
+                    if step and hits >= len(rows) - 1:
                         return [start, step]
 '''
 CLOCK='''def period(dips):
