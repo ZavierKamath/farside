@@ -1,0 +1,38 @@
+"""Bundle the browser assets and a portable Python zip application, with licenses."""
+import base64
+import re
+import json
+import zipfile
+from pathlib import Path
+
+src=Path(__file__).resolve().parent
+out=src.parent/'Far-Side.pyz'
+film=src.parent/'film'
+cm=film/'node_modules/codemirror'
+
+def data(path,mime):return f'data:{mime};base64,'+base64.b64encode(path.read_bytes()).decode()
+
+def build():
+    licenses=[(cm/'LICENSE').read_text()];css=''
+    for name,family,weight in [('Text','source-sans-3',400),('Text','source-sans-3',600),('Code','ibm-plex-mono',400)]:
+        base=cm.parent/'@fontsource'/family
+        if weight==400:licenses.append((base/'LICENSE').read_text())
+        font=data(base/f'files/{family}-latin-{weight}-normal.woff2','font/woff2')
+        css+=f'@font-face{{font-family:{name};src:url({font}) format("woff2");font-weight:{weight}}}\n'
+    css+=(cm/'lib/codemirror.css').read_text()+(cm/'addon/dialog/dialog.css').read_text()
+    css+=re.sub(r'(?<![.\d])(\d+(?:\.\d+)?)px',lambda m:str(float(m[1])/16)+'rem',(src/'style.css').read_text())
+    images={f.stem:data(f,'image/webp') for f in [*sorted(film.glob('moon-*.webp')),*sorted((src/'art').glob('*.webp'))]}
+    js=['const voice='+(src/'voice.json').read_text(), 'const images='+json.dumps(images)]
+    libs=['lib/codemirror','addon/mode/simple',*[f'mode/{name}/{name}' for name in 'javascript python clike rust go lua ruby'.split()],'addon/dialog/dialog','addon/search/searchcursor','addon/comment/comment','addon/edit/matchbrackets','keymap/vim']
+    js+=[(cm/(name+'.js')).read_text() for name in libs]
+    js+=[path.read_text() for path in [*sorted((src/'art').glob('*.js')),src/'sky.js',src/'app.js']]
+    page=(src/'index.html').read_text().replace('/*css*/',css).replace('/*js*/','\n;\n'.join(js).replace('</script','<\\/script'))
+    (src/'game.html').write_text(page)
+    with zipfile.ZipFile(out,'w',compression=zipfile.ZIP_DEFLATED,compresslevel=6) as z:
+        z.writestr('__main__.py','from play import main\nmain()\n')
+        for f in [src/f for f in ['game.html','play.py','game.py','observations.py']]+sorted((src/'engines').glob('*.py')):
+            z.write(f,str(f.relative_to(src)))
+        z.writestr('LICENSES.txt','\n'.join(licenses))
+    print(out,out.stat().st_size)
+
+if __name__=='__main__':build()

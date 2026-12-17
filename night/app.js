@@ -1,0 +1,160 @@
+const $=s=>document.querySelector(s), ui=voice.ui, art={}, token=location.hash.slice(1),recording=window.FILM===true;
+const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+const prose=s=>esc(s).replace(/`([^`]+)`/g,'<code>$1</code>');
+const icon=d=>`<svg viewBox="0 0 24 24"><path d="${d}"/></svg>`;
+const dlg=$('dialog'), editor=CodeMirror($('#editor'),{lineNumbers:true,indentUnit:4,tabSize:4,matchBrackets:true,cursorBlinkRate:recording?0:530,screenReaderLabel:'Code',extraKeys:{'Ctrl-Enter':run,'Cmd-Enter':run,'Ctrl-S':run,'Cmd-S':run,Tab:cm=>cm.execCommand('insertSoftTab')}});
+let info,book,lang,active,ended=false,vimMode='normal',docs={},trusted=false,latest=null,selected=0,dirty=false,busy=false,watch=false;
+let t=0,epoch=0,paused=false,vim=false,sound=true,ctx,requestId=0,saveTimer,saving=null,conflict=false;
+const prefs={get(k){try{return localStorage.getItem(k)}catch{}},set(k,v){try{localStorage.setItem(k,v)}catch{}}};
+function resize(){document.documentElement.style.fontSize=Math.min(innerWidth/120,innerHeight/67.5)+'px';editor.refresh()}
+addEventListener('resize',resize);resize();
+async function api(op,data={}){
+ const res=await fetch('/play',{method:'POST',headers:{'X-Far-Side':token,'Content-Type':'application/json'},body:JSON.stringify({op,lang,rev:info?.rev,...data})});
+ const r=await res.json();if(!res.ok)throw Object.assign(Error(r.error),{status:res.status});return r;
+}
+function modal(title,html){$('h3').textContent=title;$('article').innerHTML=html;dlg.showModal();dlg.scrollTop=0}
+function showError(text){$('#error').textContent=text;$('#error').hidden=!text;editor.refresh()}
+function report(e){showError(e.message||String(e));if($('#bench').hidden)modal('Far Side',`<p>${esc(e.message)}</p>`)}
+function note(notes){if(!sound||recording)return;try{ctx??=new AudioContext();notes.forEach((hz,i)=>{const osc=ctx.createOscillator(),g=ctx.createGain(),s=ctx.currentTime+i*.107;osc.frequency.value=hz;osc.connect(g);g.connect(ctx.destination);g.gain.setValueAtTime(.0001,s);g.gain.exponentialRampToValueAtTime(.055,s+.015);g.gain.exponentialRampToValueAtTime(.0001,s+1.15);osc.start(s);osc.stop(s+1.2)})}catch{}}
+function soundIcon(){$('#sound').innerHTML=icon('M3 9h4l5-4v14l-5-4H3Z '+(sound?'M15 8q4 4 0 8m3-11q7 7 0 14':'M16 9l6 6m0-6-6 6'));$('#sound').title=sound?'Mute':'Sound'}
+$('#sound').onclick=()=>{sound=!sound;soundIcon();note([440])};soundIcon();
+function togglePause(){paused=!paused;$('#pause').textContent=paused?ui.play:ui.pause}
+$('#pause').onclick=togglePause;
+const stage=()=>info.level, mission=()=>voice.levels[stage()];
+function pos(){const p=editor.getCursor();$('#mode').textContent=vim?vimMode[0].toUpperCase()+vimMode.slice(1):book?.languages[lang]?.name||'';$('#pos').textContent=`${p.line+1}:${p.ch+1}`}
+function toggleVim(on){vim=on;vimMode='normal';editor.setOption('keyMap',on?'vim':'default');$('#vim').setAttribute('aria-checked',String(vim));prefs.set('vim',on?'yes':'no');pos()}
+$('#vim').onclick=()=>{toggleVim(!vim);editor.focus()};editor.on('vim-mode-change',s=>{vimMode=s.mode;pos()});editor.on('cursorActivity',pos);CodeMirror.commands.save=run;
+function tabs(){
+ const root=$('#tabs');root.replaceChildren();
+ for(const name of [info.main,...Object.keys(info.files).filter(n=>n!==info.main)]){
+  const b=document.createElement('button');b.textContent=name;b.className=name===active?'current':'';b.onclick=async()=>{if(await flush())openFile(name);editor.focus()};root.append(b);
+ }
+ root.querySelector('.current')?.scrollIntoView({block:'nearest',inline:'nearest'});
+}
+function openFile(name,jump=false){
+ if(vim&&vimMode!=='normal')CodeMirror.Vim.handleKey(editor,'<Esc>');
+ active=name;docs[name]??=new CodeMirror.Doc(info.files[name]||'',book.languages[lang].mode);
+ editor.swapDoc(docs[name]);tabs();editor.refresh();
+ if(jump){const lines=editor.getValue().split('\n'),found=lines.findIndex(s=>new RegExp('\\b'+book.hooks[stage()]+'\\s*\\(').test(s));editor.setCursor(Math.max(0,found),0);editor.scrollIntoView(null,90)}pos();
+}
+function loadLevel(state){
+ info=state;dirty=false;conflict=false;docs={};latest=null;selected=0;epoch=t;$('#log').hidden=true;showError('');
+ $('h1').textContent=mission().title;$('#brief').innerHTML=prose(mission().brief);$('#desk').className=stage()>=2?'dense':'';
+ $('#chapters').innerHTML=`${voice.title} <span>${stage()+1} / 7</span>`+icon('m5 9 7 7 7-7');
+ $('#story').hidden=true;$('#bench').hidden=false;
+ openFile(info.main,true);hud();paint();
+}
+function summary(s){return s.length<70?s:s.slice(0,67)+'…'}
+function hud(){
+ if(!info)return;
+ const l=stage(),r=latest,idx=r?.level??l,test=r?.problem||book.sets[l][selected],answer=JSON.stringify(r?.answer),title=book.hooks[idx];
+ const names=book.args[idx].split(' '),args=test.args.map((v,j)=>JSON.stringify(v).length<=30?JSON.stringify(v).replaceAll(',',', '):names[j]);
+ $('#call').textContent=summary(`${title}(${args.join(', ')})${answer===undefined?'':' → '+answer}`);
+ let msg=l===0?ui.firstRun:`${info.main} · ${ui.introTip}`;
+ if(r)msg=r.pass?mission().win:r.level!==l?ui.earlierBroken.replace('{name}',title):r.prior?`${ui.failedCase} · ${title} · ${ui.expected} ${summary(JSON.stringify(test.expected))}`:mission().fail;
+ $('#message').textContent=dirty?ui.pending:msg;$('#message').className=!dirty&&r?(r.pass?'pass':'fail'):'';
+ $('#cases').textContent=r?.pass?`✓ ${r.checked} calls`:r?`Call ${(r.case??0)+1} / ${book.sets[idx].length}`:ui.tests;
+ $('#cases').className=r?.pass&&!dirty?'pass':'';$('#next').hidden=!r?.pass||dirty||busy;
+ $('#next').textContent=l===6?'Dawn →':'Next →';$('#run').disabled=busy||conflict;
+ $('#run').innerHTML=busy?ui.checking:ui.run+' <small>Ctrl + Enter</small>';
+ $('#hint').title=r?ui.hint:ui.hintLocked;
+}
+function output(log){const text=(log||'').trimEnd();$('#print').textContent=text||ui.printEmpty;$('#output').innerHTML=ui.output+(text?` <small>${esc(text.split('\n').at(-1))}</small>`:'')}
+$('#output').onclick=()=>{$('#log').hidden=!$('#log').hidden};$('#closeLog').onclick=()=>$('#log').hidden=true;
+editor.on('change',()=>{
+ if(!info)return;dirty=true;latest=null;clearTimeout(saveTimer);saveTimer=setTimeout(flush,420);showError('');hud();
+});
+function askConflict(){
+ conflict=true;hud();modal(ui.diskTitle,`<p>${esc(ui.diskConflict.replace('{file}',active))}</p><div class="row"><button id="disk">${ui.keepDisk}</button><button id="local">${ui.keepHere}</button></div>`);
+ $('#disk').onclick=async()=>{dlg.close();loadLevel(await api('load'))};
+ $('#local').onclick=async()=>{const state=await api('load');const text=editor.getValue(),name=active;dlg.close();loadLevel(state);openFile(name);editor.setValue(text);await flush()};
+}
+async function flush(){
+ clearTimeout(saveTimer);if(saving)await saving;
+ if(conflict)return false;
+ if(!info||editor.getValue()===info.files[active])return true;
+ const name=active,text=editor.getValue();saving=api('save',{name,text}).then(state=>{info=state;return true}).catch(e=>{if(e.status===409)askConflict();else report(e);return false});
+ const saved=await saving;saving=null;return saved;
+}
+async function sync(){
+ if(!info||busy||saving||conflict||dlg.open||$('#bench').hidden||editor.getValue()!==info.files[active])return;
+ const rev=info.rev,id=++requestId;
+ try{const state=await api('sync');if(!state.rev||id!==requestId||busy||saving||info.rev!==rev)return;
+ if(editor.getValue()!==info.files[active]){askConflict();return}
+ const name=active,here=editor.getCursor();loadLevel(state);if(name in state.files){openFile(name);editor.setCursor(here)}
+ if(watch&&trusted)run();else $('#message').textContent=`${ui.draftSaved}. ${ui.introTip}`;
+ }catch(e){report(e)}
+}
+async function run(){
+ if(busy||!info||$('#bench').hidden||conflict)return;
+ if(!trusted){modal(ui.trustTitle,`<p>${ui.trust}</p><pre>${esc(info.path)}</pre><div class="row"><button class="primary" id="trust">${ui.trustYes}</button><button id="cancel">${ui.trustNo}</button></div>`);
+ $('#cancel').onclick=()=>dlg.close();$('#trust').onclick=()=>{trusted=true;dlg.close();run()};return}
+ busy=true;requestId++;hud();showError('');
+ try{
+   if(!await flush())return;
+   const rev=info.rev,result=await api('run',{case:selected});
+   if(rev!==info.rev||editor.getValue()!==info.files[active])return;
+   output(result.log);dirty=false;
+   if(result.error){latest=null;showError(result.error);note([150]);return}
+   latest=result;info.wins=result.wins;if(result.level===stage()&&result.case!=null)selected=result.case;
+   if(paused)togglePause();epoch=t;paint();note(result.pass?[293.66,440,659.25]:[220,164.81]);editor.focus();
+ }catch(e){if(e.status===409)askConflict();else report(e)}finally{busy=false;hud()}
+}
+$('#run').onclick=run;
+async function move(level){if(busy||!await flush())return;dlg.close();try{loadLevel(await api('move',{level}));note([392,440])}catch(e){report(e)}}
+$('#next').onclick=async()=>{if(stage()===6){ended=true;$('#bench').hidden=true;$('#story').hidden=false;$('#story').className='end';$('#language').hidden=true;$('h2').textContent='';$('#line').textContent=voice.ending;$('#begin').textContent='Observations';epoch=t;note([392,440,587,659]);paint()}else await move(stage()+1)};
+$('#chapters').onclick=()=>{
+ modal(voice.title,voice.levels.map((l,i)=>`<button class="level" data-i="${i}" ${i&&!info.wins.includes(i-1)?'disabled':''}>${i+1}. ${l.title}<small>${info.wins.includes(i)?'✓':''}</small></button>`).join(''));
+ for(const b of dlg.querySelectorAll('.level'))b.onclick=()=>move(+b.dataset.i);
+};
+$('#rules').onclick=()=>modal(mission().title,mission().rules.split('\n').map(p=>`<p>${prose(p)}</p>`).join(''));
+$('#hint').onclick=()=>modal(ui.hint,`<p>${prose(latest||info.wins.includes(stage())?mission().hint:ui.hintLocked)}</p>`);
+function inspect(){
+ const r=latest,idx=r?.level??stage(),list=book.sets[idx],n=r?.case??selected;
+ modal(voice.levels[idx].title,`<div class="row"><select aria-label="Call" id="sample">${list.map((_,j)=>`<option value="${j}">Call ${j+1} / ${list.length}</option>`).join('')}</select><button id="again">${ui.rerun}</button></div><pre id="input"></pre><div id="result"></div><div class="row"><button id="copy">${ui.copyCall}</button></div>`);
+ const s=$('#sample');s.value=n;
+ function update(){
+   const current=r&&n===+s.value,test=current?r.problem:list[+s.value],names=book.args[idx].split(' ');
+   $('#input').textContent=test.args.map((v,j)=>names[j]+' = '+JSON.stringify(v)).join('\n');
+   let out=current?`<p class="${r.pass?'ok':'bad'}">${ui.got} <code>${esc(JSON.stringify(r.answer))}</code></p>`:'';
+   if(current||idx<stage())out+=`<p>${'score' in test?'One best plan':ui.expected} <code>${JSON.stringify(test.expected)}</code>${'score'in test?` · Value ${test.score}`:''}</p>`;
+   if(current&&r.log)out+=`<pre>${esc(r.log)}</pre>`;
+   $('#result').innerHTML=out;$('#again').textContent=idx===stage()?ui.rerun:voice.levels[idx].title+' →';
+   $('#copy').onclick=async()=>{await navigator.clipboard.writeText(book.hooks[idx]+'('+test.args.map(v=>JSON.stringify(v)).join(', ')+')');$('#copy').textContent='Copied'};
+ }
+ s.onchange=update;update();$('#again').onclick=()=>{dlg.close();if(idx!==stage())move(idx);else{selected=+s.value;run()}};
+}
+$('#cases').onclick=$('#inspect').onclick=$('#sky').onclick=inspect;
+$('#project').onclick=()=>{
+ modal(ui.diskTitle,`<p>Open this folder in any editor. Save your changes, then press Run here.</p><pre>${esc(info.path)}</pre><div class="row"><button id="copyPath">Copy path</button><button id="watch">${watch?'Stop running on save':'Run on external save'}</button></div><p>${ui.printTip} ${ui.progressSaved}</p><div class="row"><button id="switch">Change language</button>${info.wins.length?'<button id="restore">Restore working file</button>':''}</div>`);
+ $('#copyPath').onclick=async()=>{await navigator.clipboard.writeText(info.path);$('#copyPath').textContent='Copied'};
+ $('#watch').onclick=()=>{watch=!watch;dlg.close();if(watch)run()};
+ $('#switch').onclick=async()=>{if(!await flush())return;dlg.close();location.reload()};
+ if($('#restore'))$('#restore').onclick=async()=>{const last=Math.max(...info.wins),saved=await api('read_win',{level:last});if(!(active in saved.files))return modal(ui.restore,'<p>This file did not exist at the last solve.</p>');const name=active;const old=saved.files[name];modal(ui.restore,`<p>${esc(name)} · Replace this file? You can undo this in the editor.</p><pre>${esc(old)}</pre><button id="apply" class="primary">${ui.restore}</button>`);$('#apply').onclick=()=>{dlg.close();editor.replaceRange(old,{line:0,ch:0},{line:editor.lineCount(),ch:0});editor.focus()}};
+};
+$('#add').onclick=()=>{
+ modal('New file',`<p>Use a normal import to share code with <code>${esc(info.main)}</code>.</p><input aria-label="File name" id="filename" placeholder="optics.${info.main.split('.').at(-1)}"><p class="bad" id="fileerror"></p><button class="primary" id="create">Create</button>`);
+ const input=$('#filename');input.focus();input.onkeydown=e=>{if(e.key==='Enter')$('#create').click()};
+ $('#create').onclick=async()=>{if(!await flush())return;const name=input.value.trim();try{info=await api('save',{name,text:'',create:true});dlg.close();openFile(name);editor.focus();dirty=true;hud()}catch(e){$('#fileerror').textContent=e.message}};
+};
+$('#close').onclick=()=>dlg.close();dlg.onclose=()=>{if(conflict)askConflict()};dlg.onclick=e=>{const r=dlg.getBoundingClientRect();if(e.target===dlg&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))dlg.close()};
+function paint(){
+ if(!$('#story').hidden){const c=$('#movie').getContext('2d');c.save();const z=1+.04*Math.sin(t*.16);c.translate(960,540);c.scale(1.6*z,1.6*z);c.translate(-600,-592);optics(c,t,t-epoch+5,ended?6:0,null,null,ended,true);c.restore();return}
+ const r=latest;optics($('#sky').getContext('2d'),t,t-epoch,r?.level??stage(),r?.problem??book.sets[stage()][selected],r?.answer,r?.pass);
+}
+let last=0;function frame(ms){if(!paused&&!document.hidden){t+=Math.min(.08,(ms-last)/1000);paint()}last=ms;requestAnimationFrame(frame)}
+async function start(){
+ if(ended){$('#story').hidden=true;$('#bench').hidden=false;ended=false;$('#chapters').click();return}
+ lang=$('#language').value;if(!book.languages[lang].available){modal(book.languages[lang].name,'<p>'+esc(book.languages[lang].requires)+'</p>');return}
+ prefs.set('language',lang);try{const state=await api('load');loadLevel(state);toggleVim(prefs.get('vim')==='yes');output('');note([293.66,392]);if(!recording)setInterval(sync,1100)}catch(e){report(e)}
+}
+$('#begin').onclick=start;
+addEventListener('beforeunload',e=>{if(info&&editor.getValue()!==info.files[active]){e.preventDefault();e.returnValue=true}});
+addEventListener('keydown',e=>{if(dlg.open||e.repeat)return;if(e.key==='Enter'&&!$('#story').hidden&&e.target.tagName!=='SELECT'){e.preventDefault();start()}else if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)&&!editor.hasFocus())run();else if(e.key==='Escape')$('#log').hidden=true});
+const ready=(async()=>{
+ if(recording)document.body.classList.add('recording');
+ book=await api('catalog');await Promise.all([...Object.entries(images).map(([name,url])=>{const img=art[name]=new Image();img.src=url;return img.decode()}),document.fonts.load('23px Code'),document.fonts.load('27px Text'),document.fonts.load('600 43px Text')]);
+ $('h2').textContent=voice.title;$('#line').textContent=voice.opening;
+ for(const [id,lang] of Object.entries(book.languages))$('#language').add(new Option(lang.name+(lang.available?'':' · needs '+lang.requires),id));
+ $('#language').value=prefs.get('language')||'py';paint();if(!recording)requestAnimationFrame(frame);
+})().catch(report);
