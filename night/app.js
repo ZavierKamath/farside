@@ -6,7 +6,8 @@ const dlg=$('dialog'), editor=CodeMirror($('#editor'),{lineNumbers:true,indentUn
 let info,book,lang,active,ended=false,vimMode='normal',docs={},trusted=false,latest=null,selected=0,dirty=false,busy=false,watch=false;
 let t=0,epoch=0,paused=false,vim=false,sound=true,ctx,requestId=0,saveTimer,saving=null,conflict=false;
 const prefs={get(k){try{return localStorage.getItem(k)}catch{}},set(k,v){try{localStorage.setItem(k,v)}catch{}}};
-function resize(){document.documentElement.style.fontSize=Math.min(innerWidth/120,innerHeight/67.5)+'px';editor.refresh()}
+let external=false;
+function resize(){const split=external&&$('#story').hidden;document.body.classList.toggle('external',split);document.documentElement.style.fontSize=(split?Math.min(innerWidth/69.375,innerHeight/84):Math.min(innerWidth/120,innerHeight/67.5))+'px';editor.refresh()}
 addEventListener('resize',resize);resize();
 async function api(op,data={}){
  const res=await fetch('/play',{method:'POST',headers:{'X-Far-Side':token,'Content-Type':'application/json'},body:JSON.stringify({op,lang,rev:info?.rev,...data})});
@@ -20,7 +21,8 @@ function soundIcon(){$('#sound').innerHTML=icon('M3 9h4l5-4v14l-5-4H3Z '+(sound?
 $('#sound').onclick=()=>{sound=!sound;soundIcon();note([440])};soundIcon();
 function togglePause(){paused=!paused;$('#pause').textContent=paused?ui.play:ui.pause}
 $('#pause').onclick=togglePause;
-const stage=()=>info.level, mission=()=>voice.levels[stage()];
+const stage=()=>info.level, mission=()=>info.practice?voice.practice[stage()]:voice.levels[stage()];
+const tests=idx=>info.practice&&idx===stage()?[book.practice[idx]]:book.sets[idx];
 function pos(){const p=editor.getCursor();$('#mode').textContent=vim?vimMode[0].toUpperCase()+vimMode.slice(1):book?.languages[lang]?.name||'';$('#pos').textContent=`${p.line+1}:${p.ch+1}`}
 function toggleVim(on){vim=on;vimMode='normal';editor.setOption('keyMap',on?'vim':'default');$('#vim').setAttribute('aria-checked',String(vim));prefs.set('vim',on?'yes':'no');pos()}
 $('#vim').onclick=()=>{toggleVim(!vim);editor.focus()};editor.on('vim-mode-change',s=>{vimMode=s.mode;pos()});editor.on('cursorActivity',pos);CodeMirror.commands.save=run;
@@ -41,25 +43,27 @@ function loadLevel(state){
  info=state;dirty=false;conflict=false;docs={};latest=null;selected=0;epoch=t;$('#log').hidden=true;output('');showError('');
  $('h1').textContent=mission().title;$('#brief').innerHTML=prose(mission().brief);$('#desk').className=stage()>=2?'dense':'';
  $('#chapters').innerHTML=`${voice.title} <span>${stage()+1} / 7</span>`+icon('m5 9 7 7 7-7');
- $('#story').hidden=true;$('#bench').hidden=false;
+ $('#story').hidden=true;$('#bench').hidden=false;resize();
  openFile(info.main,true);hud();paint();
 }
 function summary(s){return s.length<70?s:s.slice(0,67)+'…'}
 function hud(){
  if(!info)return;
- const l=stage(),r=latest,idx=r?.level??l,test=r?.problem||book.sets[l][selected],answer=JSON.stringify(r?.answer),title=book.hooks[idx];
+ const l=stage(),r=latest,idx=r?.level??l,test=r?.problem||tests(l)[selected],answer=JSON.stringify(r?.answer),title=book.hooks[idx];
  const names=book.args[idx].split(' '),args=test.args.map((v,j)=>JSON.stringify(v).length<=30?JSON.stringify(v).replaceAll(',',', '):names[j]);
  const got=answer===undefined?'':r.pass?' → '+answer:` · Got ${answer} · ${idx>=5?'One best plan':'Expected'} ${JSON.stringify(test.expected)}`;
  const call=`${title}(${args.join(', ')})`;
  $('#call').textContent=summary((call.length+got.length>69?title+'(…)':call)+got);
- let msg=l===0?ui.firstRun:mission().nudge;
+ let msg=l===0&&info.practice?ui.firstRun:mission().nudge;
  if(r)msg=r.pass?mission().win:r.level!==l?ui.earlierBroken.replace('{name}',title):r.prior?`${ui.failedCase} · ${title} · ${ui.expected} ${summary(JSON.stringify(test.expected))}`:mission().fail;
+ if(r?.prior&&idx===l)msg=mission().fail;
  if(r?.detail)msg=r.detail;
  if(r?.error)msg=ui.crash;
  $('#message').textContent=dirty?ui.pending:msg.replaceAll('`','');$('#message').className=!dirty&&r?(r.pass?'pass':'fail'):'';
- $('#cases').textContent=r?.pass?`✓ ${r.checked} calls`:r?r.case==null?'Sensor call':`Call ${r.case+1} / ${book.sets[idx].length}`:ui.tests;
+ $('#cases').textContent=info.practice&&idx===l?(r?.pass?'✓ ':'')+ui.practice:r?.pass?`✓ ${r.checked} calls`:r?r.case==null?'Sensor call':`Call ${r.case+1} / ${tests(idx).length}`:ui.tests;
  $('#cases').className=r?.pass&&!dirty?'pass':'';$('#next').hidden=!r?.pass||dirty||busy;
- $('#next').textContent=l===6?'Dawn →':'Next →';$('#run').disabled=busy||conflict;
+ $('#skip').hidden=!info.practice||!!r?.pass;$('#skip').textContent=ui.practiceSkip;
+ $('#next').textContent=info.practice?'Continue →':l===6?'Look →':'Next →';$('#run').disabled=busy||conflict;
  $('#run').innerHTML=busy?ui.checking:ui.run+' <small>Ctrl + Enter</small>';
  $('#hint').title=r?ui.hint:ui.hintLocked;
 }
@@ -95,7 +99,7 @@ async function run(){
  busy=true;requestId++;hud();showError('');
  try{
    if(!await flush())return;
-   const rev=info.rev,result=await api('run',{case:selected});
+   const rev=info.rev,result=await api(info.practice?'practice':'run',{case:selected});
    if(rev!==info.rev||editor.getValue()!==info.files[active])return;
    output(result.log);dirty=false;
    if(result.error){latest=result.problem?result:null;if(result.level===stage())selected=result.case;showError(result.error);note([150]);return}
@@ -105,7 +109,10 @@ async function run(){
 }
 $('#run').onclick=run;
 async function move(level){if(busy||!await flush())return;dlg.close();try{loadLevel(await api('move',{level}));note([392,440])}catch(e){report(e)}}
-$('#next').onclick=async()=>{if(stage()===6){ended=true;$('#bench').hidden=true;$('#story').hidden=false;$('#story').className='end';$('#language').hidden=true;$('h2').textContent='';$('#line').textContent=voice.ending;$('#begin').textContent='Observations';epoch=t;note([392,440,587,659]);paint()}else await move(stage()+1)};
+function ending(scene){ended=scene;if(paused)togglePause();$('#bench').hidden=true;$('#story').hidden=false;resize();$('#story').className='end '+scene;$('#language').hidden=true;$('h2').textContent='';$('#line').textContent=scene==='dawn'?voice.ending:voice.discovery;$('#begin').textContent=scene==='dawn'?'Observations':'Dawn →';epoch=t;if(scene==='dawn')note([392,440,587,659]);paint()}
+async function full(){if(busy||!await flush())return;try{loadLevel(await api('full'));if(trusted)await run()}catch(e){report(e)}}
+$('#skip').onclick=full;
+$('#next').onclick=async()=>{if(info.practice)return full();if(stage()===6)ending('discovery');else await move(stage()+1)};
 $('#chapters').onclick=()=>{
  modal(voice.title,voice.levels.map((l,i)=>`<button class="level" data-i="${i}" ${i&&!info.wins.includes(i-1)?'disabled':''}>${i+1}. ${l.title}<small>${info.wins.includes(i)?'✓':''}</small></button>`).join(''));
  for(const b of dlg.querySelectorAll('.level'))b.onclick=()=>move(+b.dataset.i);
@@ -113,16 +120,17 @@ $('#chapters').onclick=()=>{
 $('#rules').onclick=()=>modal(mission().title,mission().rules.split('\n').map(p=>`<p>${prose(p)}</p>`).join('')+`<p>${prose(mission().nudge)}</p>`);
 $('#hint').onclick=()=>modal(ui.hint,`<p>${prose(latest||info.wins.includes(stage())?mission().hint:ui.hintLocked)}</p>`);
 function inspect(){
- const r=latest,idx=r?.level??stage(),list=book.sets[idx],n=r?.case??selected;
- modal(voice.levels[idx].title,`<div class="row"><select aria-label="Call" id="sample">${list.map((_,j)=>`<option value="${j}">Call ${j+1} / ${list.length}</option>`).join('')}</select><button id="again">${ui.rerun}</button></div><pre id="input"></pre><div id="result"></div><div class="row"><button id="copy">${ui.copyCall}</button></div>`);
+ const r=latest,idx=r?.level??stage(),list=tests(idx),n=r?.focus?.case??r?.case??selected;
+ modal(idx===stage()?mission().title:voice.levels[idx].title,`<div class="row"><select aria-label="Call" id="sample">${list.map((_,j)=>`<option value="${j}">Call ${j+1} / ${list.length}</option>`).join('')}</select><button id="again">${ui.rerun}</button></div><pre id="input"></pre><div id="result"></div><div class="row"><button id="copy">${ui.copyCall}</button></div>`);
  const s=$('#sample');s.value=n;
  function update(){
-   const current=r&&n===+s.value,test=current?r.problem:list[+s.value],names=book.args[idx].split(' ');
+   const shown=r?.focus?.case===+s.value?{...r,...r.focus}:r;
+   const current=shown&&(shown.case??n)===+s.value,test=current?shown.problem:list[+s.value],names=book.args[idx].split(' ');
    $('#input').textContent=test.args.map((v,j)=>names[j]+' = '+JSON.stringify(v)).join('\n');
-   let out=current?`<p class="${r.pass?'ok':'bad'}">${r.error?ui.crash:`${ui.got} <code>${esc(JSON.stringify(r.answer))}</code>`}</p>`:'';
+   let out=current?`<p class="${r.pass?'ok':'bad'}">${r.error?ui.crash:`${ui.got} <code>${esc(JSON.stringify(shown.answer))}</code>`}</p>`:'';
    if(current&&r.detail)out+=`<p>${esc(r.detail)}</p>`;
    if(current||idx<stage())out+=`<p>${'score' in test?'One best plan':ui.expected} <code>${JSON.stringify(test.expected)}</code>${'score'in test?` · Value ${test.score}`:''}</p>`;
-   if(current&&r.log)out+=`<p>Printed</p><pre>${esc(r.log)}</pre>`;
+   if(current&&shown.log)out+=`<p>Printed</p><pre>${esc(shown.log)}</pre>`;
    if(current&&r.trace?.length)out+=`<details><summary>How your code made this input</summary>${r.trace.map(({name,count,sample})=>`<p><code>${name}</code> ran ${count} times. First result:</p><pre>${name}(${esc(JSON.stringify(sample.args[0]))}) → ${esc(JSON.stringify(sample.expected))}</pre>`).join('')}</details>`;
    $('#result').innerHTML=out;$('#again').textContent=idx===stage()?ui.rerun:voice.levels[idx].title+' →';
    $('#copy').onclick=async()=>{await navigator.clipboard.writeText(book.hooks[idx]+'('+test.args.map(v=>JSON.stringify(v)).join(', ')+')');$('#copy').textContent='Copied'};
@@ -131,12 +139,14 @@ function inspect(){
 }
 $('#cases').onclick=$('#inspect').onclick=$('#sky').onclick=inspect;
 $('#project').onclick=()=>{
- modal(ui.diskTitle,`<p>Open this folder in any editor. Save your changes, then press Run here.</p><pre>${esc(info.path)}</pre><div class="row"><button id="copyPath">Copy path</button><button id="watch">${watch?'Stop running on save':'Run on external save'}</button></div><p>${ui.printTip} ${ui.progressSaved}</p><div class="row"><button id="switch">Change language</button>${info.wins.length?'<button id="restore">Restore working file</button>':''}</div>`);
+ modal(ui.diskTitle,`<p>Open this folder in any editor. Save your changes, then press Run here. Telescope only hides the editor and runs your project on each external save.</p><pre>${esc(info.path)}</pre><div class="row"><button id="copyPath">Copy path</button><button id="external">${external?'Show editor':'Telescope only'}</button><button id="watch">${watch?'Stop running on save':'Run on external save'}</button></div><p>${ui.printTip} ${ui.progressSaved}</p><div class="row"><button id="switch">Change language</button>${info.wins.length?'<button id="restore">Restore working file</button>':''}</div>`);
  $('#copyPath').onclick=async()=>{await navigator.clipboard.writeText(info.path);$('#copyPath').textContent='Copied'};
+ $('#external').onclick=async()=>{if(!await flush())return;external=!external;watch=external;dlg.close();resize();if(external)run()};
  $('#watch').onclick=()=>{watch=!watch;dlg.close();if(watch)run()};
  $('#switch').onclick=async()=>{if(!await flush())return;dlg.close();location.reload()};
  if($('#restore'))$('#restore').onclick=async()=>{const last=Math.max(...info.wins),saved=await api('read_win',{level:last});if(!(active in saved.files))return modal(ui.restore,'<p>This file did not exist at the last solve.</p>');const name=active;const old=saved.files[name];modal(ui.restore,`<p>${esc(name)} · Replace this file? You can undo this in the editor.</p><pre>${esc(old)}</pre><button id="apply" class="primary">${ui.restore}</button>`);$('#apply').onclick=()=>{dlg.close();editor.replaceRange(old,{line:0,ch:0},{line:editor.lineCount(),ch:0});editor.focus()}};
 };
+$('#codeBack').onclick=()=>{external=false;watch=false;resize();editor.focus()};
 $('#add').onclick=()=>{
  modal('New file',`<p>Use a normal import to share code with <code>${esc(info.main)}</code>.</p><input aria-label="File name" id="filename" placeholder="optics.${info.main.split('.').at(-1)}"><p class="bad" id="fileerror"></p><button class="primary" id="create">Create</button>`);
  const input=$('#filename');input.focus();input.onkeydown=e=>{if(e.key==='Enter')$('#create').click()};
@@ -144,12 +154,13 @@ $('#add').onclick=()=>{
 };
 $('#close').onclick=()=>dlg.close();dlg.onclose=()=>{if(conflict)askConflict()};dlg.onclick=e=>{const r=dlg.getBoundingClientRect();if(e.target===dlg&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))dlg.close()};
 function paint(){
- if(!$('#story').hidden){const c=$('#movie').getContext('2d');if(ended&&typeof drawDawn==='function'){drawDawn(c,t-epoch,art);return}c.save();const z=1.03+.03*Math.sin(t*.16);c.translate(960,540);c.scale(1.6*z,1.6*z);c.translate(-600,-592);optics(c,t,t-epoch+5,ended?6:0,null,null,ended,true);c.restore();return}
- const r=latest;optics($('#sky').getContext('2d'),t,t-epoch,r?.level??stage(),r?.problem??book.sets[stage()][selected],r?.answer,r?.pass);
+ if(!$('#story').hidden){const c=$('#movie').getContext('2d');if(ended==='dawn'){drawDawn(c,t-epoch,art);return}if(ended==='discovery'){discover(c,t-epoch);return}c.save();const z=1.03+.03*Math.sin(t*.16);c.translate(960,540);c.scale(1.6*z,1.6*z);c.translate(-600,-592);optics(c,t,t-epoch+5,ended?6:0,null,null,ended,true);c.restore();return}
+ const r=latest;optics($('#sky').getContext('2d'),t,t-epoch,r?.level??stage(),r?.problem??tests(stage())[selected],r?.answer,r?.pass);
 }
 let last=0;function frame(ms){if(!paused&&!document.hidden){t+=Math.min(.08,(ms-last)/1000);paint()}last=ms;requestAnimationFrame(frame)}
 async function start(){
- if(ended){$('#story').hidden=true;$('#bench').hidden=false;ended=false;$('#chapters').click();return}
+ if(ended==='discovery'){ending('dawn');return}
+ if(ended){$('#story').hidden=true;$('#bench').hidden=false;ended=false;resize();$('#chapters').click();return}
  lang=$('#language').value;if(!book.languages[lang].available){modal(book.languages[lang].name,'<p>'+esc(book.languages[lang].requires)+'</p>');return}
  prefs.set('language',lang);try{const state=await api('load');
  const enter=()=>{dlg.close();loadLevel(state);toggleVim(prefs.get('vim')==='yes');note([293.66,392]);if(!recording)setInterval(sync,1100)};

@@ -9,7 +9,7 @@ from random import Random
 from threading import Lock
 
 from engines import LANGUAGES, session, starter
-from observations import HOOKS, SETS, scan, verdict
+from observations import HOOKS, SETS, PRACTICE, scan, verdict
 
 
 class Conflict(Exception):
@@ -40,7 +40,7 @@ class Project:
         self.meta=self.root/'.night'
         self.progress=self.meta/'progress.json'
         self.lock=Lock()
-        self.state={'level':0,'opened':0,'wins':[]}
+        self.state={'level':0,'opened':0,'wins':[],'started':[]}
         if self.root.is_symlink() or self.meta.is_symlink(): raise ValueError('Project folders cannot be links.')
         if self.progress.exists():
             self.state.update(json.loads(self.progress.read_text()))
@@ -66,7 +66,9 @@ class Project:
 
     def info(self,files=None):
         files=self.snapshot() if files is None else files
-        return dict(self.state,path=str(self.root),files=files,rev=revision(files),main=self.main,lang=self.lang)
+        i=self.state['level']
+        practice=i in PRACTICE and i not in self.state['started']+self.state['wins']
+        return dict(self.state,path=str(self.root),files=files,rev=revision(files),main=self.main,lang=self.lang,practice=practice)
 
     def snapshot_win(self,level):return self.meta/f'{level}.json'
 
@@ -94,7 +96,11 @@ class Project:
                     if not files[self.main].endswith(segment):atomic(self.root/self.main,files[self.main].rstrip()+'\n\n'+segment.lstrip('\n'))
                     self.state['opened']=target
                 self.state['level']=target;self.save()
-            elif op=='run':
+            elif op=='full':
+                if level not in self.state['started']:self.state['started'].append(level);self.save()
+            elif op in ('run','practice'):
+                if op=='practice':
+                    return dict(observe(self.lang,files,self.state['opened'],level,0,True),wins=self.state['wins'])
                 answer=observe(self.lang,files,self.state['opened'],level,q.get('case',0))
                 if revision(self.snapshot())!=q['rev']:raise Conflict('Files changed during this run.')
                 if answer.get('pass'):
@@ -128,17 +134,17 @@ def explain(level,test,answer):
         spent+=cost;last=j;highest=max(highest,value);total+=value
         if spent>budget:return f'Slot {j} takes the cost to {spent}. Budget: {budget}.'
     score=test['score']
-    return f'Value {total}. Best: {score}.' if level==5 else f'After the flare: {total} − {highest} = {total-highest}. Best: {score}.'
+    return f'Value {total}. Best: {score}.' if level==5 or test.get('practice') else f'After the flare: {total} − {highest} = {total-highest}. Best: {score}.'
 
 
-def observe(lang,files,opened,level,selected):
+def observe(lang,files,opened,level,selected,practice=False):
     with session(lang,files,opened) as batch:
-        return check_night(batch,level,selected)
+        return check_night(batch,level,selected,practice)
 
 
-def check_night(batch,level,selected):
+def check_night(batch,level,selected,practice):
     from copy import deepcopy
-    tests=deepcopy(SETS[level]);sample=tests[selected]
+    tests=deepcopy([PRACTICE[level]] if practice else SETS[level]);sample=tests[selected]
     def failure(i,n,case,got,log,**kw):
         return dict({'pass':False,'level':i,'case':n,'problem':case,'answer':got,'log':log,'detail':explain(i,case,got)},**kw)
     def single(i,case):return batch([(HOOKS[i],case['args'])])
@@ -190,7 +196,7 @@ def check_night(batch,level,selected):
     log=result['log'];got=result['answers'][0]
     if not verdict(sample,got):return failure(level,selected,sample,got,log,trace=trace)
     checks=[]
-    for i in range(level,-1,-1):
+    for i in range(level,-1,-1) if not practice else []:
         for n,case in enumerate(tests if i==level else SETS[i]):
             if i!=level or n!=selected:checks.append((i,n,case))
     rest=batch([(HOOKS[i],test['args']) for i,n,test in checks])
@@ -204,8 +210,9 @@ def check_night(batch,level,selected):
             return failure(i,n,test,actual,debug['log'],prior=True)
     # A different selected test can pass with a different brightness. Bring
     # the story back to the real observation, including its matching prints.
+    focus=dict(case=selected,problem=sample,answer=got,log=log) if selected else None
     if selected:
         result=single(level,tests[0])
         if result['error']:return result
         got=result['answers'][0];log=result['log']
-    return {'pass':True,'level':level,'case':0,'problem':tests[0],'answer':got,'log':log,'trace':trace,'checked':len(checks)+1}
+    return {'pass':True,'level':level,'case':0,'problem':tests[0],'answer':got,'log':log,'trace':trace,'focus':focus,'checked':len(checks)+1}

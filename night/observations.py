@@ -172,6 +172,19 @@ def cases():
 SETS=cases()
 
 
+def practice_cases():
+    # No special solution functions. Each rehearsal runs the same code as its
+    # full observation, on a single exposure with the next constraint absent.
+    watch=SETS[6][0].copy()
+    watch['score'],watch['expected']=optimum(*watch['args'][-2:],watch['eligible'])
+    return {i:dict(case,practice=True) for i,case in {
+        0:SETS[0][0],4:dict(args=[[2,7,12,22,27,32]],expected=[2,5]),
+        5:shot_case([[1,3,2,5],[4,3,2,6],[7,3,3,9]],4),6:watch,
+    }.items()}
+
+PRACTICE=practice_cases()
+
+
 def verdict(case,answer):
     target=case['expected']
     if isinstance(target,int):return type(answer) is int and answer==target
@@ -180,5 +193,5 @@ def verdict(case,answer):
     slots,budget=case['args'][-2:]
     if len(answer)>len(slots) or not set(answer)<=set(case['eligible']):return False
     values=[slots[i][3] for i in answer]
-    score=sum(values)-(max(values,default=0) if 'track' in case else 0)
+    score=sum(values)-(max(values,default=0) if 'track' in case and not case.get('practice') else 0)
     return (all(i<j and can_reach(slots[i],slots[j]) for i,j in zip(answer,answer[1:])) and sum(slots[i][2] for i in answer)<=budget and score==case['score'])

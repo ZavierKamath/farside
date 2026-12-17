@@ -31,6 +31,8 @@ def proof(out):
             def run():
                 click('#run');p.wait_for_selector('#run:enabled');hold(350)
             p.set_default_timeout(6000);p.goto(url);print(errors,ev('document.title'));ev('ready');snap('title');click('#begin');snap('trust');click('#trust');snap('task');run();hold(650);snap('miss');click('#cases');snap('call');click('#close');click('#rules');snap('rules');click('#close');click('#vim')
+            for k in ['g','g','j','Shift+KeyI']:p.keyboard.press(k)
+            p.keyboard.insert_text('readings = [x for x in readings if x < 90]\n    ');p.keyboard.press('Escape');run();snap('firstlight');click('#next');hold(500);snap('faint');ev('editor.focus()')
             for k in ['g','g','Shift+KeyV','Shift+KeyG','c']:p.keyboard.press(k)
             for line in CLEAN.splitlines(True):p.keyboard.insert_text(line);hold(120)
             p.keyboard.press('Escape');run();print(ev('[latest?.pass,editor.getValue(),document.querySelector("#error").textContent]'));snap('solve');click('#output');snap('output');click('#next');snap('second');click('#add');p.fill('#filename','lens.py');click('#create');snap('newfile')
@@ -42,10 +44,11 @@ def proof(out):
                 ev('sync()');hold(280);run()
             for i in range(1,7):
                 if i>1:click('#next');hold(180)
+                if i in (4,5):click('#skip');hold(600)
                 if i==6:
-                    files=project(i);files['main.py']=files['main.py'].replace(WATCH,GREEDY);external(files);assert not ev('latest.pass');snap('flare')
+                    files=project(i);files['main.py']=files['main.py'].replace(WATCH,GREEDY);external(files);assert ev('latest.pass');snap('beforeflare');click('#next');hold(1200);assert not ev('latest.pass');snap('flare')
                 external(project(i));assert ev('latest?.pass'),ev('[stage(),latest?.level,latest?.case,$("#error").textContent]');snap('win'+str(i))
-            click('#cases');click('summary');snap('trace');click('#close');click('#next');snap('end');p.close();p.video.save_as(out/'motion.webm');p.video.delete();b.close()
+            click('#cases');click('summary');snap('trace');click('#close');click('#next');hold(1800);snap('planet');click('#begin');hold(3000);snap('end');p.close();p.video.save_as(out/'motion.webm');p.video.delete();b.close()
         finally:srv.terminate();srv.wait()
 
 if __name__=='__main__':proof(Path(sys.argv[1]))

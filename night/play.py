@@ -11,7 +11,7 @@ import threading
 import webbrowser
 
 from game import Project, Conflict
-from observations import HOOKS, SETS, ARGS
+from observations import HOOKS, SETS, PRACTICE, ARGS
 from engines import LANGUAGES
 
 
@@ -25,7 +25,7 @@ def make_server(home,port=0):
     key=secrets.token_urlsafe(32)
     page=asset('game.html')
     projects={};gate=threading.Lock();active=threading.Lock()
-    catalog=dict(languages=LANGUAGES,home=str(home),hooks=HOOKS,args=ARGS,sets=SETS)
+    catalog=dict(languages=LANGUAGES,home=str(home),hooks=HOOKS,args=ARGS,sets=SETS,practice=PRACTICE)
     class Handler(BaseHTTPRequestHandler):
         def log_message(self,*_):pass
         def respond(self,status,obj):
@@ -54,7 +54,7 @@ def make_server(home,port=0):
                 if lang not in LANGUAGES:raise ValueError('Unknown language')
                 with gate:
                     if lang not in projects:projects[lang]=Project(home,lang)
-                if op=='run':
+                if op in ('run','practice'):
                     if not active.acquire(blocking=False):raise ValueError('A run is already in progress.')
                     try:result=projects[lang].act(q)
                     finally:active.release()

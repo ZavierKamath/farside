@@ -50,7 +50,7 @@ const optics=(()=>{
      const design=k=>[620+500*(k+.5)/n,140+noise(k+7)*385];
      const beam=phase*n;
      for(const k of test.expected){const [x,y]=design(k);c.save();c.setLineDash([5,8]);const on=abs(k-beam)<1;line([[X(k),Y(row[k])],[x,y]],on?'#ffe8aea6':'#ffe8ae46',on?2.5:1.6);c.restore()}
-     row.forEach((b,j)=>{line([[X(j),555],[X(j),Y(b)]],seq.includes(j)?color:b>=10?gold:'#fff3dd95',min(10,dx*.64));if(dx>=21||j%Math.ceil(26/dx)===0)label(X(j),586,j,b>=10?gold:cream,dx>=21?17:15)});
+     row.forEach((b,j)=>{line([[X(j),555],[X(j),Y(b)]],seq.includes(j)?color:b>=10?gold:'#fff3dd95',min(10,dx*.64));if(j%Math.ceil(30/dx)===0)label(X(j),586,j,b>=10?gold:cream,19)});
      line([[24,558],[341,558]],'#fff4ceaf',1.4);glow(X(beam),Y(row[Math.floor(beam)]),26,cream);aim=phase;
      for(const k of new Set([...test.expected,...seq.slice(0,80)])){
        if(!Number.isInteger(k)||k<0||k>=n)continue;
@@ -91,15 +91,16 @@ const optics=(()=>{
      const progress=clamp((age%9)/5.2);
      const valid=seq.slice(0,64).filter(j=>Number.isInteger(j)&&slots[j]);
      const path=valid.map(j=>[X(slots[j][0]),Y(slots[j][1])]);line(path,color,3);
+     const atRisk=i===6&&!test.practice;
      let energy=0,science=0;
      slots.forEach(([time,x,cost,v],j)=>{const lit=valid.includes(j),on=progress*duration>=time-first,px=X(time),py=Y(x);
-       if(lit&&on){energy+=cost;science+=v}if(lit)reticle(px,py,22,color,1);
+       if(lit){energy+=cost;science+=v}if(lit)reticle(px,py,22,color,1);
        if(test.eligible.includes(j))spark(px,py,lit&&on?8:4,lit?mint:cream);else point(px,py,5,red);
        if(slots.length<18)label(px,py+44,j,lit?color:cream,20)
      });
      line([[X(first+progress*duration),128],[X(first+progress*duration),607]],'#fff4de8a',1.5);
-     if(i===6&&valid.length){const lost=valid.filter(j=>slots[j][0]<=first+progress*duration).sort((a,b)=>slots[b][3]-slots[a][3])[0];if(lost!==undefined){const [time,x,,v]=slots[lost];science-=v;const px=X(time),py=Y(x);glow(px,py,46,red);line([[px-14,py-14],[px+14,py+14]],red,4);line([[px+14,py-14],[px-14,py+14]],red,4);label(173,467,`Flare   −${v}`,red,22)}}
-     label(173,342,`Energy   ${energy} / ${budget}`,energy>budget?red:cream,24);label(173,410,`${i===6?'Kept ':'Value'}    ${science} / ${test.score}`,color,24);
+     if(atRisk&&valid.length){const lost=valid.slice().sort((a,b)=>slots[b][3]-slots[a][3])[0];if(lost!==undefined){const [time,x,,v]=slots[lost];science-=v;const px=X(time),py=Y(x);glow(px,py,46,red);line([[px-14,py-14],[px+14,py+14]],red,4);line([[px+14,py-14],[px-14,py+14]],red,4);label(173,467,`Flare   −${v}`,red,22)}}
+     label(173,342,`Cost     ${energy} / ${budget}`,energy>budget?red:cream,24);label(173,410,`${atRisk?'Kept ':'Value'}    ${science} / ${test.score}`,color,24);
      for(let j=0;j<slots.length;j++){const x=34+286*j/slots.length;line([[x,480],[x,valid.includes(j)?525:495]],valid.includes(j)?color:'#9f928d',min(8,220/slots.length))}
      const angles=valid.map(j=>(slots[j][1]-lo)/scale);
      aim=.28;for(const [k,j] of valid.entries())aim+=(angles[k]-aim)*ease((progress-(slots[j][0]-first)/duration+.12)/.12);
@@ -107,11 +108,18 @@ const optics=(()=>{
    return aim;
  }
  function render(ctx,t,age,i,test,a,ok,wide=false){
-   c=ctx;c.save();corona(t);
+   c=ctx;c.save();corona(t+15*i);
+   // The orbit moves out of twilight into the cool half of the night.
+   if(i>0&&!wide){
+     c.save();c.globalCompositeOperation='color';c.fillStyle=['','#a2798350','#846ec67a','#636cc799','#4f72daa0','#99429670','#ff824365'][i];c.fillRect(0,0,1200,960);c.restore();
+     const sky=c.createLinearGradient(0,275,0,765);
+     sky.addColorStop(0,'#25213400');sky.addColorStop(1,i<4?'#28113d86':i===4?'#27478e70':i===5?'#cf628391':'#f29360ab');c.fillStyle=sky;c.fillRect(0,275,1200,515);
+     if(i>=5)glow(908,820-(i-4)*52,300,'#ffb065');
+     const f=fract((t+i*8)/13);if(f<.13){c.globalAlpha=sin(PI*f/.13)**2;const x=1260-475*f/.13,y=75+174*f/.13;line([[x,y],[x+114,y-42]],'#ffe3a4a9',1.8);spark(x,y,2,cream);c.globalAlpha=1}
+   }
    const lock=ok?ease(age*.74):0;
    const aim=wide?.52+.05*sin(t*.67):plot(i,t,age,test,a,ok);
    if(wide&&i<6)spark(879,315,6+sin(t*1.3),gold);
-   if(i===6&&ok){const r=(wide?234:185)*ease((age-5.8)*.48);if(r){c.globalAlpha=clamp(r/110);glow(875,310,r*1.5,'#ffa056');c.drawImage(art['moon-puddle'],875-r,310-r,r*2,r*2);c.globalAlpha=1}}
    c.drawImage(art['moon-ridge'],0,520,1200,440);
    for(const [x,y] of [[349,789],[764,838],[190,735],[501,827],[1084,798]]){c.globalAlpha=.57+.23*cos(t*4+x);glow(x,y,39,'#ff7726')}c.globalAlpha=1;
    if(typeof drawDome==='function')drawDome(c,t,aim,lock,art);
@@ -119,3 +127,14 @@ const optics=(()=>{
  }
  return render;
 })();
+
+// Through the eyepiece, for the first time without the occulting mask.
+function discover(c,t){
+ const u=1-Math.exp(-.28*t),r=216+285*u,x=1110-105*u,y=413+26*u;
+ c.save();c.fillStyle='#090913';c.fillRect(0,0,1920,1080);
+ c.drawImage(art['moon-flare'],-720-u*160,-327,2790,2232);
+ c.fillStyle='#06061876';c.fillRect(0,0,1920,1080);
+ const light=c.createRadialGradient(x-r*.54,y-r*.52,r*.25,x,y,r*1.37);
+ light.addColorStop(0,'#ffe3ae');light.addColorStop(.48,'#ffac5075');light.addColorStop(.72,'#f86b3322');light.addColorStop(1,'#ff7b4300');c.fillStyle=light;c.fillRect(0,0,1920,1080);
+ c.translate(x,y);c.rotate(.1-.09*u);c.drawImage(art['moon-puddle'],-r,-r,r*2,r*2);c.restore();
+}
