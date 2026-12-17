@@ -1,10 +1,11 @@
 """Run with python3 night/test_engines.py. No game assets or downloads needed."""
 
 import os
-from pathlib import Path
 import sys
 import tempfile
+import time
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
 import engines
@@ -347,12 +348,19 @@ while True: pass
 """)
         self.assertIn("timed out", result["error"])
         if sys.platform.startswith("linux"):
-            # A killed child may briefly remain a zombie until the system reaps it.
+            # killpg sends SIGKILL asynchronously. Reaping the group leader
+            # doesn't guarantee the kernel has scheduled the child to exit yet.
             stat = Path("/proc") / result["log"].strip() / "stat"
-            try:
-                self.assertIn(stat.read_text().split()[2], ("Z", "X"))
-            except FileNotFoundError:
-                pass
+            deadline = time.monotonic() + 1
+            while True:
+                try:
+                    state = stat.read_text().split()[2]
+                except (FileNotFoundError, ProcessLookupError):
+                    break
+                if state in ("Z", "X"):
+                    break
+                self.assertLess(time.monotonic(), deadline, f"child still alive: {state}")
+                time.sleep(0.01)
         self.assertEqual(self.python(starter("py", 0))["answers"], [56])
 
     @patch.object(engines, "COMPILE_SECONDS", 0.05)

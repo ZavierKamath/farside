@@ -1,12 +1,12 @@
 {
   "title": "The Long Night",
   "opening": "Night on the Moon lasts fourteen days. Zavier is nine. Only Noor, who keeps the town telescope, has ever stood beside a lake.",
-  "discovery": "Clouds, all the way around. Zavier wonders what lies under them.",
-  "ending": "Dawn, after fourteen days. Noor leaves her stone on Zavier's notebook. \"It's for skipping,\" she says. \"When you find the water.\"",
+  "discovery": "Clouds wrap Puddle all the way around. Zavier wonders what lies under them.",
+  "ending": "Dawn, after fourteen days. Noor leaves her stone on Zavier's notebook. \"For skipping,\" she says. \"Someday.\"",
   "levels": [
     {
       "title": "Ignore the flares",
-      "brief": "Some flares are small now. In `clean(readings)`, find the biggest group of readings within 2 of each other. Return their rounded average.",
+      "brief": "Tonight's flares are smaller. In `clean(readings)`, find the biggest group of readings within 2 of each other, and return their rounded average.",
       "rules": "`readings` holds repeated brightness readings of one spot, in any order, never empty. Find the biggest group of readings whose highest and lowest differ by at most 2. Repeated values all count. If two groups are the same size, take the one with the lower minimum. Return its mean, rounded to the nearest whole number, with .5 rounding up.\nEvery tool you write tonight sees the sky through this one.\nExample: `clean([12, 11, 240, 13, 12, 90, 14])` returns `12`. `[11, 12, 12, 13]` and `[12, 12, 13, 14]` both have four readings, and the first has the lower minimum. Its mean is exactly 12. The starter averages everything and says 56.",
       "hint": "Sort the readings first. Then every group worth checking is a run of neighbors.",
       "win": "Twelve. \"That one's real,\" says Noor. She sets a flat gray stone by the screen, next to the dot. She found it beside a lake.",
@@ -33,7 +33,7 @@
     },
     {
       "title": "Catch it moving",
-      "brief": "Day six. In `track(base, frames)`, line up each frame and drop the known stars. Find the dot that moves the same step each time. It may be missing once, even at the start.",
+      "brief": "Day six. No help this time: frames are shifted and full of specks, and the dot may skip one, even the first. In `track(base, frames)`, line up each frame, drop the known stars, and find the dot that moves the same step each time.",
       "rules": "There are N frames, and N is at least 5. Each frame is a list of x positions, made from raw scans by your `stars`. Shift each frame onto `base` with your `align`. Then drop every position that lands on a star in `base`. What's left is specks and one moving dot. It moves by the same nonzero whole number every frame and shows up in at least N - 1 frames. It may be missing from any one, even frame 0. Return `[x, step]`: its shifted x in frame 0, where it is or would be, and its move per frame.\nExample: if the dot sits at 1, 3, 5, 7, 9 after shifting, return `[1, 2]`.",
       "hint": "The dot is in at least two of the first three frames. Two sightings, and how many frames apart they are, give you its step.",
       "win": "The dot walks a straight line past stars that never move. It isn't a star. Noor stops talking and leans in.",
@@ -51,7 +51,7 @@
     },
     {
       "title": "Plan the shots",
-      "brief": "Day ten. Zavier gets the town telescope's spare minutes. Write `plan(slots, budget)`: pick the shots worth the most that fit the budget and leave time to swing between.",
+      "brief": "Day ten. Zavier gets the town telescope's spare minutes. Now there are up to 64 slots, and the telescope needs time to swing between shots. Write `plan(slots, budget)` to pick the shots worth the most that fit the budget.",
       "rules": "Each slot is `[time, x, cost, value]`. Slots are sorted by time, with no repeated times. Costs and values are positive. Pick slots with total cost at most `budget` and total value as big as possible. From one picked shot `i` to the next `j`, the telescope needs time to reset and swing: `time[j] - time[i] >= 1 + abs(x[j] - x[i])`. The first shot can be anywhere. Return the picked indices, from 0, in time order. Any best answer counts, and `[]` if nothing fits. Up to 64 slots, budget up to 80.\nExample: `plan([[0, 0, 3, 5], [1, 4, 1, 2], [2, 1, 2, 4]], 5)` returns `[0, 2]`.",
       "hint": "Go slot by slot. For each one and each amount spent, keep the best value of any plan that ends there. Then walk back to recover the picks.",
       "win": "Not one minute wasted. The town council reads the plan twice. Then it gives Zavier the telescope for a night.",
@@ -80,7 +80,7 @@
     },
     "3": {
       "title": "A moving light",
-      "brief": "Noor has lined up five frames. In `track(base, frames)`, ignore the stars in `base`. Return the moving dot's starting x and its step per frame.",
+      "brief": "Before the real job. Noor has lined up five frames with no specks, and the dot is in every one. In `track(base, frames)`, ignore the stars in `base`. Return the dot's starting x and its step per frame.",
       "rules": "Every frame has the same stars as `base`, plus one moving dot. All positions are x coordinates. Return `[x, step]`. If the dot moves from 8 to 6 to 4 to 2 to 0, return `[8, -2]`.",
       "nudge": "Try printing the positions left after you take out the stars in `base`.",
       "hint": "Look for the extra dot in the first two frames. Subtract the first position from the second.",
@@ -172,6 +172,8 @@
     "rerun": "Run this call again",
     "dependsOn": "Uses your {names}",
     "earlierBroken": "Your {name} worked before and fails now. Everything after it depends on it, so fix it first.",
+    "importClean": "Move clean into {module}.py. At the top of main.py, add: from {module} import clean",
+    "divideByFive": "Close. The flares are gone, but you still divided by 7. Divide by the 5 readings you kept.",
     "done": "Done",
     "practice": "Warm-up",
     "practiceFull": "Start the full observation",

@@ -1,6 +1,6 @@
 """One player's notebook for the walkthrough and tests. Not shipped in the game."""
 
-CLEAN='''def clean(readings):
+CLEAN = """def clean(readings):
     best = []
     for lo in sorted(set(readings)):
         group = [x for x in readings
@@ -9,8 +9,10 @@ CLEAN='''def clean(readings):
             best = group
     print("cluster", best)
     return int(sum(best) / len(best) + .5)
-'''
-LENS=CLEAN.replace('    print("cluster", best)\n','')+'''
+"""
+LENS = (
+    CLEAN.replace('    print("cluster", best)\n', "")
+    + """
 
 def stars(pixels):
     peaks = []
@@ -26,13 +28,14 @@ def stars(pixels):
             peaks[-1] = x
             high = light
     return peaks
-'''
-ALIGN='''def align(base, shot):
+"""
+)
+ALIGN = """def align(base, shot):
     votes = Counter(a - b for a in base
                     for b in shot)
     return votes.most_common(1)[0][0]
-'''
-TRACK='''class Sky:
+"""
+TRACK = """class Sky:
     def __init__(self, base, frames):
         self.dots = []
         for frame in frames:
@@ -54,8 +57,8 @@ TRACK='''class Sky:
                     hits = self.hits(start, step)
                     if step and hits >= len(rows) - 1:
                         return [start, step]
-'''
-CLOCK='''def period(dips):
+"""
+CLOCK = """def period(dips):
     for gap in range(2, dips[-1] + 1):
         for phase in {t % gap for t in dips[:2]}:
             hits = [t for t in dips if t % gap == phase]
@@ -64,8 +67,8 @@ CLOCK='''def period(dips):
             span = (hits[-1] - hits[0]) // gap + 1
             if span - len(hits) <= 1:
                 return [phase, gap]
-'''
-PLAN='''from functools import cache
+"""
+PLAN = """from functools import cache
 
 
 def plan(slots, budget):
@@ -85,8 +88,8 @@ def plan(slots, budget):
         return win
 
     return best(-1, budget)[1]
-'''
-FILTER='''def watch(base, frames, dips, slots, budget):
+"""
+FILTER = """def watch(base, frames, dips, slots, budget):
     x, step = track(base, frames)
     phase, gap = period(dips)
     targets = []
@@ -95,12 +98,17 @@ FILTER='''def watch(base, frames, dips, slots, budget):
             continue
         if abs(x + step * t - aim) <= 2:
             targets.append(i)
-'''
-GREEDY=FILTER+'''
+"""
+GREEDY = (
+    FILTER
+    + """
     picks = plan([slots[i] for i in targets], budget)
     return [targets[j] for j in picks]
-'''
-WATCH=FILTER+'''
+"""
+)
+WATCH = (
+    FILTER
+    + """
     best = (0, [])
     for cap in {slots[i][3] for i in targets}:
         ids = [i for i in targets if slots[i][3] <= cap]
@@ -111,19 +119,26 @@ WATCH=FILTER+'''
         best = max(best, (kept, chosen))
     print("kept", best[0])
     return best[1]
-'''
+"""
+)
 
 
 def project(i):
-    if i==0:return {'main.py':CLEAN}
-    files={'lens.py':LENS};main='from lens import clean, stars\n'
-    if i>=2:main+='from collections import Counter\n\n\n'+ALIGN
-    if i>=3:
-        files['sky.py']='from collections import Counter\n\n\n'+ALIGN+'\n\n'+TRACK
-        main='from lens import clean, stars\nfrom sky import Sky, align\n\n\ndef track(base, frames):\n    return Sky(base, frames).planet()\n'
-    if i>=4:main+='\n\n'+CLOCK
-    if i>=5:
-        files['schedule.py']=PLAN;main='from schedule import plan\n'+main
-    if i==6:main+='\n\n'+WATCH
-    files['main.py']=main
+    if i == 0:
+        return {"main.py": CLEAN}
+    files = {"lens.py": LENS}
+    main = "from lens import clean, stars\n"
+    if i >= 2:
+        main += "from collections import Counter\n\n\n" + ALIGN
+    if i >= 3:
+        files["sky.py"] = "from collections import Counter\n\n\n" + ALIGN + "\n\n" + TRACK
+        main = "from lens import clean, stars\nfrom sky import Sky, align\n\n\ndef track(base, frames):\n    return Sky(base, frames).planet()\n"
+    if i >= 4:
+        main += "\n\n" + CLOCK
+    if i >= 5:
+        files["schedule.py"] = PLAN
+        main = "from schedule import plan\n" + main
+    if i == 6:
+        main += "\n\n" + WATCH
+    files["main.py"] = main
     return files

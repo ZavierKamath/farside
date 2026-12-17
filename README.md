@@ -1,10 +1,30 @@
 # Far Side
 
-A programming game about building a settlement on the Moon and sending a fleet to another star. Your machines keep working while you write code.
+Zavier is nine. He lives on the Moon and has never seen a lake. In the first chapter, **The Long Night**, you write the software for his town's telescope.
 
-![A yellow probe flying past a geyser on an ice moon](exhibit/A3.webp)
+![Zavier at the telescope during the lunar night](night/observatory.jpg)
 
-## Play The Far Lake
+## Play The Long Night
+
+Copy [Far-Side.pyz](Far-Side.pyz) to a Linux or macOS laptop with Python 3.11 or newer. From the folder containing the file, run:
+
+```sh
+python3 Far-Side.pyz
+```
+
+The game opens in your browser and works offline. Leave the terminal open while playing. Ctrl+C stops the launcher. **Only run code you trust.** Your programs run locally with your account's permissions. The launcher makes a temporary copy for each run, but it isn't a sandbox.
+
+Pick Python if you want to start without installing anything else. JavaScript, TypeScript, Rust, C, C++, Go, Lua, Ruby and Java use local tools. Run `python3 Far-Side.pyz --languages` to check yours. [Language notes](night/LANGUAGES.md) cover imports, compiler versions and the custom runner.
+
+Start by running the code as it is. You should get 56. Two of those readings came from flares. Change one line and watch the telescope pick out the faint dot. There are seven observations and five optional warm-ups. Each observation adds a function to your project and checks the earlier ones. By dawn you're deciding which shots to take with a limited battery and a flare on the way.
+
+- **Run** or Ctrl/Cmd + Enter saves and runs. Turn on **Vim** to use `:w`. Click the telescope to inspect a call. **Output** shows what your code printed.
+- Use **+** for another file, or open the folder under **Project** in your own editor. **Telescope only** hides the built-in editor and runs on external saves. **Editor** brings it back. To check the full observation in a terminal, use `python3 Far-Side.pyz --check py`.
+- Each language has its own project. To move your work, copy `~/FarSide/Observatory/` including the hidden `.night` folders. The chapter menu below the telescope lets you revisit any unlocked observation. **Project** can restore a file from a working snapshot.
+
+The local recording `the-long-night.mp4` runs 5:58 and shows the Python solutions. Jump to 1:09 for the first module, 3:00 for Neovim beside the telescope or 4:21 for the last observation. [Playtest notes](night/REVIEWS.md) record what changed over four rounds.
+
+## Play The Far Lake prototype
 
 Open [the-far-lake.html](the-far-lake.html) in a browser. It works offline. Zavier is nine, lives on the Moon and has never seen a lake. Your telescope just picked up a faint dot beside a star.
 
@@ -33,13 +53,26 @@ Try getting the rovers to launch four flights in a minute. What happens if each 
 
 ## Project status
 
-The Far Lake, expedition and launch yard run JavaScript in the browser. A native engine, external editor support and other programming languages are still design goals.
+The Long Night is the first full chapter. The Far Lake is the earlier three-chapter sketch of the story. It, the expedition and the launch yard run JavaScript in the browser.
 
 - [Direction for the game](DIRECTION.md) records what to keep from The Far Lake. [The original studies](far-side-direction.html) collect the visual references.
 - [Chapter studies](far-side-chapters.html) show seven scripted missions. Unlike the launch yard, they don't run player code.
 - [Art gallery](far-side-ten.html) collects ten early studies and their sources.
 
 ## Source files
+
+Build and test The Long Night from the repository root:
+
+```sh
+npm ci --prefix film
+python3 night/build.py
+python3 -m unittest discover -s night -v
+python3 Far-Side.pyz --languages
+```
+
+The build uses the checked-in artwork and bundles the editor, fonts and licenses. The tests skip missing toolchains. The portable file contains no walkthrough solutions. `python3 night/proof.py /tmp/night-proof` tests the package in Chromium and saves screenshots and a video. It needs Playwright with its FFmpeg binary and `chromium` on the path.
+
+To record the film, run `python3 night/record.py`, `python3 night/music.py`, then `python3 night/finish.py`. Besides Chromium, install FFmpeg with libx264, tmux, Neovim, fontconfig and the Python packages playwright, Pillow, pyte, NumPy and SciPy. `python3 night/record.py --proof` tests the edits without encoding. Each reel uses a temporary project with the preceding observations solved. The recorder drives the real editors, renders at 24 fps and writes timing cues for the score. Reels and final renders stay out of Git.
 
 To rebuild The Far Lake, run `npm ci --prefix film` then `python3 film/build.py`. The artwork is included. The build bundles CodeMirror 5, its Vim keymap, Source Sans 3 and IBM Plex Mono with their licenses. `node film/cases.cjs --test` checks the starting drafts and solutions. `python3 film/check.py` plays offline through all three chapters and checks saving, Vim, timeouts and error recovery. The browser scripts need Python Playwright and `chromium` on the path.
 
