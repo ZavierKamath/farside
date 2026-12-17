@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; font-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; worker-src blob:; connect-src 'none'; base-uri 'none'">
+<title>Far Side: The Far Lake</title>
+<style>/*css*/</style>
+</head>
+<body>
+<main>
+  <section id="play">
+    <section id="view">
+      <canvas width="1200" height="960" id="world" aria-label="Live simulation"></canvas>
+      <div id="monitor">
+        <button id="where" title="Chapters" aria-label="Chapters"></button>
+        <div id="readout"><code id="example"></code><span id="report" role="status"></span></div>
+        <button id="pause" aria-label="Pause animation" title="Pause animation"></button>
+      </div>
+    </section>
+    <section id="work">
+      <div id="task">
+        <h1></h1><p id="brief"></p>
+        <nav><button id="rules"></button><button id="hint"></button><button id="tests"></button></nav>
+      </div>
+      <div id="toolbar"><span id="file"></span><button id="reset" aria-label="Reset code" title="Reset code"><svg viewBox="0 0 24 24"><path d="M4 4v6h6M4 10a8.4 8.4 0 1 1 1.7 7.5"/></svg></button><div class="fill"></div><button id="vim" role="switch" aria-label="Vim"><span>Vim</span><i></i></button></div>
+      <div id="code"></div>
+      <div id="error" hidden role="alert"></div>
+      <div id="actions"><span id="mode"></span><span id="position"></span><div class="fill"></div><button id="run"></button><button id="next" hidden></button></div>
+    </section>
+  </section>
+  <section id="story" hidden>
+    <canvas width="1920" height="1080" id="movie"></canvas>
+    <div id="shade"></div><div id="copy"><div id="title"></div><p id="caption"></p></div>
+    <button id="continue"></button>
+  </section>
+</main>
+<dialog><div id="dialogTitle"><h2></h2><button id="close" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M4 4l16 16M20 4 4 20"/></svg></button></div><article></article></dialog>
+<script>/*js*/</script>
+</body>
+</html>

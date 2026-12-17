@@ -1,0 +1,38 @@
+[
+  {
+    "title": "First ice",
+    "place": "Crater on the Moon",
+    "goal": "Deliver 3 loads of ice",
+    "brief": "Your yellow rover digs wherever `pick` sends it. Right now that's always the first site, which is grey rock. Only ice makes fuel. Change `pick` to return a site whose `kind` is `'ice'`, then press Run code.",
+    "hint": "Look through the list and return the first ice: `return sites.find(s => s.kind === 'ice');` If there's no ice, `find` returns nothing and the rover waits.",
+    "guide": [
+      "You're running a small base in a crater near the Moon's south pole. The crater floor never sees the sun, so ice has stayed frozen there for billions of years. The bright blue crystals are ice. The grey lumps are rock.",
+      "Whenever the rover is empty, the game calls `pick(sites)` and sends the rover to the site you return. Each site looks like `{ kind: 'ice', distance: 40 }`. `kind` is `'rock'` or `'ice'`, and a smaller `distance` is closer. The order of the list changes from trip to trip, so check `kind` instead of counting on a position.",
+      "Return one site and the rover drives there, digs and brings the load home by itself. Return nothing and it waits at base. Rock doesn't count. Three loads of ice make enough fuel, and the rocket launches on its own.",
+      "New code takes over at the rover's next decision. A trip that's already underway finishes first. If your code has a mistake that stops it from running, the rover keeps using the last version that worked."
+    ],
+    "successTitle": "Liftoff",
+    "success": "Three loads of ice became rocket fuel. The rocket is climbing out of the crater with three small probes aboard, bound for Enceladus, an icy moon of Saturn.",
+    "stuck": "That was rock. Only ice makes fuel.",
+    "improved": "Ice delivered. That one counts.",
+    "example": "function pick(sites) {\n  for (const site of sites) {\n    if (site.kind === 'ice') {\n      return site;\n    }\n  }\n  // No ice? Return nothing and wait.\n}"
+  },
+  {
+    "title": "Taking turns",
+    "place": "Enceladus, moon of Saturn",
+    "goal": "Deliver 9 samples in 30 seconds",
+    "brief": "All three probes fly to the first vent, but only one can sample a vent at a time. The rest hover and wait. Change `pick` to skip vents where `claimed` is true, then press Run code.",
+    "hint": "Return the first vent no other probe has: `return vents.find(v => !v.claimed);` For the bonus, compare `distance` and return the closest unclaimed vent instead.",
+    "guide": [
+      "Enceladus is a small moon of Saturn, covered in ice. Near its south pole, water sprays out of cracks in the ice. Those cracks are the vents. The water comes from an ocean hidden underneath, and enough samples of the spray will show where it is.",
+      "Your three probes share one lander. Whenever a probe is empty, the game calls `pick(vents)` for that probe alone and sends it to the vent you return. Each vent has a `distance` (smaller is closer) and `claimed`, which is `true` if another probe has already picked it or is sampling there.",
+      "Only one probe can sample a vent at a time. A probe that flies to a busy vent hovers there, wasting the trip, and has to pick again when the vent stops spraying. Return nothing to keep a probe at the lander.",
+      "The counter only looks at the last 30 seconds, so a slow start doesn't matter and nothing needs restarting. As on the Moon, new code takes over at each probe's next decision, and a broken edit leaves the old code running. For a faster fleet, send each probe to the closest vent nobody has claimed."
+    ],
+    "successTitle": "Water found",
+    "success": "Nine samples in 30 seconds, enough to map it. There's an ocean under the ice, more than a billion kilometres from home, and now you know where it is.",
+    "stuck": "Vent taken. A probe is stuck waiting.",
+    "improved": "Sample delivered. The map is filling in.",
+    "example": "// Closest vent no other probe has\nfunction pick(vents) {\n  let best;\n  for (const v of vents) {\n    if (v.claimed) continue;\n    if (best === undefined ||\n        v.distance < best.distance) {\n      best = v;\n    }\n  }\n  return best;\n}"
+  }
+]

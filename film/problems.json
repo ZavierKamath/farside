@@ -1,0 +1,74 @@
+[
+  {
+    "title": "Ignore the false flashes",
+    "brief": "The Moon telescope reads the faint dot many times, but stray particles cause false flashes. Write `clean(readings)` to find the biggest tight cluster of readings and return its rounded average as the dot's true brightness.",
+    "help": "`readings` is an unsorted array of whole numbers for one spot. Find the largest group of readings whose brightest and dimmest differ by at most 2. Repeated values all count. If two groups are the same size, use the one with the lower minimum. Return `Math.round` of that group's mean.\nExample: `clean([12, 11, 240, 13, 12, 90, 14])` returns `12`. Both `[11, 12, 12, 13]` and `[12, 12, 13, 14]` have four readings, and the first has the lower minimum.",
+    "hint": "Once the readings are sorted, every candidate group is a run of neighbors.",
+    "fail": "False flashes still skew the brightness.",
+    "win": "The dot's true brightness comes through."
+  },
+  {
+    "title": "Line up two star photos",
+    "brief": "The Moon turns between exposures, so the stars drift. Write `align(base, shot)` to return the whole-number shift that, added to every star in `shot`, lines up the most stars with `base`. Some stars are missing or extra.",
+    "help": "`base` and `shot` are arrays of unique whole-number x positions, in any order. Some stars appear in only one photo. For a shift `d`, count how many `shot[i] + d` exactly match a position in `base`. Return the `d` with the most matches, which may be negative. There is always one clear best.\nExample: `align([10, 25, 40, 61], [50, 7, 22, 37])` returns `3`. Then 7, 22 and 37 land on 10, 25 and 40, and 50 has no partner.",
+    "hint": "A winning shift has to make at least one pair match. That limits which shifts are worth trying.",
+    "fail": "The stars smear into double images.",
+    "win": "The stars stack into sharp points."
+  },
+  {
+    "title": "Find the moving dot",
+    "brief": "Stars stay put and specks come and go, but a planet moves the same distance every frame. Write `track(frames)` to return `[x, step]`: the planet's position in frame zero and how far it moves each frame.",
+    "help": "`frames` is an array of N frames. Each frame is an unsorted array of whole-number x positions: still stars, random specks and the planet. The planet moves by the same nonzero whole-number `step` every frame and shows up in at least N - 1 frames. It can be missing from any one frame, including the first. Return `[x, step]`, where `x` is where the planet is, or would be, in frame 0.\nExample: `track([[5, 18], [5, 33, 12], [5, 36], [5, 9, 39]])` returns `[30, 3]`. The planet is hidden in frame 0, and the star at 5 has step 0, which doesn't count.",
+    "hint": "Of the first three frames, at least two contain the planet. Pair up their points to get candidates, then check each one against every frame.",
+    "fail": "The tracker locks onto the wrong dot.",
+    "win": "The planet's path stands out."
+  },
+  {
+    "title": "Steer through the beacons",
+    "brief": "Carried by a light sail, the balloon reaches the planet and drifts across its sky in three lanes, pushed by wind. Write `steer(start, wind, gates)` to return one command per column, -1, 0 or 1, that passes every beacon.",
+    "help": "Lanes are 0 (high), 1 (middle) and 2 (low). The balloon starts in lane `start`. For each column `i`, first add your command to the lane, and the result must be 0, 1 or 2. Then add `wind[i][lane]` for the lane you just moved to, and that must also land in 0 to 2. If `gates[i]` is not `null`, the lane after the wind must equal it. Return an array of commands, one per column. Any valid plan works, and there is always one.\nExample: `steer(1, [[0, 0, 0], [0, 1, -2]], [null, 0])` returns `[0, -1]` or `[0, 1]`. Holding course would leave the balloon in lane 2.",
+    "hint": "A choice that looks fine now can make a later beacon impossible. Work out which lanes can still finish, starting from the last column.",
+    "fail": "The balloon drifts past a beacon.",
+    "win": "The balloon threads every beacon."
+  },
+  {
+    "title": "Find the steady window",
+    "brief": "The balloon sways, and the camera only takes a sharp photo while it holds steady. Write `shutter(samples)` to return `[start, end]`, the longest stretch of time where the camera's offset stays between -2 and 2.",
+    "help": "`samples` is an array of `[time, offset]` pairs in increasing time. Between readings the offset changes in a straight line, so it can cross -2 or 2 between samples, and it can change direction at a sample. Find the longest continuous interval where the offset stays between -2 and 2, inclusive. Return `[start, end]` accurate to 0.0001. On a tie, return the earliest. There is always a steady interval longer than zero.\nExample: `shutter([[0, 4], [2, 0], [4, 1], [5, 5]])` returns `[1, 4.25]`. The offset drops to 2 at time 1 and rises past 2 at time 4.25.",
+    "hint": "The best window can start and end between readings. On each segment, solve for where the line crosses a limit.",
+    "fail": "The shutter closes on a blurry photo.",
+    "win": "A long, sharp exposure."
+  },
+  {
+    "title": "Fly to the lake",
+    "brief": "The balloon has limited energy to reach the lake. Write `fly(start, goal, sky, budget)` to return the lane for each column, avoiding storms, ending at `goal`, staying within budget and collecting the most science.",
+    "help": "`sky[i][lane]` is `[cost, points]`, or `null` for a storm, for lanes 0, 1 and 2 in column `i`. There is no wind. Each column you stay in your lane or move one lane up or down, then pay that cell's cost and earn its points. Changing lanes costs 1 extra energy, and after a change you must hold your lane for the next column while the balloon settles. Return the lane for each column, not including `start`. End in `goal`, never spend more than `budget` in total, and collect the most points. Any best plan works, and there is always one.\nExample: `fly(1, 1, [[[1, 0], [1, 0], [1, 0]], [[1, 5], [1, 1], null], [[1, 0], [1, 0], [1, 0]]], 5)` returns `[0, 0, 1]`, earning 5 points for exactly 5 energy.",
+    "hint": "Your lane alone isn't enough to decide what's best from here. Work out what else the balloon needs to remember at each column.",
+    "fail": "The balloon never reaches the lake.",
+    "win": "The balloon photographs the lake."
+  },
+  {
+    "title": "Rebuild the photo strips",
+    "brief": "The lake photo travels home across a fleet of solar sails, in strips. They arrive out of order, repeated, and some are corrupt. Write `unpack(first, packets)` to return the photo's bytes as one flat array, in order.",
+    "help": "Each packet is `{id, bytes, sum}`. Strip IDs start at `first` and count up by one, wrapping from 255 to 0, with up to 256 different strips. A packet is valid when `sum` equals the sum of its `bytes` modulo 256. Drop corrupt packets and keep one valid copy of each ID. Every ID has at least one, and valid copies are identical. Return all the bytes joined in strip order.\nExample: `unpack(255, [{id: 0, bytes: [3, 4], sum: 7}, {id: 255, bytes: [1, 2], sum: 9}, {id: 255, bytes: [1, 2], sum: 3}])` returns `[1, 2, 3, 4]`.",
+    "hint": "Strip 0 can come after strip 255. Ask what order you are really sorting by.",
+    "fail": "The photo comes out torn and shifted.",
+    "win": "The strips join into one photo."
+  },
+  {
+    "title": "Fill the missing bytes",
+    "brief": "Some bytes of the lake photo were lost on the way home, but the sails sent checks. Each check gives the XOR of a group of bytes. Write `repair(data, checks)` to return the full byte array with every gap filled.",
+    "help": "`data` is an array of bytes from 0 to 255, with several `null` entries. Each check is `[indices, value]`: the bitwise XOR of `data` at those indices equals `value`. Return the complete array. The answer is unique, but no check is guaranteed to have just one missing byte, so you may need to combine checks.\nExample: `repair([null, null, null, 9], [[[0, 1], 6], [[1, 2], 15], [[0, 1, 2, 3], 5]])` returns `[3, 5, 10, 9]`.",
+    "hint": "XOR is addition without carries. Treat the checks as equations and eliminate unknowns.",
+    "fail": "Holes remain in the photo.",
+    "win": "Every missing byte is back."
+  },
+  {
+    "title": "Send two copies home",
+    "brief": "The photo hops from sail to sail toward Earth, and any sail can fail. Write `route(links)` to return two paths from sail 7 to Earth, node 0, that share no sails, so the slower copy arrives as early as possible.",
+    "help": "Each link is `[from, to, open, close, delay]`: a one-way hop you can start at any whole time from `open` to `close`, inclusive, arriving `delay` later. Both copies leave node 7 at time 0 and can wait at any node. The two paths must share no nodes except 7 and 0. Minimize the arrival time of the later copy. Return `[pathA, pathB]`, each an array of node IDs from 7 to 0. Any best pair works. There are up to 18 nodes, links can form cycles, and there is no direct link from 7 to 0.\nExample: `route([[7, 1, 0, 5, 2], [1, 0, 0, 9, 3], [7, 2, 0, 5, 1], [2, 0, 4, 6, 2], [7, 3, 0, 0, 1], [3, 0, 0, 9, 9]])` returns `[[7, 1, 0], [7, 2, 0]]`. One copy arrives at 5, the other waits at node 2 and arrives at 6.",
+    "hint": "Arriving at a node earlier is never worse, because you can wait. The fastest single path can block every good backup, so plan both together.",
+    "fail": "One failure would lose the photo.",
+    "win": "The complete photo reaches Earth."
+  }
+]

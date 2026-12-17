@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; worker-src blob:; connect-src 'none'; base-uri 'none'">
+<title>Far Side · Expedition</title>
+<meta name="description" content="Program a lunar rover and a fleet of ice probes in two playable chapters.">
+<style>/*styles*/</style>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+  <symbol id="planet" viewBox="0 0 48 44">
+    <g fill="currentColor" stroke="none"><path d="M8 29A16.5 16.5 0 0 1 34 9Q18 19 8 29M13 35Q29 30 40 20A16.5 16.5 0 0 1 13 35"/>
+    <path d="M38 3 39.5 9.5 46 11 39.5 12.5 38 19 36.5 12.5 30 11 36.5 9.5Z"/></g>
+    <path stroke-width="1.8" d="M15 16Q-3 30 2 34Q9 39 45 14M8 30Q20 20 26 17"/>
+  </symbol>
+  <symbol id="layers" viewBox="0 0 24 24"><path d="m3 7 9-4 9 4-9 4ZM3 12l9 4 9-4M3 17l9 4 9-4"/></symbol>
+  <symbol id="book" viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></symbol>
+  <symbol id="off" viewBox="0 0 24 24"><path d="M11 4 6 9H2v6h4l5 5ZM16 9l6 6m0-6-6 6"/></symbol>
+  <symbol id="on" viewBox="0 0 24 24"><path d="M11 4 6 9H2v6h4l5 5ZM15 8q4 4 0 8m3-11q7 7 0 14"/></symbol>
+  <symbol id="expand" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></symbol>
+  <symbol id="shrink" viewBox="0 0 24 24"><path d="M4 9h5V4m6 0v5h5m0 6h-5v5m-6 0v-5H4"/></symbol>
+  <symbol id="flag" viewBox="0 0 24 24"><path d="M5 21V4c6-4 8 4 15 0v10c-7 4-9-4-15 0"/></symbol>
+  <symbol id="bulb" viewBox="0 0 24 24"><path d="M9 17c0-3-4-3-4-8a7 7 0 1 1 14 0c0 5-4 5-4 8ZM10 21h4"/></symbol>
+  <symbol id="pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="2.7"/></symbol>
+  <symbol id="signal" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1.7" fill="currentColor"/><path d="M8 8q-4 4 0 8m8-8q4 4 0 8M5 5q-7 7 0 14M19 5q7 7 0 14"/></symbol>
+  <symbol id="pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="4" stroke-linecap="butt"/></symbol>
+  <symbol id="play" viewBox="0 0 24 24"><path d="m6 4 13 8-13 8Z" fill="currentColor"/></symbol>
+  <symbol id="restart" viewBox="0 0 24 24"><path d="M3 4v6h6M3 10a9 9 0 1 1 2 8"/></symbol>
+  <symbol id="undo" viewBox="0 0 24 24"><path d="M8 4 3 9l5 5M4 9h11a6 6 0 1 1 0 12h-3"/></symbol>
+  <symbol id="cross" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+  <symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="right" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+  <symbol id="tick" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+  <symbol id="terminal" viewBox="0 0 24 24"><path d="m4 6 6 6-6 6m9-1h7"/></symbol>
+  <symbol id="star" viewBox="0 0 24 24"><path d="M12 1 14 10 22 12 14 14 12 23 10 14 2 12 10 10Z" fill="currentColor"/></symbol>
+</svg>
+<header>
+  <div class="brand"><svg><use href="#planet"/></svg>Far Side</div>
+  <span class="divider"></span>
+  <button id="chapters" aria-haspopup="dialog"><svg><use href="#layers"/></svg>Chapters<svg class="sm"><use href="#down"/></svg></button>
+  <div class="grow"></div>
+  <button id="guide" aria-label="Field guide"><svg><use href="#book"/></svg><span>Field guide</span></button>
+  <span class="divider"></span>
+  <button id="sound" class="square"></button>
+  <button id="full" class="square"></button>
+</header>
+<main>
+  <section id="world">
+    <div id="scene">
+      <canvas id="sky" aria-hidden="true"></canvas>
+      <canvas id="stage" aria-label="Live expedition"></canvas>
+      <div id="caption">
+        <div class="label"><span id="chapter"></span><i></i><svg><use href="#star"/></svg></div>
+        <h1></h1>
+        <div id="place"><svg><use href="#pin"/></svg><span></span></div>
+      </div>
+      <div id="inspect" hidden></div>
+    </div>
+    <div id="deck">
+      <div id="radio"><svg><use href="#signal"/></svg><span id="message"></span></div>
+      <time>00:00</time>
+      <span class="divider"></span>
+      <button id="playback" class="square"></button>
+      <button id="speed" title="Simulation speed" aria-label="Simulation speed">1×</button>
+      <button id="reset" class="square" title="Restart chapter with current code" aria-label="Restart chapter"><svg><use href="#restart"/></svg></button>
+    </div>
+  </section>
+  <section id="desk">
+    <div id="mission">
+      <div class="row"><div class="label"><svg><use href="#flag"/></svg>Objective</div><div id="amount"><b>0</b><span></span></div></div>
+      <h2 id="goal"></h2>
+      <div id="meter" role="progressbar" aria-label="Deliveries" aria-valuemin="0"></div>
+      <p id="brief"></p>
+    </div>
+    <div id="finish" hidden>
+      <div class="label"><svg><use href="#star"/></svg>Chapter complete</div>
+      <h2 id="successTitle"></h2><p id="success"></p>
+      <button class="primary" id="next"><span></span><svg><use href="#right"/></svg></button>
+    </div>
+    <section id="editor">
+      <div id="filebar"><span id="js">JS</span><strong></strong><span class="grow"></span><span id="state"></span>
+        <button id="undoCode" class="square" title="Restore starter code" aria-label="Restore starter code"><svg><use href="#undo"/></svg></button>
+      </div>
+      <div id="buffer">
+        <pre id="numbers" aria-hidden="true"></pre><pre id="tokens" aria-hidden="true"></pre>
+        <textarea id="source" spellcheck="false" wrap="off" aria-label="JavaScript program" autocapitalize="off" autocomplete="off" autocorrect="off"></textarea>
+      </div>
+      <div id="error" role="alert" hidden></div>
+      <button id="trace" title="Inspect the last inputs and choices"><svg><use href="#terminal"/></svg><span></span><svg class="sm"><use href="#down"/></svg></button>
+    </section>
+    <div id="actions">
+      <button id="hint"><svg><use href="#bulb"/></svg>Hint</button>
+      <button id="run" class="primary"><svg><use href="#play"/></svg>Run code<kbd>Ctrl ↵</kbd></button>
+    </div>
+  </section>
+</main>
+<dialog aria-labelledby="heading">
+  <div id="dialogBar"><h2 id="heading"></h2><button id="close" class="square" aria-label="Close"><svg><use href="#cross"/></svg></button></div>
+  <div id="contents"></div>
+</dialog>
+<script>
+'use strict';
+const voice=/*voice*/[], urls=/*assets*/{};
+const $=selector=>document.querySelector(selector);
+/*engine*/
+/*draw*/
+/*controls*/
+</script>
+</body>
+</html>

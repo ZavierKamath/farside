@@ -1,0 +1,41 @@
+{
+  "title": "The Far Lake",
+  "opening": "A small town on the Moon runs a big telescope, and you write its code. Tonight there is a faint dot beside a bright star.",
+  "ending": "Zavier is thirty-nine. The first lake he ever saw is around another star.",
+  "chapters": [
+    {
+      "name": "The Moon",
+      "intro": "Zavier is nine. He was born here and has never seen a lake. He wants to know if the faint dot is real.",
+      "outro": "The dot goes around its star like a planet should. Zavier names it Puddle, and the town starts building a balloon to send there."
+    },
+    {
+      "name": "Above the Lake",
+      "intro": "Years later, the balloon drops below the clouds of Puddle. It is much too far away to fly by hand, so it flies on your code.",
+      "outro": "The camera clicks. Under the clouds there is a lake, dark and still, and nobody at home knows yet."
+    },
+    {
+      "name": "The Way Home",
+      "intro": "The picture crosses the dark one strip at a time, passed from sail to sail. Some strips arrive broken, or twice.",
+      "outro": "The last strip reaches Earth, then the Moon. Zavier asks to see it first."
+    }
+  ],
+  "ui": {
+    "run": "Run",
+    "next": "Next",
+    "retry": "Try again",
+    "hint": "Hint",
+    "rules": "Rules",
+    "reset": "Reset code",
+    "done": "Done",
+    "editor": "Code",
+    "vimOn": "Vim on",
+    "vimOff": "Vim off",
+    "checking": "Checking...",
+    "pending": "Edited. Run it to see what happens.",
+    "introTip": "Change the code, then press Run or Ctrl+Enter.",
+    "badCode": "Your code has an error, so it didn't run.",
+    "timeout": "Your code took too long. Look for a loop that never ends.",
+    "tests": "Test cases",
+    "showInput": "Show input"
+  }
+}

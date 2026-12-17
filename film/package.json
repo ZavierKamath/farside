@@ -1,0 +1,10 @@
+{
+  "name": "far-side-the-far-lake",
+  "private": true,
+  "scripts": {"build": "python3 build.py", "test": "node cases.cjs --test"},
+  "dependencies": {
+    "codemirror": "5.65.21",
+    "@fontsource/ibm-plex-mono": "5.3.2",
+    "@fontsource/source-sans-3": "5.3.2"
+  }
+}
