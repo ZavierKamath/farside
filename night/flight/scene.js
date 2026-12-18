@@ -101,7 +101,8 @@ const drawFlight=(()=>{
      const y=Y(lane)+(Y(entry)-Y(lane))*lift+(Y(end)-Y(entry))*s;
      const x=169+key(now,[[0,0],[.68,10],[2.31,61],[3.48,79],[4.4,81]]);
      const fire=cmd<0?key(now,[[0,0],[.08,1],[.3,.85],[.39,.2],[.53,0]]):0;
-     const kick=z>0?15*(end-entry)*exp(-z*2.28)*sin(z*5.5):0;
+     const arrived=has&&(end===entry?now>1.21:z>1.05);
+     const kick=key(now,[[0,0],[.4,-3],[.96,-4],[1.5,.25],[2.1,0],[3.2,2.5],[4,0]]);
      for(let j=0;j<wind.length;j++){
        const b=Y(j);rect(19,b,550,1,'#fff7df59');
        if(wind[j]===9)p.drawImage(art['winds-squall'],412,b-23);
@@ -110,14 +111,14 @@ const drawFlight=(()=>{
      }
      rect(x+44,y,27,2,has?grade:paper);
      balloon(t,x,y,.42,fire,.004*kick+.01*eddy,kick-eddy*3,art,0);show(c);
-     label(`${['Burn','Coast','Vent'][cmd+1]} from ${lane}`,has?`Returned ${Number.isInteger(answer)?answer:'?'}   ·   expected ${test.expected}`:`${wind.length} lanes`);
+     label(`${['Burn','Coast','Vent'][cmd+1]} from ${lane}`,arrived?`Returned ${Number.isInteger(answer)?answer:'?'}   ·   expected ${test.expected}`:`${wind.length} lanes`);
      for(let j=0;j<wind.length;j++){
        const b=2*Y(j),a=wind[j];text(c,782,b+8,`Lane ${j}`,j===entry?amber:paper,24,'right');text(c,998,b+8,a===9?'Storm':a>0?'+'+a:a,paper,26);
      }
      const w=wind[entry],signed=n=>n<0?'− '+abs(n):'+ '+n;
      text(c,64,830,`Start ${lane}   ${signed(cmd)}   →   ${entry}`,paper,31,'left');
      text(c,64,896,w==null?'Outside the sky':w===9?'Storm in this lane':`Wind at ${entry}   ${signed(w)}`,amber,29,'left');
-     if(has)text(c,1118,873,answer===-1?'Lost':Number.isInteger(answer)?`Lane ${answer}`:'?',grade,38,'right');return;
+     if(arrived)text(c,1118,873,answer===-1?'Lost':Number.isInteger(answer)?`Lane ${answer}`:'?',grade,38,'right');return;
    }
    if(i===4){
      const image=args[0],h=image.length,w=image[0]?.length||1,real=w===9&&h===6,d=real?120:min(99,floor(1010/w),floor(648/max(1,h))),dw=real?1200/9:d,x=600-w*dw/2,y=real?56:389-h*d/2;
@@ -146,12 +147,16 @@ const drawFlight=(()=>{
      const j=clamp(floor(now*1.5),0,m-1);
      let y=143;for(let k=0;k<min(seq.length,24);k++)y+=clamp(seq[k],-2,2)*10*key(now*1.5-k,[[0,0],[.17,.03],[.77,.87],[1,1]]);
      balloon(t,128,clamp(y,100,205),.5,0,eddy*.014,eddy*4,art,0);
+     // The first fronts expose the wall behind the upper cloud deck.
+     p.save();p.beginPath();p.rect(171,34,429,297);p.clip();
+     const drop=key(now,[[0,0],[.4,2],[1.29,27],[2.5,61],[4,73]]);
+     p.drawImage(art['cinema-anvils'],145,round(174-drop),790,273);
+     p.drawImage(art['cinema-trade'],89,round(258-drop*.4),789,240);
+     p.restore();
      for(let k=0;k<min(7,m);k++){
        const xx=237+k*47,v=has?clamp(seq[k]||0,-2,2):0;
        if(v)windArrow(xx,143,v,t+k*.4,1.6);
-       const h=(k%3)*14+(k>4?46:0)+v*10;
-       p.drawImage(art['winds-squall'],xx-23,250-h,98,72+h*.47);
-       if(has&&k===j)light(xx,246-h,44,'#ffd375',.73);
+       if(has&&k===j)light(xx,265-drop,42,'#ffd375',.73);
      }
      show(c);label('Wind along one lane',has?`Column ${j}   ·   ${seq[j]??'–'}`:`${args[1].length} fronts`);
      line(c,[[68,838],[1130,838]],'#fff4ce88');for(let k=0;k<count;k++){
@@ -163,7 +168,10 @@ const drawFlight=(()=>{
    }else{
      const index=clamp(now*1.75,0,m-1),j=floor(index),v=values[j]+(values[min(j+1,m-1)]-values[j])*fract(index);
      const swing=clamp(v-values[0],-10,10)*2;
-     const shot=seq.length===2&&now>=seq[1]/1.75;
+     const valid=seq.length===2&&seq[0]>=0&&seq[1]>=seq[0]&&seq[1]<m;
+     const shot=valid&&now>=seq[1]/1.75;
+     const sample=shot?values.slice(seq[0],seq[1]+1):[];
+     const blur=shot?clamp(max(...sample)-min(...sample)-args[1],0,22):0;
      const flash=shot?key(now-seq[1]/1.75,[[0,0],[.04,1],[.3,0]]):0;
      balloon(t,133,158,.74,0,eddy*.013,swing-eddy*4,art,flash);
      rect(264,75,293,211,ink);p.save();p.beginPath();p.rect(267,78,287,205);p.clip();
@@ -171,11 +179,16 @@ const drawFlight=(()=>{
      p.drawImage(art['cinema-orbit'],-83,18,788,452);
      p.drawImage(art['cinema-anvils'],-380+round(jitter),-55,1001,404);
      p.drawImage(art['cinema-trade'],-300+round(jitter*.6),-24+round(jitter*1.2),1060,430);
+     if(blur){
+       p.save();p.globalAlpha=.32;
+       for(const factor of [-3,-1,2,4])p.drawImage(frame,267,78,287,205,267-factor*blur,78+factor*blur*2,287,205);
+       p.restore();
+     }
      rect(267,78,287,205,shot?'#ffbc3933':'#4e2e3670');
      if(!shot){rect(394,181,30,1,paper);rect(409,166,1,30,paper)}
      if(shot)light(413,162,210,'#fffac0',flash);p.restore();show(c);
      label(seq.length===2?`Shutter  ${seq[0]} to ${seq[1]}`:'Camera tilt',`Spread limit  ${args[1]}`);
-     if(seq.length===2){const [a,b]=seq;c.fillStyle='#6deada25';c.fillRect(X(a)-12,731,X(b)-X(a)+24,204);line(c,[[X(a),734],[X(b),734]],grade,5)}
+     if(valid){const [a,b]=seq;c.fillStyle='#6deada25';c.fillRect(X(a)-12,731,X(b)-X(a)+24,204);line(c,[[X(a),734],[X(b),734]],grade,5)}
      const pts=values.slice(0,count).map((v,j)=>[X(j),Y(v)]);line(c,pts,paper,3);
      pts.forEach(([x,y],j)=>{text(c,x,y-12,values[j],paper,21);text(c,x,936,j,amber,19)});
      const needle=X(min(count-1,now*1.75));line(c,[[needle,706],[needle,915]],aqua,2)

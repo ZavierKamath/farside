@@ -66,15 +66,40 @@ $('#other').onclick = switchChapter;
 $('#other').textContent = flight ? '← The Long Night' : 'Above the Lake →';
 $('#replay').onclick = () => { if(paused) togglePause(); epoch=t; paint() };
 $('#gust').onclick = () => { diversion=!diversion; hud(); $('#replay').click() };
+const reduce=matchMedia('(prefers-reduced-motion: reduce)');
+function animate(el,frames,duration=175){
+  if(!recording&&!reduce.matches)el.animate(frames,{duration,easing:'cubic-bezier(.16,.75,.28,1)'})
+}
+function reflow(change){
+  const sky=$('#sky'),old=sky.getBoundingClientRect();
+  change();
+  const box=sky.getBoundingClientRect();
+  if(!box.width||!old.width)return;
+  const before=`translate(${old.left-box.left}px,${old.top-box.top}px) scale(${old.width/box.width})`;
+  animate(sky,[{transformOrigin:'0 0',transform:before},{transformOrigin:'0 0',transform:'none'}],215);
+}
+function diskStatus(){
+  if(!info)return;
+  const el=$('#saveState');
+  el.textContent=conflict?'Conflict':editor.getValue()!==info.files[active]?'Unsaved':watch?'Run on save':ui.draftSaved;
+  el.title=info.path+'/'+active;
+}
 function resize() {
-  const split = external && $("#story").hidden;
-  document.body.classList.toggle("external", split);
-  document.documentElement.style.fontSize =
-    (split
-      ? Math.min(innerWidth / 69.375, innerHeight / 84)
-      : Math.min(innerWidth / 120, innerHeight / 67.5)) + "px";
+  document.body.classList.toggle('external',external && $('#story').hidden);
+  const button=$('#codeBack'),label=external?'Show editor':'Hide editor';
+  button.title=label+' · Ctrl + Shift + E';
+  button.setAttribute('aria-label',label);button.setAttribute('aria-expanded',String(!external));
+  button.innerHTML=icon('M4 4H20V20H4Z M14 4V20 '+(external?'M10 9L7 12L10 15':'M7 9L10 12L7 15'))+`<span>${label}</span>`;
   editor.refresh();
 }
+new ResizeObserver(()=>{if(!external&&info){editor.refresh();editor.scrollIntoView(null,25)}}).observe($('#editor'));
+for(const [id,path] of Object.entries({rules:'M12 6Q8 3 3 5V19Q8 17 12 20Q16 17 21 19V5Q16 3 12 6V20',hint:'M9 17C9 13 5 13 5 9A7 7 0 0119 9C19 13 15 13 15 17Z M10 21H14',project:'M3 5H10L12 8H21V19H3Z',replay:'M4 10A8 8 0 1 1 5 17 M4 4V10H10',add:'M5 12H19M12 5V19',close:'M6 6L18 18M18 6L6 18',closeLog:'M6 6L18 18M18 6L6 18'})){
+  const b=$('#'+id);b.innerHTML=icon(path)+(['project','rules','hint'].includes(id)?b.textContent:'');
+}
+document.addEventListener('click',e=>{
+  const btn=e.target.closest('button');if(!btn||btn.disabled||btn=== $('#inspect'))return;
+  animate(btn,[{transform:'translateY(1px) scale(.966)',filter:'brightness(1.25)'},{transform:'none',filter:'none'}],170);
+},true);
 addEventListener("resize", resize);
 resize();
 async function api(op, data = {}) {
@@ -125,7 +150,8 @@ function soundIcon() {
   $("#sound").innerHTML = icon(
     "M3 9h4l5-4v14l-5-4H3Z " + (sound ? "M15 8q4 4 0 8m3-11q7 7 0 14" : "M16 9l6 6m0-6-6 6"),
   );
-  $("#sound").title = sound ? "Mute" : "Sound";
+  $('#sound').title=sound?'Mute':'Unmute';
+  $('#sound').setAttribute('aria-label',$('#sound').title);
 }
 $("#sound").onclick = () => {
   sound = !sound;
@@ -135,8 +161,10 @@ $("#sound").onclick = () => {
 soundIcon();
 function togglePause() {
   paused = !paused;
-  $("#pause").textContent = paused ? ui.play : ui.pause;
+  pauseIcon();
 }
+function pauseIcon(){const b=$('#pause');b.innerHTML=icon(paused?'M6 4L19 12L6 20Z':'M8 5V19M16 5V19');b.title=paused?ui.play:ui.pause;b.setAttribute('aria-label',b.title);b.setAttribute('aria-pressed',String(paused))}
+pauseIcon();
 $("#pause").onclick = togglePause;
 const stage = () => info.level,
   mission = () => (info.practice ? voice.practice[stage()] : voice.levels[stage()]);
@@ -172,14 +200,16 @@ function tabs() {
   for (const name of [info.main, ...Object.keys(info.files).filter((n) => n !== info.main)]) {
     const b = document.createElement("button");
     b.textContent = name;
-    b.className = name === active ? "current" : "";
+    b.className = name === active ? 'current' : '';
+    b.setAttribute('aria-current',String(name===active));
     b.onclick = async () => {
       if (await flush()) openFile(name);
       editor.focus();
     };
     root.append(b);
   }
-  root.querySelector(".current")?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  const tab=root.querySelector('.current');
+  if(tab)root.scrollLeft=tab.offsetLeft-root.offsetLeft-Math.max(0,(root.clientWidth-tab.offsetWidth)/2);
 }
 function openFile(name, jump = false) {
   if (vim && vimMode !== "normal") CodeMirror.Vim.handleKey(editor, "<Esc>");
@@ -193,6 +223,7 @@ function openFile(name, jump = false) {
       found = lines.findIndex((s) => new RegExp("\\b" + book.hooks[stage()] + "\\s*\\(").test(s));
     editor.setCursor(Math.max(0, found), 0);
     editor.scrollIntoView(null, 90);
+    requestAnimationFrame(()=>{if(active===name&&!external)editor.scrollIntoView(null,65)});
   }
   pos();
 }
@@ -210,7 +241,9 @@ function loadLevel(state) {
   $("h1").textContent = mission().title;
   $("#brief").innerHTML = prose(mission().brief);
   $("#desk").className = stage() >= 2 ? "dense" : "";
-  $("#chapters").innerHTML = `${voice.title} <span>${stage() + 1} / 7</span>` + icon("m5 9 7 7 7-7");
+  $('#chapters').innerHTML=`<strong class="title">${voice.title}</strong><span>${stage()+1} / 7</span>`+icon('m5 9 7 7 7-7');
+  $('#chapters').setAttribute('aria-label',`${voice.title}, ${stage()+1} / 7. Chapters and jobs`);
+  animate($('#mission'),[{opacity:.35,transform:'translateX(6px)'},{opacity:1,transform:'none'}]);
   $("#story").hidden = true;
   $("#bench").hidden = false;
   resize();
@@ -238,7 +271,7 @@ function hud() {
       ? ""
       : r.pass
         ? " → " + answer
-        : ` · Got ${answer} · ${'score' in test ? "One best plan" : "Expected"} ${JSON.stringify(test.expected)}`;
+        : 'score' in test ? ` · Got ${answer}` : ` · Got ${answer} · Expected ${JSON.stringify(test.expected)}`;
   const call = `${title}(${args.join(", ")})`;
   $("#call").textContent = summary((call.length + got.length > 69 ? title + "(…)" : call) + got);
   let msg = l === 0 && info.practice ? ui.firstRun : mission().nudge;
@@ -269,14 +302,17 @@ function hud() {
           : ui.tests;
   $("#cases").className = r?.pass && !dirty ? "pass" : "";
   $('#replay').hidden = !(flight && r && !r.error);
-  $('#gust').hidden = !r?.flight?.recovery?.length;
+  $('#gust').hidden = !(r?.flight?.recovery?.length||r?.flight?.ordinary);
   $('#gust').textContent = diversion ? 'No gust' : 'With gust';
+  $('#gust').title = diversion ? 'Replay in calm air' : 'Replay the worst gust';
   $("#next").hidden = !r?.pass || dirty || busy;
   $("#skip").hidden = !info.practice || !!r?.pass;
   $("#skip").textContent = ui.practiceSkip;
   $("#next").textContent = info.practice ? "Continue →" : l === 6 ? "Look →" : "Next →";
   $("#run").disabled = busy || conflict;
-  $("#run").innerHTML = busy ? ui.checking : ui.run + " <small>Ctrl + Enter</small>";
+  $('#run').setAttribute('aria-busy',String(busy));
+  $('#run').innerHTML=busy?ui.checking:icon('M6 4L19 12L6 20Z')+ui.run+' <small>Ctrl + Enter</small>';
+  diskStatus();
   $("#hint").title = r ? ui.hint : ui.hintLocked;
 }
 function output(log) {
@@ -284,10 +320,15 @@ function output(log) {
   $("#print").textContent = text || ui.printEmpty;
   $("#output").innerHTML = ui.output + (text ? ` <small>${esc(text.split("\n").at(-1))}</small>` : "");
 }
-$("#output").onclick = () => {
-  $("#log").hidden = !$("#log").hidden;
-};
-$("#closeLog").onclick = () => ($("#log").hidden = true);
+function logOpen(open){
+  const drawer=$('#log');
+  if(open===!drawer.hidden)return;
+  const err=$('#error');if(!err.hidden && err.dataset.full)err.textContent=open?err.dataset.short:err.dataset.full;
+  reflow(()=>{drawer.hidden=!open;$('#output').setAttribute('aria-expanded',String(open))});
+  if(!open&&document.activeElement===document.body)$('#output').focus({preventScroll:true});
+}
+$('#output').onclick=()=>logOpen($('#log').hidden);
+$('#closeLog').onclick=()=>logOpen(false);
 editor.on("change", () => {
   if (!info) return;
   if (!dirty) output("");
@@ -331,6 +372,7 @@ async function flush() {
   saving = api("save", { name, text })
     .then((state) => {
       info = state;
+      diskStatus();
       return true;
     })
     .catch((e) => {
@@ -400,11 +442,15 @@ async function run() {
       result = await api(info.practice ? "practice" : "run", { case: selected });
     if (rev !== info.rev || editor.getValue() !== info.files[active]) return;
     output(result.focus?.log ?? result.log);
+    animate($('#inspect'),[{opacity:.42,transform:'translateY(3px)'},{opacity:1,transform:'none'}]);
     dirty = false;
     if (result.error) {
       latest = result.problem ? result : null;
       if (result.level === stage() && result.case != null) selected = result.case;
-      showError(result.error);
+      const log=result.log?.trim();
+      const error=log&&result.error.endsWith(log)?result.error.slice(0,-log.length).trim():result.error;
+      showError($('#log').hidden?result.error:error);
+      $('#error').dataset.full=result.error;$('#error').dataset.short=error;
       note([150]);
       return;
     }
@@ -416,7 +462,9 @@ async function run() {
     epoch = t;
     paint();
     note(result.pass ? [293.66, 440, 659.25] : [220, 164.81]);
-    editor.focus();
+    if(!external && !dlg.open && !$('#log').contains(document.activeElement)){
+      editor.focus();editor.scrollIntoView(null,40);
+    }
   } catch (e) {
     if (e.status === 409) askConflict();
     else report(e);
@@ -485,7 +533,7 @@ $("#rules").onclick = () =>
     mission().title,
     mission()
       .rules.split("\n")
-      .map((p) => `<p>${prose(p)}</p>`)
+      .map((p) => p.startsWith('Example:')?`<p class="example">${prose(p)}</p>`:`<p>${prose(p)}</p>`) 
       .join("") + `<p>${prose(mission().nudge)}</p>`,
   );
 $("#hint").onclick = () =>
@@ -516,12 +564,17 @@ function inspect() {
       ? `<p class="${r.pass ? "ok" : "bad"}">${r.error ? ui.crash : `${ui.got} <code>${esc(JSON.stringify(shown.answer))}</code>`}</p>`
       : "";
     if (current && r.detail) out += `<p>${esc(r.detail)}</p>`;
-    if (current || idx < stage())
-      out += `<p>${"score" in test ? "One best plan" : ui.expected} <code>${JSON.stringify(test.expected)}</code>${"score" in test ? ` · ${flight ? idx===2?'Pulses':'Light' : 'Value'} ${test.score}` : ""}</p>`;
+    if(current||idx<stage()){
+      if('score' in test)out+=`<p>${flight ? idx===2?'Fewest pulses':'Best light' : 'Best value'}: ${test.score}</p><button id="bestPlan" aria-expanded="false">Show one best plan</button><pre id="reference" hidden>${JSON.stringify(test.expected)}</pre>`;
+      else out+=`<p>${ui.expected} <code>${JSON.stringify(test.expected)}</code></p>`;
+    }
     if (current && shown.log) out += `<p>Printed</p><pre>${esc(shown.log)}</pre>`;
     if (current && r.trace?.length)
       out += `<details><summary>How your code made this input</summary>${r.trace.map(({ name, count, sample }) => `<p><code>${name}</code> ran ${count} times. First result:</p><pre>${name}(${esc(sample.args.map(v=>JSON.stringify(v)).join(', '))}) → ${esc(JSON.stringify(sample.expected))}</pre>`).join("")}</details>`;
-    $("#result").innerHTML = out;
+    $('#result').innerHTML=out;
+    const reference=$('#reference');if(reference)$('#bestPlan').onclick=()=>{
+      reference.hidden=!reference.hidden;$('#bestPlan').setAttribute('aria-expanded',String(!reference.hidden));$('#bestPlan').textContent=reference.hidden?'Show one best plan':'Hide plan';
+    };
     $("#again").textContent = idx === stage() ? ui.rerun : voice.levels[idx].title + " →";
     $("#copy").onclick = async () => {
       await navigator.clipboard.writeText(
@@ -552,15 +605,11 @@ $("#project").onclick = () => {
     $("#copyPath").textContent = "Copied";
   };
   $("#external").onclick = async () => {
-    if (!(await flush())) return;
-    external = !external;
-    watch = external;
-    dlg.close();
-    resize();
-    if (external) run();
+    await switchEditor(true);
   };
   $("#watch").onclick = () => {
     watch = !watch;
+    diskStatus();
     dlg.close();
     if (watch) run();
   };
@@ -588,12 +637,18 @@ $("#project").onclick = () => {
       };
     };
 };
-$("#codeBack").onclick = () => {
-  external = false;
-  watch = false;
-  resize();
-  editor.focus();
-};
+let previousWatch=false;
+async function switchEditor(startRun=false){
+  if(!info || busy || !(await flush()))return;
+  if(dlg.open)dlg.close();
+  if(!external)previousWatch=watch;
+  external=!external;watch=external||previousWatch;
+  reflow(resize);diskStatus();
+  animate($('#mission'),[{opacity:.5,transform:'translateY(5px)'},{opacity:1,transform:'none'}]);
+  if(external){$('#codeBack').focus({preventScroll:true});if(startRun)await run()}
+  else {animate($('#editor'),[{opacity:.3,transform:'translateX(12px)'},{opacity:1,transform:'none'}]);editor.focus()}
+}
+$('#codeBack').onclick=()=>switchEditor();
 $("#add").onclick = () => {
   modal(
     "New file",
@@ -664,7 +719,9 @@ function paint() {
     c.restore();
     return;
   }
-  const r = latest?.preview || latest;
+  let r = latest?.preview || latest;
+  if(latest?.preview)r={...r,loss:latest.loss};
+  if(!diversion&&r?.flight?.ordinary)r={...r,flight:r.flight.ordinary};
   if(flight){drawFlight($('#sky').getContext('2d'),t,t-epoch,r?.level??stage(),r?.problem??tests(stage())[selected],r,diversion,art);return}
   optics(
     $("#sky").getContext("2d"),
@@ -676,19 +733,36 @@ function paint() {
     r?.pass,
   );
 }
-$('#sky').addEventListener('click',e=>{
-  const log=flight&&drawFlight.log;
-  if(!log)return;
-  const el=e.currentTarget;
-  if(e.offsetY/el.clientHeight<.79)return;
-  const j=log.from+Math.floor((1200*e.offsetX/el.clientWidth-147)*log.cols/988);
-  const beat=log.beats[j];
-  if(!beat)return;
-  e.stopImmediatePropagation();
+function seekColumn(j){
+  const beat=drawFlight.log?.beats[j];if(!beat)return;
+  drawFlight.hover=j;
   if(!paused)togglePause();
   epoch=t-.38-beat.at-beat.duration*.967;
   paint();
+}
+function column(e){
+  const log=flight&&drawFlight.log,el=e.currentTarget;
+  if(!log||e.offsetY/el.clientHeight<.79)return null;
+  const i=Math.floor((1200*e.offsetX/el.clientWidth-147)*log.cols/988);
+  return i>=0&&i<log.cols&&log.beats[log.from+i]?log.from+i:null;
+}
+$('#sky').addEventListener('click',e=>{
+  const j=column(e);if(j===null)return;
+  e.stopImmediatePropagation();seekColumn(j);
 },true);
+$('#sky').onpointermove=e=>{
+  const j=column(e);if(drawFlight.hover===j)return;
+  drawFlight.hover=j;e.currentTarget.style.cursor=j==null?'zoom-in':'pointer';if(paused)paint();
+};
+$('#sky').onpointerleave=()=>{drawFlight.hover=null;if(paused)paint()};
+$('#sky').onkeydown=e=>{
+  if(e.key==='Enter'){e.preventDefault();inspect()}
+  if(e.key===' '){e.preventDefault();togglePause()}
+  if(!flight||!drawFlight.log||!['ArrowRight','ArrowLeft'].includes(e.key))return;
+  e.preventDefault();const beats=drawFlight.log.beats;
+  const here=beats.findIndex(b=>b.at+b.duration>t-epoch-.38);
+  seekColumn(Math.min(beats.length-1,Math.max(0,(here<0?beats.length:here)+(e.key==='ArrowRight'?1:-1))));
+};
 let last = 0;
 function frame(ms) {
   if (!paused && !document.hidden) {
@@ -748,17 +822,18 @@ addEventListener("beforeunload", (e) => {
 });
 addEventListener("keydown", (e) => {
   if (dlg.open || e.repeat) return;
+  if(e.ctrlKey&&e.shiftKey&&e.code==='KeyE'&&$('#story').hidden){e.preventDefault();switchEditor();return}
   if (e.key === "Enter" && !$("#story").hidden && !e.target.matches('select,button')) {
     e.preventDefault();
     start();
   } else if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && !editor.hasFocus()) run();
-  else if (e.key === "Escape" && !(vim && editor.hasFocus())) $("#log").hidden = true;
+  else if (e.key === 'Escape' && !(vim && editor.hasFocus())) logOpen(false);
 });
 const ready = (async () => {
   if (recording) document.body.classList.add("recording");
   document.title = `Far Side · ${voice.title}`;
   document.body.classList.toggle('flight',flight);
-  if(flight)$('#sky').setAttribute('aria-label','Flight replay and inputs');
+  if(flight)$('#sky').setAttribute('aria-label','Flight replay. Left and right to review a column, Space to pause or play, Enter to inspect.');
   book = await api("catalog");
   await Promise.all([
     ...Object.entries(images).map(([name, url]) => {

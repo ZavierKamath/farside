@@ -329,7 +329,7 @@ def cases():
         weather(6),
         light_map(6, sets[4][0]['expected']),
         3,
-        [0, -1, 0, -1, 0, 1, 0, -1, 0],
+        [0, -1, 0, -1, 1, 1, 0, -1, 0],
     )
     add(6, 1, [[0, 0, 0]], [[9, 3, 9]], 1, [1])
     add(6, 1, [[0, 0, 0]], [[8, 3, 2]], 1, [0])
@@ -337,6 +337,8 @@ def cases():
     add(6, 1, [[0, 0, 0], [9, 0, 0]], [[9, 5, 1], [8, 2, 9]], 1, [-1, 0])
     add(6, 1, [[0, 0, 0], [0, 0, 0]], [[9, 7, 1], [9, 2, 8]], 1, [1, 0])
 
+    # Removing the lethal gust still leaves a viable but underexposed plan.
+    add(6, *sets[6][0]['args'][:4], [0, -1, 0, -1, 0, 1, 0, -1, 0])
     for level, maximum in [(2, (90, 7, 0)), (5, (80, 7, 24)), (6, (48, 6, 16))]:
         for n in [3, 4, 5, 6, 7, 8, 9, 10, 12, 16, 24]:
             sets[level].append(_sky(rng, level, n, rng.randint(3, 6), 1 + n // 3))
@@ -414,6 +416,8 @@ def _evaluate(level, case, answer):
     def fail(i, message):
         result["crash"] = i
         # A failed gust can be discovered after the ordinary path is complete.
+        if result['worst'] is not None:
+            result['ordinary']=dict(path=path,crash=None,score=total,worst=None,recovery=[],commands=[])
         result["path"] = path[: i + 1]
         return result, f"Column {i}. {message}"
 

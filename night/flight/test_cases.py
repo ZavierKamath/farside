@@ -141,10 +141,11 @@ class FlightCases(unittest.TestCase):
         for cmds, value in plain.items():
             if value == best_plain:
                 flight = simulate(6, pilot, list(cmds))
-                self.assertIsNone(flight["crash"])
-                self.assertLess(flight["score"], pilot["score"])
+                self.assertEqual(flight['crash'],4)
+                self.assertEqual(flight['ordinary']['score'],59)
+                self.assertEqual(flight['diversion'][-1],4)
                 self.assertFalse(verdict(pilot, list(cmds)))
-                detail = explain(6, pilot, list(cmds))
+                detail = explain(6, SETS[6][6], list(cmds))
                 for text in ("59", "Gust at 3", "15 + 6 + 28 = 49", "53"):
                     self.assertIn(text, detail)
         flight = simulate(6, pilot, pilot["expected"])

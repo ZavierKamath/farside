@@ -6,23 +6,34 @@
 <body>
 <main>
 <section id="bench" hidden>
- <div id="eye"><canvas id="sky" width="1200" height="960" aria-label="Live telescope"></canvas>
+ <div id="eye">
+  <div id="view"><canvas id="sky" width="1200" height="960" tabindex="0" role="button" aria-label="Live telescope. Enter to inspect."></canvas></div>
   <div id="monitor">
-   <div id="strip"><button id="chapters" title="Observations"></button><button id="cases">Calls</button><button id="output">Output</button><div class="space"></div><button id="gust" hidden>No gust</button><button id="replay" hidden>Replay</button><button id="sound" aria-label="Sound"></button><button id="pause">Pause</button></div>
-   <button id="inspect"><code id="call"></code><span id="message" role="status"></span></button>
+   <div id="strip">
+    <button id="chapters" title="Chapters and jobs" aria-haspopup="dialog"></button>
+    <button id="cases" aria-haspopup="dialog">Calls</button>
+    <button id="output" aria-controls="log" aria-expanded="false">Output</button>
+    <div class="space"></div>
+    <div id="transport"><button id="gust" hidden>No gust</button><button id="replay" title="Replay" aria-label="Replay" hidden></button><button id="sound" aria-label="Sound"></button><button id="pause" aria-label="Pause"></button></div>
+   </div>
+   <button id="inspect" title="Inspect arguments and results" aria-haspopup="dialog"><code id="call"></code><span id="message" role="status"></span></button>
   </div>
-  <section id="log" hidden><button id="closeLog" aria-label="Close output">×</button><strong>Output</strong><pre id="print"></pre></section>
+  <section id="log" hidden><div><strong>Output</strong><button id="closeLog" aria-label="Close output">×</button></div><pre id="print" tabindex="0"></pre></section>
  </div>
  <section id="desk">
-  <section id="mission"><h1></h1><p id="brief"></p><nav><button id="rules">Rules</button><button id="hint">Hint</button><button id="skip" hidden>Skip practice</button><div class="space"></div><button id="project">Project</button><button id="codeBack" hidden>Editor</button></nav></section>
-  <div id="bar"><div id="tabs"></div><button id="add" title="New file" aria-label="New file">+</button><div class="space"></div><button id="vim" role="switch" aria-label="Vim">Vim<i></i></button></div>
-  <div id="editor"></div><pre id="error" role="alert" hidden></pre>
-  <footer><span id="mode"></span><span id="pos"></span><div class="space"></div><button id="run" class="primary">Run <small>Ctrl + Enter</small></button><button id="next" class="primary" hidden>Next →</button></footer>
+  <section id="mission">
+   <div id="heading"><h1></h1><button id="codeBack" aria-controls="editor"></button></div>
+   <p id="brief"></p>
+   <nav><button id="rules">Rules</button><button id="hint">Hint</button><button id="skip" hidden>Skip practice</button><div class="space"></div><button id="project">Project</button></nav>
+  </section>
+  <div id="bar"><div id="tabs" aria-label="Project files"></div><button id="add" title="New file" aria-label="New file">+</button><div class="space"></div><button id="vim" role="switch" aria-label="Vim" aria-checked="false">Vim<i></i></button></div>
+  <div id="editor"></div><pre id="error" role="alert" tabindex="0" hidden></pre>
+  <footer><span id="mode"></span><span id="pos"></span><span id="saveState"></span><div class="space"></div><button id="run" class="primary">Run <small>Ctrl + Enter</small></button><button id="next" class="primary" hidden>Next →</button></footer>
  </section>
 </section>
 <section id="story"><canvas id="movie" width="1920" height="1080"></canvas><div class="shade"></div>
  <div id="intro"><h2></h2><p id="line"></p><div id="start"><select id="language" aria-label="Language"></select><button id="begin" class="primary">Begin →</button><button id="other"></button></div></div>
 </section>
 </main>
-<dialog><header><h3></h3><button id="close" aria-label="Close">×</button></header><article></article></dialog>
+<dialog aria-labelledby="modalTitle"><header><h3 id="modalTitle"></h3><button id="close" aria-label="Close">×</button></header><article></article></dialog>
 <script>/*js*/</script></body></html>

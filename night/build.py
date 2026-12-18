@@ -2,7 +2,6 @@
 
 import base64
 import json
-import re
 import zipfile
 from pathlib import Path
 
@@ -30,11 +29,7 @@ def build():
         font = data(base / f"files/{family}-latin-{weight}-normal.woff2", "font/woff2")
         css += f'@font-face{{font-family:{name};src:url({font}) format("woff2");font-weight:{weight}}}\n'
     css += (cm / "lib/codemirror.css").read_text() + (cm / "addon/dialog/dialog.css").read_text()
-    css += re.sub(
-        r"(?<![.\d])(\d+(?:\.\d+)?)px",
-        lambda m: str(float(m[1]) / 16) + "rem",
-        (src / "style.css").read_text(),
-    )
+    css += (src / 'style.css').read_text()
     images = {
         f.stem: data(f, "image/webp")
         for f in [*sorted(film.glob("moon-*.webp")), *[film/f'winds-{key}.webp' for key in ['saturn','silk','squall']], *sorted((src / "art").glob("*.webp")), *sorted((src/'flight/art').glob('*.webp'))]

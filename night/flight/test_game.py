@@ -55,7 +55,7 @@ class Gameplay(unittest.TestCase):
     def test_gust(self):
         files=project(6);files['main.py']=files['main.py'].replace(PILOT,GREEDY)
         self.assertTrue(fly('py',files,6,6,0,True)['pass'])
-        result=fly('py',files,6,6,0);self.assertFalse(result['pass']);self.assertEqual(result['flight']['score'],49)
+        result=fly('py',files,6,6,0);self.assertFalse(result['pass']);self.assertEqual(result['flight']['crash'],4);self.assertEqual(result['flight']['ordinary']['score'],59)
         result=fly('py',project(6),6,6,1);self.assertTrue(result['pass']);self.assertEqual(result['focus']['case'],1);self.assertIn('guaranteed light',result['focus']['log']);self.assertEqual(result['flight']['score'],53);self.assertIn('survey',[entry['name'] for entry in result['trace']])
 
     def test_errors(self):
