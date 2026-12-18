@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 128 128">
+<defs>
+<radialGradient id="p" cx="28%" cy="14%" r="87%"><stop stop-color="#baffef"/><stop offset=".3" stop-color="#40ded7"/><stop offset=".6" stop-color="#298dc6"/><stop offset=".83" stop-color="#28346f"/><stop offset=".96" stop-color="#1d2149"/><stop offset="1" stop-color="#5d5ba0"/></radialGradient>
+<linearGradient id="r" x2="1" y2="0"><stop offset="0" stop-color="#ffb461"/><stop offset="0.3333" stop-color="#fff7ca"/><stop offset="0.6667" stop-color="#fff5ca"/><stop offset="1" stop-color="#f69a53"/></linearGradient>
+<clipPath id="globe"><circle r="42"/></clipPath></defs>
+<g transform="translate(64 65) rotate(-29)">
+<ellipse rx="63" ry="15" fill="none" stroke="#ffcc84" stroke-width="9"/>
+<circle r="42" fill="url(#p)" stroke="#90e3fe" stroke-width="1.4"/>
+<g clip-path="url(#globe)">
+<path fill="#d3fff3" opacity=".58" d="M-43-28Q-7-6 38-27Q-1-12-43-35ZM-44-16Q-12-1 39-13C4 1-31-6-44-9Z"/>
+<path fill="#0a2569" opacity=".38" d="M-43-11Q-6 3 44-10V-4Q7 7-43-7ZM-43 21Q-8 33 44 18Q2 40-43 26Z"/>
+<path fill="#abfff8" opacity=".28" d="M-42-5Q-11 6 44-3V0Q-12 11-42-2ZM-43 29Q-6 46 44 22Q2 50-43 34Z"/>
+<path d="M-47 14Q-5 29 47 14" stroke="#151d4b" stroke-width="8" fill="none"/>
+</g>
+<path d="M-63 0A63 15 0 0 0 63 0" fill="none" stroke="url(#r)" stroke-width="9"/>
+<path d="M-62 1C-54 19 49 20 62 1" fill="none" stroke="#fffced" stroke-width="2.8"/>
+</g><path transform="translate(22 24) scale(1.6)" fill="#ffe49c" d="M0-10Q1-1 9 0Q1 1 0 10Q-1 1-9 0Q-1-1 0-10Z"/><path transform="translate(107 100) scale(1.1)" fill="#9cfff8" d="M0-10Q1-1 9 0Q1 1 0 10Q-1 1-9 0Q-1-1 0-10Z"/><circle cx="117" cy="84" r="3" fill="#ffd681"/>
+</svg>

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 128 128">
+<defs><clipPath id="patch"><circle cx="64" cy="64" r="58"/></clipPath></defs>
+<circle cx="64" cy="64" r="61" fill="#ffe4a7"/>
+<g clip-path="url(#patch)">
+<path fill="#f75c39" d="M0 0H128V128H0Z"/>
+<circle cx="78" cy="50" r="34" fill="#fff1b9"/>
+<path fill="#cd3930" d="M0 37L56 40L0 42ZM128 48L85 51L128 52ZM128 57L100 59H128Z"/>
+<path fill="#178d88" d="M0 71H128V128H0Z"/>
+<path fill="#ffe8a0" d="M48 71H114L89 76L102 80L72 82L90 85L69 88L79 90L55 94L63 80Z"/>
+<path fill="#174155" d="M128 48L104 57L95 64L73 70L128 72ZM128 78L103 87L94 93L80 97L128 95Z"/>
+<path fill="#101e33" d="M0 76L10 69L44 66L64 72L78 79L60 82L68 85L54 90L44 101L0 108Z"/>
+<g fill="#101e33"><path d="M17 54A25 25 0 0 1 67 54ZM17 56H67V74H17Z"/><path d="M42 37L72 15L81 26L51 49Z"/><path d="M70 16L75 12L85 26L80 30Z"/></g>
+<path fill="#ffbd54" d="M57 58H61V69H57ZM20 59H23V65H20ZM26 59H29V65H26Z"/>
+<path fill="#0e2539" d="M0 109L31 103L59 105L92 99L107 89L128 86V128H0Z"/>
+</g><path transform="translate(36 21) scale(0.6)" fill="#fff6c9" d="M0-10Q1-1 9 0Q1 1 0 10Q-1 1-9 0Q-1-1 0-10Z"/>
+</svg>

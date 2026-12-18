@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 128 128">
+<defs>
+<linearGradient id="sky" x1="0" x2="0" y2="1"><stop offset="0" stop-color="#154474"/><stop offset="0.25" stop-color="#0c9cae"/><stop offset="0.5" stop-color="#8ae2ce"/><stop offset="0.75" stop-color="#fff1b4"/><stop offset="1" stop-color="#f78a47"/></linearGradient>
+<linearGradient id="orb" x1="0" x2="0.15" y2="1"><stop offset="0" stop-color="#fff6ae"/><stop offset="0.5" stop-color="#f9ac4f"/><stop offset="1" stop-color="#ed5035"/></linearGradient>
+<linearGradient id="silk" x1="0" x2="0.45" y2="0.92"><stop offset="0" stop-color="#ffed75"/><stop offset="0.333" stop-color="#fda122"/><stop offset="0.667" stop-color="#ee4722"/><stop offset="1" stop-color="#a81943"/></linearGradient>
+<linearGradient id="ivory" x1="0" x2="0.52" y2="1"><stop offset="0" stop-color="#fffdeb"/><stop offset="0.333" stop-color="#fff4a9"/><stop offset="0.667" stop-color="#ffad3d"/><stop offset="1" stop-color="#f37227"/></linearGradient>
+<clipPath id="square"><rect x="4" y="4" width="120" height="120" rx="27"/></clipPath>
+</defs>
+<g clip-path="url(#square)">
+<path d="M0 0H128V128H0Z" fill="url(#sky)"/>
+<circle cx="90" cy="55" r="27" fill="url(#orb)"/>
+<path d="M56 50Q103 62 118 47Q111 54 110 56Q89 62 56 50Z" fill="#ffda74"/>
+<path d="M77 45Q87 42 113 41L128 40V44Z" fill="#fffed0"/>
+<g transform="translate(86 16) scale(0.7)">
+<path d="M0-10C1-3 2-1 9 0C2 1 1 3 0 10C-1 3-2 1-9 0C-2-1-1-3 0-10Z" fill="#fff1c3"/>
+</g>
+<g transform="translate(110 25) scale(0.3)">
+<path d="M0-10C1-3 2-1 9 0C2 1 1 3 0 10C-1 3-2 1-9 0C-2-1-1-3 0-10Z" fill="#fff1c3"/>
+</g>
+<path d="M0 65L88 64L94 58L102 60L111 52L118 53L128 45V128H0Z" fill="#ffecae"/>
+<path d="M0 70L57 75L82 70L99 72L112 65L128 62V128H0Z" fill="#fa9e50"/>
+<path d="M0 91L61 78L89 82L113 71L128 73V128H0Z" fill="#cb4e42"/>
+<path d="M0 89L60 92L84 100L96 90L117 80L128 83V128H0Z" fill="#7a2851"/>
+<path d="M0 96L22 106L71 116L91 110L102 98L128 91V128H0Z" fill="#26193d"/>
+<g transform="translate(42 27) rotate(-13 0 27) scale(.81)">
+<path d="M-9 83C-16 68-42 54-42 27A42 42 0 0 1 42 27C42 54 16 68 9 83Z" fill="url(#silk)" stroke="#101b37" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M-2-15C-32-13-42 29-23 53L-8 82H-4C-20 43-24 5-2-15ZM4-15C27 4 30 35 15 56L5 82H10C22 55 40 53 39 21Q35-8 4-15Z" fill="url(#ivory)"/>
+<path d="M0-15Q-9-5-11 27L-2 82L3 82Q13 22 0-15Z" fill="#f87123"/>
+<path d="M3-15Q35 0 28 27L37 26Q37-8 3-15Z" fill="#fffcc1"/>
+<path d="M-42 19Q0 37 42 19L40 36Q0 54-40 36Z" fill="#101b37"/>
+<path d="M-41 22Q0 39 41 22M-40 34Q0 51 40 34" fill="none" stroke="#ffb640" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<g transform="translate(-29 32) scale(0.6)">
+<path d="M-14 0L0-14L14 0L0 14Z" fill="#ffdb76" stroke="#101b37" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M-9 0L0-10L9 0L0 10Z" fill="#149eb4"/>
+<g transform="translate(0 0) scale(0.7)">
+<path d="M0-10C1-3 2-1 9 0C2 1 1 3 0 10C-1 3-2 1-9 0C-2-1-1-3 0-10Z" fill="#fff1c3"/>
+</g>
+</g>
+<g transform="translate(29 32) scale(0.6)">
+<path d="M-14 0L0-14L14 0L0 14Z" fill="#ffdb76" stroke="#101b37" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M-9 0L0-10L9 0L0 10Z" fill="#149eb4"/>
+<g transform="translate(0 0) scale(0.7)">
+<path d="M0-10C1-3 2-1 9 0C2 1 1 3 0 10C-1 3-2 1-9 0C-2-1-1-3 0-10Z" fill="#fff1c3"/>
+</g>
+</g>
+<g transform="translate(0 37) scale(1)">
+<path d="M-14 0L0-14L14 0L0 14Z" fill="#ffdb76" stroke="#101b37" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M-9 0L0-10L9 0L0 10Z" fill="#149eb4"/>
+<g transform="translate(0 0) scale(0.7)">
+<path d="M0-10C1-3 2-1 9 0C2 1 1 3 0 10C-1 3-2 1-9 0C-2-1-1-3 0-10Z" fill="#fff1c3"/>
+</g>
+</g>
+<path d="M-14 77H14L9 84H-9ZM-10 89H10L7 100H-7Z" fill="#101b37"/>
+<path d="M-7 83L-6 90M7 83L6 90" fill="none" stroke="#101b37" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M-6 91H6V94H-6Z" fill="#ff9337"/>
+</g>
+<path d="M4 85Q15 78 28 86L42 91L4 94Z" fill="#fff0ac"/>
+<path d="M0 87L20 87L40 94L48 98L4 104Z" fill="#ef7849"/>
+<path d="M0 96L29 96L60 111L83 116L42 114L0 109Z" fill="#96334a"/>
+<path d="M0 101L44 109L74 121L89 128H0Z" fill="#4c2145"/>
+</g>
+<rect x="4" y="4" width="120" height="120" rx="27" fill="none" stroke="#ffce74" stroke-width="1.6"/></svg>
