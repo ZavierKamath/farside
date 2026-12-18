@@ -305,6 +305,32 @@ def check(out):
                 }
             )
             snap("scrub")
+            stamp = ev("performance.timeOrigin")
+            click("#chapters")
+            click("#switchChapter")
+            p.wait_for_function("()=>!flight&&!changing")
+            snap("return")
+            assert ev("!trusted && !info && performance.timeOrigin") == stamp
+            click("#begin")
+            click("#trust")
+            wait(290)
+            assert ev(
+                "editor.getValue().includes('# test') && !editor.getValue().includes('def route')"
+            )
+            p.emulate_media(reduced_motion="reduce")
+            click("#vim")
+            assert ev("!vim")
+            ev(
+                "editor.setValue('def clean(readings):\\n    return 12\\n');editor.focus()"
+            )
+            p.keyboard.press("Control+Enter")
+            p.wait_for_selector("#next:visible")
+            p.keyboard.press("F6")
+            assert ev("document.activeElement===$('#next')")
+            snap("keyboard")
+            p.keyboard.press("Enter")
+            p.wait_for_function("()=>!busy&&!info.practice")
+            assert ev("editor.getValue().includes('    return 12')")
             p.close()
             p.video.save_as(out / "ui.webm")
             p.video.delete()

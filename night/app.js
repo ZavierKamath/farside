@@ -1,5 +1,4 @@
 const $ = (s) => document.querySelector(s),
-  ui = { ...moonVoice.ui, ...voice.ui },
   art = {},
   token = location.hash.slice(1),
   recording = window.FILM === true;
@@ -23,6 +22,8 @@ const dlg = $("dialog"),
       Tab: (cm) => cm.execCommand("insertSoftTab"),
     },
   });
+let ui = { ...moonVoice.ui, ...voice.ui },
+  syncTimer;
 let info,
   book,
   lang,
@@ -65,9 +66,67 @@ const compact = matchMedia("(max-width:720px)");
 function visibleResult() {
   return flight && latest?.focus ? { ...latest, ...latest.focus } : latest;
 }
+let changing = false;
+function chapterTitle() {
+  document.title = `Far Side · ${voice.title}`;
+  document.body.classList.toggle("flight", flight);
+  $("#sky").setAttribute(
+    "aria-label",
+    flight
+      ? "Flight replay. Left and right to review a column, Space to pause or play, Enter to inspect."
+      : "Live telescope. Enter to inspect.",
+  );
+  $("#other").textContent = flight ? "← The Long Night" : "Above the Lake →";
+  $("h2").textContent = voice.title;
+  $("#line").textContent = voice.opening;
+}
 const switchChapter = async () => {
-  if (busy || !(await flush())) return;
-  location.search = flight ? "" : "?chapter=2";
+  if (changing || busy || conflict) return;
+  changing = true;
+  try {
+    if (!(await flush())) return;
+    // Decode the artwork once. Keep the old chapter live until the new
+    // catalog is ready; switching chapters must still require fresh trust.
+    const next = await api("catalog", { chapter: flight ? 1 : 2 });
+    if (busy || !(await flush())) return;
+    const change = () => {
+      requestId++;
+      clearInterval(syncTimer);
+      clearTimeout(saveTimer);
+      dlg.close();
+      info = active = latest = null;
+      docs = Object.create(null);
+      external = previousWatch = watch = trusted = paused = ended = dirty = false;
+      t = epoch = 0;
+      book = next;
+      flight = !flight;
+      voice = flight ? flightVoice : moonVoice;
+      ui = { ...moonVoice.ui, ...voice.ui };
+      $("#bench").hidden = true;
+      $("#log").hidden = true;
+      $("#output").setAttribute("aria-expanded", "false");
+      $("#pocket").hidden = true;
+      $("#story").className = "";
+      $("#story").hidden = false;
+      $("#language").hidden = false;
+      $("#other").hidden = false;
+      $("#begin").textContent = "Begin →";
+      $("main").scrollTop = 0;
+      chapterTitle();
+      pauseIcon();
+      resize();
+      paint();
+      history.replaceState(null, "", location.pathname + (flight ? "?chapter=2" : "") + location.hash);
+      $("#begin").focus({ preventScroll: true });
+    };
+    if (document.startViewTransition && !recording && !reduce.matches)
+      await document.startViewTransition(change).updateCallbackDone;
+    else change();
+  } catch (e) {
+    report(e);
+  } finally {
+    changing = false;
+  }
 };
 $("#other").onclick = switchChapter;
 $("#other").textContent = flight ? "← The Long Night" : "Above the Lake →";
@@ -179,10 +238,12 @@ function fitScene() {
   const log = $("#log"),
     monitor = $("#monitor");
   const room = monitor.offsetHeight + (log.hidden ? 0 : Math.min(log.scrollHeight, innerHeight * 0.24));
-  $("#bench").style.setProperty("--rail-height", `${Math.round(room * 1.25)}px`);
+  const bench = $("#bench");
+  bench.style.setProperty("--rail-height", `${Math.round(room * 1.25)}px`);
+  bench.style.setProperty("--stage-height", `${bench.clientHeight}px`);
 }
 const rails = new ResizeObserver(fitScene);
-for (const sel of ["#monitor", "#log", "#print"]) rails.observe($(sel));
+for (const sel of ["#bench", "#monitor", "#log", "#print"]) rails.observe($(sel));
 for (const [id, path] of Object.entries({
   rules: "M12 6Q8 3 3 5V19Q8 17 12 20Q16 17 21 19V5Q16 3 12 6V20",
   hint: "M9 17C9 13 5 13 5 9A7 7 0 0119 9C19 13 15 13 15 17Z M10 21H14",
@@ -322,8 +383,12 @@ editor.on("vim-mode-change", (s) => {
 });
 editor.on("cursorActivity", pos);
 function focusControls() {
+  if (!$("#next").hidden) {
+    $("#next").focus();
+    return;
+  }
   $("#rules").focus();
-  if (compact.matches) $("main").scrollTop = 0;
+  if (compact.matches) $("#rules").scrollIntoView({ block: "center" });
 }
 $("#leaveCode").onclick = focusControls;
 addEventListener(
@@ -534,6 +599,10 @@ function hud() {
   $("#gust").textContent = diversion ? "Fly calm" : "Fly gust";
   $("#gust").title = diversion ? "Replay in calm air" : "Replay the worst gust";
   $("#next").hidden = !r?.pass || dirty || busy;
+  const destination = $("#next").hidden ? "Controls" : info.practice ? "Continue" : l === 6 ? "Look" : "Next";
+  $("#leaveCode").dataset.destination = destination;
+  $("#leaveCode").title = $("#editor").title = `F6 · ${destination}`;
+  $("#leaveCode").setAttribute("aria-label", `F6 · ${destination}`);
   $("#skip").hidden = !info.practice || !!r?.pass;
   $("#skip").textContent = ui.practiceSkip;
   $("#next").textContent = info.practice ? "Continue →" : l === 6 ? "Look →" : "Next →";
@@ -1229,7 +1298,10 @@ async function start() {
       loadLevel(state);
       toggleVim(prefs.get("vim") === "yes");
       note([293.66, 392]);
-      if (!recording) setInterval(sync, 1100);
+      if (!recording) {
+        clearInterval(syncTimer);
+        syncTimer = setInterval(sync, 1100);
+      }
     };
     modal(
       ui.trustTitle,
@@ -1266,13 +1338,7 @@ addEventListener("keydown", (e) => {
 });
 const ready = (async () => {
   if (recording) document.body.classList.add("recording");
-  document.title = `Far Side · ${voice.title}`;
-  document.body.classList.toggle("flight", flight);
-  if (flight)
-    $("#sky").setAttribute(
-      "aria-label",
-      "Flight replay. Left and right to review a column, Space to pause or play, Enter to inspect.",
-    );
+  chapterTitle();
   book = await api("catalog");
   await Promise.all([
     ...Object.entries(images).map(([name, url]) => {
@@ -1284,8 +1350,6 @@ const ready = (async () => {
     document.fonts.load("27px Text"),
     document.fonts.load("600 43px Text"),
   ]);
-  $("h2").textContent = voice.title;
-  $("#line").textContent = voice.opening;
   for (const [id, lang] of Object.entries(book.languages))
     $("#language").add(new Option(lang.name + (lang.available ? "" : " · needs " + lang.requires), id));
   $("#story").setAttribute("aria-busy", "false");

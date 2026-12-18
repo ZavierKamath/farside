@@ -1824,7 +1824,7 @@ article summary + p {
     order: -1;
   }
   #leaveCode:after {
-    content: "Controls";
+    content: attr(data-destination);
   }
 }
 
@@ -1849,6 +1849,48 @@ article summary + p {
     padding-inline: 0.18em;
     min-width: 32px;
   }
+}
+/* Limit the working surface on a cinema-wide monitor. The type and the
+   orbit view keep their laptop proportions rather than growing apart. */
+@media (min-width: 2160px) {
+  #bench {
+    width: min(100%, calc(min(125dvh, 1500px) + 1040px));
+    height: min(100dvh, 1200px);
+    margin: max(0px, calc((100dvh - 1200px) / 2)) auto;
+    box-shadow:
+      0 0 0 1px #2a292f,
+      0 20px 90px #0006;
+  }
+  body:not(.external) #bench {
+    --picture: calc(var(--stage-height, 1200px) * 1.25 - var(--rail-height, 11em));
+    width: min(100%, calc(var(--picture) + 1120px));
+    grid-template-columns: minmax(0, var(--picture)) minmax(0, 1fr);
+  }
+  .external #bench {
+    --picture: min(125dvh - 3.6em, 1425px);
+    width: min(100%, calc(var(--picture) + 900px));
+  }
+  #desk #mission,
+  #desk footer {
+    padding-inline: 44px;
+  }
+  #bar {
+    padding-inline: 26px;
+  }
+  #arguments.matrix {
+    line-height: 1.75;
+  }
+  #desk #bar,
+  #desk #mission,
+  #desk footer,
+  #editor .CodeMirror {
+    max-width: 1120px;
+  }
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 180ms;
+  animation-timing-function: ease-out;
 }
 @media (prefers-reduced-motion: no-preference) {
   @keyframes arrive {

@@ -97,11 +97,17 @@ def proof(out):
             wait()
             passed()
             snap("first", 3440)
-            click("#next")
+            draft = ev("editor.getValue()")
+            assert ev("editor.hasFocus()")
+            key("F6")
+            assert ev("document.activeElement===$('#next')")
+            snap("continue")
+            key("Enter")
             p.wait_for_function(
                 '()=>!info.practice && !busy && (!!latest || !$("#error").hidden)'
             )
             assert not ev("latest?.pass")
+            assert ev("editor.getValue()") == draft
             snap("wind")
             click("#rules")
             snap("rules")

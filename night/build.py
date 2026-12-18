@@ -36,7 +36,7 @@ def build():
     }
     js = ['const moonVoice=' + (src/'voice.json').read_text(),
           'const flightVoice=' + (src/'flight/voice.json').read_text(),
-          'const flight=location.search==="?chapter=2", voice=flight?flightVoice:moonVoice',
+          'let flight=location.search==="?chapter=2", voice=flight?flightVoice:moonVoice',
           'const images=' + json.dumps(images)]
     libs = [
         "lib/codemirror",
