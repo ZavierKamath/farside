@@ -16,3 +16,40 @@ The release keeps that structure. The final pass raised the cluster brackets abo
 The two steepest steps remain tracking noisy photos and planning up to 64 shots. I'd watch new players attempt those without hints before adding another warm-up. The full playthrough used Python. Each other language was checked with runner tests and the opening call, not a full campaign solution. Testing took place on Linux.
 
 To repeat the capture, install the tools in the [build notes](../README.md#source-files), run `python3 night/build.py`, then `python3 night/proof.py /tmp/night-proof`. The script uses a temporary project, so the trust dialog shows a temporary path. The normal launcher uses `~/FarSide/Observatory/`.
+
+## Above the Lake
+
+The chapter and the surrounding interface got separate reviews. Both used the same threshold as The Long Night. Each pair saw the same build and evidence. A high score in one column couldn't cancel a low score in another. The reviewers judged recordings, screenshots and code, not a roomful of players.
+
+The chapter scores are player experience / art direction including motion / level design.
+
+| Build | Astra | Opus | What the review caught |
+| --- | --- | --- | --- |
+| `5214bcc` | 8 / 8 / 8.5 | 7 / 7 / 7 | A failed maneuver could freeze the balloon. The camera and weather jobs did too little to drive the flight. |
+| `2654a63` | 8.5 / 8.5 / 9 | 8 / 7 / 8 | The trail skipped the path through the wind. An unstable exposure looked sharp. The result gave away the best plan. |
+| `83fad0e` | 8.6 / 8.7 / 8.3 | 7.5 / 7 / 8 | A broken recovery at column 1 could pass. The final instrument covered the sunset. A clipped cloud had a square edge. |
+| `78567ae` | 8.6 / 9.2 / 9.5 | 8.5 / 9 / 9 | Fixing the first job could leave the successful balloon labeled Lost. Mapping the scan to lanes took a paragraph. |
+| `48f4a1b` | 9.1 / 9.2 / 9.3 | 9 / 9 / 9 | Both approved. The scan shows how a pixel becomes a bonus. A normal Run returns to the story, while an explicit rerun stays on the selected case. |
+
+Run `(cd night && python3 -m flight.proof /tmp/flight-proof)` to capture the packaged game. The run includes a bad initial answer, a real Vim save, later edits from disk, a fatal gust, a calm replay, a working pilot, and the photograph. `flight.test_game` also checks the five separate gust endings. In `test_every_recovery` a deliberately broken pilot loses only one branch. Checking the lowest score alone wouldn't catch it.
+
+## Shared interface
+
+These scores are visual craft and spacing / interaction and feedback / responsive workflow with the editor open and closed.
+
+| Build | Astra | Opus | What the review caught |
+| --- | --- | --- | --- |
+| `2654a63` | 7.5 / 6 / 4 | 7 / 5 / 4 | Scaling the whole screen made the editor unreadable in a narrow window. Output covered the maneuver log. |
+| `83fad0e` | 9.1 / 8.7 / 8.4 | 7 / 7 / 6 | The diagnostic cut off the expected value. The sticky footer hid the cursor. |
+| `78567ae` | 9.3 / 8.6 / 8.5 | 7.5 / 8.5 / 7 | A traceback could start below the footer after Ctrl+Enter. The 1024 layout left large black bands around the instrument. |
+| `48f4a1b` | 9.3 / 9.1 / 8.6 | 9 / 8 / 8 | The external editor could still lose a diagnostic behind the footer at 760 pixels. Enlarge opened on the left edge of the phone view, away from the crash. |
+
+`python3 night/check_ui.py /tmp/ui-proof` captures both chapters with a temporary project. The script records each panel's position, computed type size and scroll extent alongside the screenshots. The viewports are 1920×1080, 1366×768, 1280×800, 1024×768, 880×1000, 680×900, 390×844 and 3440×1440. The narrow cases check the cursor and error panel against the top of the fixed Run bar. These are Chromium viewport tests, not hardware tests on eight devices.
+
+## Why the motion changed
+
+The telescope used to jump when a scan restarted. Smoothing the turn fixed the seam but left Zavier and the machinery moving together, even when he had no reason to move. Now his eyes pick something out, his hand finds the wheel and the telescope takes up the movement. There are stretches when he just watches. [Shawn Kelly on moving holds](https://www.animationmentor.com/blog/why-all-animators-need-to-master-the-moving-hold/) and [AnimSchool's examples](https://blog.animschool.edu/2024/11/27/create-moving-holds-animating-nothing/) informed the changes.
+
+The [FAA Balloon Flying Handbook, chapter 7](https://www.faa.gov/regulations_policies/handbooks_manuals/aviation/Balloon_Flying_Handbook_FAA-H-8083-11B/bfh_chapter_7.pdf) describes the delay between a burn and a climb. The game compresses that delay. The burner lights before the envelope rises. Wind acts on the entered lane, and the hanging camera continues to move after the gust. The trail samples the same path as the balloon. Scrubbing backwards reconstructs the motion rather than restarting a sway loop.
+
+`python3 night/check_motion.py` compares the shaft angle and pixels on both sides of 56 telescope turns. `(cd night && python3 -m flight.check_motion)` checks the balloon's position at each maneuver and compares frames after seeking away and back. These checks catch jumps, not bad acting. That's why the reviews also used video.

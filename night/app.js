@@ -235,10 +235,11 @@ function showError(text) {
   $("#error").textContent = text;
   $("#error").hidden = !text;
   editor.refresh();
-  if (text && compact.matches && !external) {
+  if (text && (compact.matches || external)) {
     $("#error").scrollTop = 0;
     requestAnimationFrame(() => {
-      $("main").scrollTop = $("main").scrollHeight;
+      const gap = $("#error").getBoundingClientRect().bottom - $("footer").getBoundingClientRect().top;
+      if (gap > 0) $("main").scrollTop += Math.ceil(gap);
     });
   }
 }
@@ -952,9 +953,30 @@ $("#add").onclick = () => {
 $("#close").onclick = () => dlg.close();
 $("#zoom").innerHTML = icon("M3 10V4H9 M15 4H21V10 M21 14V20H15 M9 20H3V14");
 $("#zoom").onclick = () => {
-  modal(voice.title, '<div id="magnified"></div>');
-  $("#magnified").append($("#sky"));
+  modal(
+    voice.title,
+    '<div id="magnified"></div><div id="pan"><button aria-label="Pan left">←</button>Drag to explore<button aria-label="Pan right">→</button></div>',
+  );
+  const port = $("#magnified"),
+    sky = $("#sky");
+  port.append(sky);
   paint();
+  const log = flight && drawFlight.log;
+  const x = log?.x ?? 0.5,
+    y = log?.y ?? 0.45;
+  port.scrollLeft = x * sky.clientWidth - port.clientWidth / 2;
+  port.scrollTop = y * sky.clientHeight - port.clientHeight / 2;
+  $("#pan").hidden = port.scrollWidth <= port.clientWidth;
+  $("#pan")
+    .querySelectorAll("button")
+    .forEach(
+      (btn, i) =>
+        (btn.onclick = () =>
+          port.scrollBy({
+            left: (i ? 1 : -1) * port.clientWidth * 0.7,
+            behavior: reduce.matches ? "instant" : "smooth",
+          })),
+    );
 };
 dlg.onclose = () => {
   if ($("#magnified")) {
@@ -972,6 +994,44 @@ dlg.onclick = (e) => {
   )
     dlg.close();
 };
+const phone = matchMedia("(max-width:530px)");
+function pocketLog(log) {
+  const root = $("#pocket");
+  if (!phone.matches || !log) {
+    root.hidden = true;
+    return;
+  }
+  root.hidden = false;
+  if (
+    root.caption === log.caption &&
+    root.legend === log.legend &&
+    root.from === log.from &&
+    root.length === log.beats.length
+  )
+    return;
+  root.caption = log.caption;
+  root.legend = log.legend;
+  root.from = log.from;
+  root.length = log.beats.length;
+  $("#legend").textContent = log.legend;
+  $("#action").textContent = log.caption;
+  $("#action").classList.toggle("fail", !!log.failed);
+  const row = $("#columns");
+  if (row.children.length !== log.cols) {
+    row.replaceChildren(...Array.from({ length: log.cols }, () => document.createElement("button")));
+  }
+  Array.from(row.children).forEach((btn, n) => {
+    const j = n + log.from;
+    btn.textContent = j;
+    btn.disabled = !log.beats[j];
+    btn.setAttribute("aria-label", `Review column ${j}`);
+    btn.setAttribute("aria-pressed", String(log.here === j));
+    btn.onclick = () => seekColumn(j);
+  });
+}
+phone.addEventListener("change", () => {
+  if (info) paint();
+});
 function paint() {
   if (!$("#story").hidden) {
     const c = $("#movie").getContext("2d");
@@ -1015,6 +1075,7 @@ function paint() {
       diversion,
       art,
     );
+    pocketLog(drawFlight.log);
     return;
   }
   optics(
@@ -1034,6 +1095,8 @@ function seekColumn(j) {
   if (!paused) togglePause();
   epoch = t - 0.38 - beat.at - beat.duration * 0.967;
   paint();
+  const port = $("#magnified");
+  if (port) port.scrollLeft = drawFlight.log.x * $("#sky").clientWidth - port.clientWidth / 2;
 }
 function column(e) {
   const log = flight && drawFlight.log,

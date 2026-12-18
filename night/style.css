@@ -388,13 +388,27 @@ dialog:has(#magnified) {
 dialog:has(#magnified) article {
   padding: 0;
 }
+#pan {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.3em 0.72em;
+  margin: 0;
+  color: var(--dim);
+  font-size: 0.92em;
+}
+#pan button {
+  min-width: 44px;
+  min-height: 44px;
+}
 #magnified {
+  touch-action: pan-x pan-y;
   overflow: auto;
   overscroll-behavior: contain;
-  max-height: calc(96dvh - 86px);
+  max-height: calc(96dvh - 144px);
 }
 #magnified #sky {
-  width: max(100%, 990px);
+  width: max(100%, 800px);
   height: auto;
   cursor: crosshair;
 }
@@ -1479,6 +1493,65 @@ article summary + p {
   }
 }
 @media (max-width: 530px) {
+  #bench:has(#pocket:not([hidden])) {
+    grid-template-rows: calc(54vw + 136px) auto auto auto auto minmax(18em, 1fr) auto auto !important;
+  }
+  .external #bench:has(#pocket:not([hidden])) {
+    grid-template-rows: calc(54vw + 136px) auto auto auto minmax(min-content, 1fr) auto !important;
+  }
+  #view:has(#pocket:not([hidden])) {
+    position: relative;
+  }
+  #view:has(#pocket:not([hidden])) #sky {
+    position: absolute;
+    top: 0;
+    width: 100%;
+    clip-path: inset(0 0 33%);
+  }
+  #pocket {
+    position: absolute;
+    inset: 54vw 0 0;
+    background: #100e1c;
+    padding: 5px 8px 8px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: stretch;
+    text-align: center;
+  }
+  #legend {
+    font-size: 14px;
+    color: var(--gold);
+  }
+  #action {
+    font: 13px/1.5 var(--mono);
+    white-space: pre-wrap;
+    text-wrap: balance;
+  }
+  #action.fail {
+    color: var(--bad);
+  }
+  #columns {
+    display: flex;
+    gap: 2px;
+  }
+  #columns button {
+    flex: 1;
+    padding: 0;
+    min-height: 44px;
+    min-width: 0;
+    border-radius: 3px;
+    background: #ffffff0c;
+    font: 15px var(--mono);
+  }
+  #columns button:disabled {
+    opacity: 0.55;
+  }
+  #columns button[aria-pressed="true"] {
+    color: var(--gold);
+    background: #ffc06119;
+    box-shadow: inset 0 -2px var(--sun);
+  }
   #chapters .title {
     display: inline;
   }

@@ -395,6 +395,7 @@ function navigateFlight(kit, c, t, age, i, test, result, diversion, art) {
     i === 2 ? `${spent} pulse${spent === 1 ? "" : "s"}` : `${total} light   ·   ${fuel - spent} fuel left`;
   text(c, 42, 52, title, failed ? hot : branch ? gold : white, 25, "left");
   text(c, 1156, 52, right, white, 25, "right");
+  let legend = "Storm on entry · Gate after wind";
   if (i === 2) {
     text(c, 116, 683, "Wind", white, 22, "left");
     text(c, 458, 683, "Storm on entry", white, 22, "left");
@@ -432,6 +433,7 @@ function navigateFlight(kit, c, t, age, i, test, result, diversion, art) {
         ? `Gold includes +3  ·  ${test.patch.length}/7 cells`
         : "Patch missed  ·  No bonus";
     if (loss) note = `Reduced readings  ·  −${loss} on map`;
+    legend = (branch ? "Calm ╌  Gust ─   " : "") + note;
     text(c, 1156, 683, note, loss || (ground && !test.patch.length) ? hot : gold, 22, "right");
   }
   const label = (n) => (n > 0 ? "+" + n : String(n));
@@ -451,7 +453,8 @@ function navigateFlight(kit, c, t, age, i, test, result, diversion, art) {
   const cols = min(n, 10),
     from = clamp(here - 5, 0, n - cols),
     gap = 1020 / cols;
-  if (!b) return { from, cols, beats };
+  const log = { from, cols, beats, here, legend, caption, failed, x: x / 600, y: y / 480 };
+  if (!b) return log;
   text(c, 35, 857, "Column", "#d6c7bd", 26, "left");
   for (let j = from; j < from + cols; j++) {
     const cx = 152 + (j - from + 0.5) * gap,
@@ -476,5 +479,5 @@ function navigateFlight(kit, c, t, age, i, test, result, diversion, art) {
     c.globalAlpha = 1;
   }
   text(c, 600, 936, "Click a column to review", beats[drawFlight.hover] ? aqua : "#c2b7ce", 24);
-  return { from, cols, beats };
+  return log;
 }

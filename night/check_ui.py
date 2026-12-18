@@ -105,8 +105,22 @@ def check(out):
                             p.select_option("#fileMenu", "main.py")
                         click("#jump")
                         wait(500)
+                        if w == 390:
+                            click("#columns button:nth-child(5)")
+                            snap("phone-scrub")
+                            assert ev("paused && drawFlight.log.here===4")
+                            assert ev(
+                                "$('#columns button').getBoundingClientRect().height>=44"
+                            )
                         click("#zoom")
                         snap(f"zoom-{w}")
+                        assert ev(
+                            """()=>{const port=$('#magnified'),x=$('#sky').clientWidth*drawFlight.log.x-port.scrollLeft;return x>=0&&x<port.clientWidth}"""
+                        )
+                        if w == 390:
+                            click("#pan button:last-child")
+                            wait(450)
+                            assert ev("$('#magnified').scrollLeft>300")
                         click("#close")
                         wait(200)
                 size(1366, 768)
@@ -197,6 +211,10 @@ def check(out):
             p.wait_for_selector("#error")
             snap("syntax")
             assert p.is_visible("#log")
+            assert ev(
+                "$('#error').getBoundingClientRect().bottom <= $('footer').getBoundingClientRect().top+1"
+            )
+            assert "SyntaxError" in p.inner_text("#error")
             (folder / "main.py").write_text(code)
             ev("sync()")
             p.wait_for_selector("#next:visible")
