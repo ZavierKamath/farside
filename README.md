@@ -38,7 +38,7 @@ Each of the seven jobs starts with a skippable warm-up. In the flight log, click
 
 You can start here. If you finished the Moon in the same language, the new flight project starts from a copy of your winning files. The camera uses your calibration. Your Moon project stays where it is. For Python, open `~/FarSide/Observatory/flight/py/main.py` or run `python3 Far-Side.pyz --chapter 2 --check py`.
 
-F6 moves focus between the code and the controls. In a narrow window, **Code** jumps to the editor and **Flight** jumps back. **Enlarge** centers the view on the balloon. Drag the view or use the arrows to pan.
+F6 moves focus between the code and the controls. After a pass, F6 goes straight to **Continue**, **Next** or **Look**. Press Enter to advance without editing your code. In a narrow window, **Code** jumps to the editor and **Flight** jumps back. **Enlarge** centers the view on the balloon. Drag the view or use the arrows to pan.
 
 The local recording `above-the-lake.mp4` runs 8:28. It shows solutions and the ending. Jump to 1:11 for the first module, 3:47 for the ground scan and external Neovim session, or 5:55 for the final flight. The photograph starts at 8:05.
 

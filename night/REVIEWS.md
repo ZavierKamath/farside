@@ -45,8 +45,15 @@ These scores are visual craft and spacing / interaction and feedback / responsiv
 | `48f4a1b` | 9.3 / 9.1 / 8.6 | 9 / 8 / 8 | The external editor could still lose a diagnostic behind the footer at 760 pixels. Enlarge opened on the left edge of the phone view, away from the crash. |
 | `de40766` | 9.4 / 9 / 9.2 | 8 / 8.5 / 8 | One reviewer approved. The other caught a missing colon off the edge of a 1024-pixel editor and unhelpful breaks in the wind and light tables. Editing cleared the last run's prints. |
 | `376dcb6` | 9.3 / 8.6 / 9.2 | 8 / 8 / 8 | F6 bypassed Continue and sent players back through the editor. Changing chapters decoded the art a second time. On ultrawide screens the buttons sat too far from the code. |
+| `7ff7f74` | 9.4 / 9 / 9.2 | 9 / 9 / 9 | Both approved. F6 focuses Continue after a pass. The chapter switch reuses decoded artwork and the widest layouts keep the controls closer to the code. |
 
 `python3 night/check_ui.py /tmp/ui-proof` captures both chapters with a temporary project. The script records each panel's position, computed type size and scroll extent alongside the screenshots. The viewports are 1920×1080, 1366×768, 1280×800, 1024×768, 880×1000, 680×900, 390×844 and 3440×1440. The narrow cases check the cursor and error panel against the top of the fixed Run bar. These are Chromium viewport tests, not hardware tests on eight devices.
+
+The `7ff7f74` run captured 69 UI states. No measured workbench overflowed horizontally. Both chapters passed the F6 → Enter progression check without changing the program. The UI proof enters a comment in Vim, keeps the previous prints visible, saves with `:w`, and switches from the telescope to the balloon and back. It checks that the first draft survived and the second project didn't replace it. Both projects require separate consent to run code.
+
+Two limits to the evidence: we haven't tested a phone's software keyboard on a physical device, and an external save to another file can return the built-in Vim editor to Normal mode while you're typing. Output stays open. The camera plot shows only the first 28 readings of long traces. The call inspector has the full input.
+
+The 8:28 walkthrough shows the whole Python flight. It was recorded before the final UI pass on line wrapping, F6 and chapter switching. It includes the actual Neovim session and the five-branch flight computer. The portable package contains no example solutions.
 
 ## Why the motion changed
 
