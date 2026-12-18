@@ -192,9 +192,11 @@ pre {
 }
 #view {
   min-height: 0;
-  flex: 1;
+  flex: 0 1 auto;
+  width: 100%;
+  aspect-ratio: 5/4;
   display: grid;
-  place-items: center;
+  place-items: start center;
   container-type: size;
   overflow: hidden;
   background: #0c0c12;
@@ -205,6 +207,28 @@ pre {
   max-height: 100%;
   cursor: zoom-in;
   outline-offset: -3px;
+}
+#arguments {
+  display: none;
+  color: #dbc8ac;
+  padding: 1em var(--edge);
+  line-height: 1.62;
+  overflow: auto;
+  min-height: 0;
+  min-width: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+#leaveCode {
+  display: none;
+  font-size: 0.8em;
+  color: var(--dim);
+  border: 1px solid var(--rule);
+  min-height: 1.65em;
+  padding-inline: 0.42em;
+}
+#bench:has(.CodeMirror-focused) #leaveCode {
+  display: inline-flex;
 }
 #monitor {
   padding-inline: var(--edge);
@@ -923,9 +947,10 @@ article summary + p {
   display: none;
 }
 .external #bench {
-  grid-template-columns: minmax(0, 1fr) clamp(390px, 34vw, 780px);
+  --picture: min(125dvh - 3.6em, 100vw - 365px);
+  grid-template-columns: minmax(0, var(--picture)) minmax(0, 1fr);
   grid-template-rows: auto auto minmax(0, 1fr) auto auto;
-  grid-template-areas: "view mission" "view monitor" "view log" "view error" "view foot";
+  grid-template-areas: "view mission" "view inspect" "view log" "view error" "strip foot";
 }
 .external #eye,
 .external #desk {
@@ -933,14 +958,33 @@ article summary + p {
 }
 .external #view {
   grid-area: view;
+  height: 100%;
+  aspect-ratio: auto;
 }
 .external #mission {
   grid-area: mission;
 }
 .external #monitor {
-  grid-area: monitor;
+  display: contents;
+}
+.external #inspect {
+  grid-area: inspect;
+  padding: 1em var(--edge);
   background: var(--night);
   border-block: 1px solid var(--rule);
+  border-radius: 0;
+}
+.external #strip {
+  grid-area: strip;
+  margin: 0;
+  padding: 0 var(--edge);
+  background: var(--rail);
+  border-top: 1px solid var(--rule);
+  border-bottom: none;
+}
+.external #bench:has(#log[hidden]) #arguments {
+  display: block;
+  grid-area: log;
 }
 .external #log {
   grid-area: log;
@@ -1025,9 +1069,9 @@ article summary + p {
 }
 @media (max-width: 1100px), (max-aspect-ratio: 6/5) {
   body:not(.external) #bench {
-    grid-template-columns: minmax(0, 1.16fr) minmax(0, 1fr);
-    grid-template-rows: auto auto auto minmax(15em, 1fr) auto auto;
-    grid-template-areas: "view mission" "monitor monitor" "bar bar" "editor editor" "error error" "foot foot";
+    grid-template-columns: minmax(0, 60%) minmax(0, 1fr);
+    grid-template-rows: minmax(min-content, 48vw) auto minmax(15em, 1fr) auto auto;
+    grid-template-areas: "view panel" "bar bar" "editor editor" "error error" "foot foot";
   }
   #desk,
   #eye {
@@ -1035,7 +1079,9 @@ article summary + p {
   }
   #view {
     grid-area: view;
-    min-height: 42.96vw;
+    min-height: 0;
+    height: 100%;
+    aspect-ratio: auto;
   }
   #zoom {
     display: inline-flex;
@@ -1045,7 +1091,7 @@ article summary + p {
   }
   body:not(.external) #mission {
     align-self: start;
-    padding-block: clamp(20px, 5vw, 56px);
+    padding-block: 1em 0.35em;
   }
   #monitor {
     grid-area: monitor;
@@ -1070,8 +1116,8 @@ article summary + p {
     grid-area: foot;
   }
   body:not(.external) #bench:has(#log:not([hidden])) {
-    grid-template-rows: auto auto auto auto minmax(13em, 1fr) auto auto;
-    grid-template-areas: "view mission" "monitor monitor" "log log" "bar bar" "editor editor" "error error" "foot foot";
+    grid-template-rows: minmax(min-content, 48vw) auto auto minmax(13em, 1fr) auto auto;
+    grid-template-areas: "view panel" "log log" "bar bar" "editor editor" "error error" "foot foot";
   }
   #log {
     grid-area: log;
@@ -1105,6 +1151,24 @@ article summary + p {
   .external #view {
     min-height: 0;
   }
+  .external #monitor {
+    display: block;
+    grid-area: monitor;
+    background: var(--night);
+  }
+  .external #strip {
+    padding: 3px 0;
+    background: transparent;
+    border: 0;
+    border-bottom: 1px solid var(--rule);
+  }
+  .external #inspect {
+    padding: 0.7em 0;
+    border: 0;
+  }
+  .external #bench:has(#log[hidden]) #arguments {
+    display: none;
+  }
   .external #mission {
     padding-block: 0.74em 0.37em;
   }
@@ -1118,6 +1182,88 @@ article summary + p {
     max-width: 100%;
   }
 }
+@media (min-width: 721px) and (max-width: 970px), (min-width: 721px) and (max-aspect-ratio: 6/5) {
+  body:not(.external) #bench,
+  body:not(.external) #bench:has(#log:not([hidden])) {
+    grid-template-columns: minmax(0, 1fr) max(334px, 38vw);
+    grid-template-rows: auto auto auto auto minmax(14em, 1fr) auto auto;
+    grid-template-areas: "view mission" "view monitor" "log log" "bar bar" "editor editor" "error error" "foot foot";
+  }
+  body:not(.external) #view {
+    min-height: min(49.6vw, calc(80vw - 267px));
+  }
+  body:not(.external) #monitor {
+    align-self: stretch;
+  }
+  body:not(.external) #strip {
+    display: grid;
+    grid-template-columns: auto auto auto;
+    gap: 0;
+    justify-content: space-between;
+    font-size: 15px;
+  }
+  body:not(.external) #strip .space {
+    display: none;
+  }
+  body:not(.external) #strip #transport {
+    grid-column: 1/-1;
+    justify-content: space-between;
+    border-top: 1px solid var(--rule);
+    margin: 0;
+    padding-block: 3px;
+  }
+  body:not(.external) #strip #output svg,
+  body:not(.external) nav svg,
+  body:not(.external) #codeBack svg {
+    display: none;
+  }
+  body:not(.external) #strip button {
+    padding-inline: 0.36em;
+  }
+  body:not(.external) #mission {
+    padding: 1.2em 1em 0.7em;
+  }
+  body:not(.external) #brief {
+    font-size: 16px;
+  }
+  body:not(.external) h1 {
+    font-size: 23px;
+  }
+  body:not(.external) nav button {
+    padding-inline: 0.39em;
+  }
+  .external #bench {
+    grid-template-columns: 52% 48%;
+    grid-template-areas: "view view" "monitor mission" "log log" "error error" "foot foot";
+    grid-template-rows: 80vw minmax(min-content, 1fr) auto auto auto;
+  }
+  .external #strip {
+    justify-content: space-between;
+    gap: 0;
+  }
+  .external #strip #transport {
+    width: 100%;
+    justify-content: space-between;
+    border-top: 1px solid var(--rule);
+    padding-block: 4px;
+  }
+  .external #mission {
+    align-self: start;
+    padding-top: 1em;
+  }
+  .external #strip button {
+    padding-inline: 0.35em;
+  }
+  .external nav svg {
+    display: none;
+  }
+  .external footer {
+    position: sticky;
+    bottom: 0;
+    background: var(--page);
+    z-index: 8;
+  }
+}
 @media (max-width: 720px) {
   :root {
     --edge: 16px;
@@ -1125,10 +1271,9 @@ article summary + p {
   body:not(.external) #bench,
   body:not(.external) #bench:has(#log:not([hidden])) {
     grid-template-columns: 100%;
-    grid-template-rows: minmax(clamp(185px, 29dvh, 395px), 1fr) auto auto auto auto minmax(
-        14em,
-        1.1fr
-      ) auto auto;
+    grid-template-rows:
+      minmax(clamp(185px, 29dvh, 395px), 1fr) auto auto auto auto minmax(14em, 1.1fr)
+      auto auto;
     grid-template-areas: "view" "monitor" "log" "mission" "bar" "editor" "error" "foot";
   }
   #view {
@@ -1175,8 +1320,20 @@ article summary + p {
   .external #jump {
     display: none;
   }
-  #mode {
+  #mode[data-vim="false"] {
     display: none;
+  }
+  #mode[data-vim="true"] {
+    font-size: 14px;
+  }
+  #bench:has(.CodeMirror-focused) #leaveCode {
+    display: none;
+  }
+  #fileMenu {
+    min-height: 43px;
+  }
+  #editor .CodeMirror-scroll {
+    scroll-padding-bottom: 1em;
   }
   #bar {
     scroll-margin-top: 8px;
@@ -1349,9 +1506,15 @@ article summary + p {
   #strip #transport #gust {
     font-size: 1em;
   }
-  #mode,
-  #pos {
+  #pos,
+  footer:has(#next:not([hidden])) #saveState {
     display: none;
+  }
+  .external footer:has(#next:not([hidden])) #saveState {
+    display: inline;
+  }
+  #mode[data-vim="true"] {
+    font-size: 13px;
   }
   #strip #chapters svg {
     display: block;
@@ -1472,6 +1635,14 @@ article summary + p {
   .external #log {
     max-height: 22dvh;
   }
+  .external #bench:has(#log[hidden]) #arguments {
+    display: block;
+    grid-area: log;
+    max-height: 30dvh;
+  }
+  .external #mission nav svg {
+    display: none;
+  }
   body:not(.external) #bench,
   body:not(.external) #bench:has(#log:not([hidden])) {
     grid-template-columns: 52% 48%;
@@ -1480,6 +1651,29 @@ article summary + p {
   }
   body:not(.external) #view {
     min-height: 0;
+    height: auto;
+    align-self: start;
+    aspect-ratio: 5/4;
+  }
+  body:not(.external) #bench,
+  body:not(.external) #bench:has(#log:not([hidden])) {
+    grid-template-columns: 54% 46%;
+    grid-template-areas: "view editor" "monitor editor" "log editor";
+    grid-template-rows: 43.2vw auto minmax(0, 1fr);
+  }
+  body:not(.external) #bench:has(#log[hidden]) #arguments {
+    display: block;
+    grid-area: log;
+  }
+  #editor .CodeMirror {
+    font-size: 14px;
+  }
+  #editor .CodeMirror-linenumber {
+    min-width: 1.9em;
+    padding-inline: 0.2em 0.45em;
+  }
+  #bench:has(.CodeMirror-focused) #leaveCode {
+    display: none;
   }
   body:not(.external) #desk {
     display: flex;
@@ -1500,11 +1694,59 @@ article summary + p {
     padding-inline: 0.32em;
   }
 }
-@media (min-aspect-ratio: 2/1) {
+@media (min-width: 1101px) and (min-aspect-ratio: 6/5) {
+  body:not(.external) #bench {
+    grid-template-columns: minmax(0, min(58vw, calc(125dvh - var(--rail-height, 10em)))) minmax(0, 1fr);
+  }
+  body:not(.external) #monitor {
+    flex: none;
+  }
+  body:not(.external) #log {
+    flex: 1 1 auto;
+    min-height: 5em;
+  }
+  .external footer {
+    min-height: 2.88em;
+    padding-block: 0.3em;
+  }
+  .external #strip {
+    min-height: 2.88em;
+  }
+  .external #view {
+    height: auto;
+    align-self: start;
+    aspect-ratio: 5/4;
+  }
   .external #bench {
-    grid-template-columns: 125dvh minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr) auto minmax(2.88em, auto);
   }
 }
+@media (min-width: 1101px) and (max-aspect-ratio: 3/2) and (min-aspect-ratio: 6/5) {
+  body:not(.external) #bench:has(#log[hidden]) #arguments {
+    display: block;
+    border-top: 1px solid var(--rule);
+    flex: 1;
+  }
+  .external #bench {
+    grid-template-rows: auto auto minmax(0, 1fr) auto auto;
+    grid-template-areas: "view mission" "view inspect" "view log" "strip log" "strip foot";
+  }
+}
+@media (min-width: 1101px) and (max-width: 1320px) {
+  #bench:has(.CodeMirror-focused) #leaveCode {
+    display: none;
+  }
+}
+@media (min-width: 1321px) {
+  body:not(.external) #bench #leaveCode {
+    display: inline-flex;
+    order: -1;
+  }
+  #leaveCode:after {
+    content: "Controls";
+  }
+}
+
 @media (prefers-reduced-motion: no-preference) {
   @keyframes arrive {
     from {

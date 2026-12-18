@@ -128,7 +128,7 @@ function resize() {
     `<span>${label}</span>`;
   if (info) {
     fitFiles();
-    editor.setOption("lineWrapping", !external && $("#editor").clientWidth < 535);
+    editor.setOption("lineWrapping", !external && $("#editor").clientWidth < 450);
   }
   editor.refresh();
 }
@@ -173,6 +173,17 @@ new ResizeObserver(() => {
     if (compact.matches) pane.scrollTop = pos > 45 ? pane.scrollHeight : 0;
   }
 }).observe($("#editor"));
+// Allocate a natural 5:4 viewport after reserving the controls and Output.
+// The editor receives the remaining width; its font size never scales with it.
+function fitScene() {
+  if (external || $("#bench").hidden) return;
+  const log = $("#log"),
+    monitor = $("#monitor");
+  const room = monitor.offsetHeight + (log.hidden ? 0 : Math.min(log.scrollHeight, innerHeight * 0.24));
+  $("#bench").style.setProperty("--rail-height", `${Math.round(room * 1.25)}px`);
+}
+const rails = new ResizeObserver(fitScene);
+for (const sel of ["#monitor", "#log", "#print"]) rails.observe($(sel));
 for (const [id, path] of Object.entries({
   rules: "M12 6Q8 3 3 5V19Q8 17 12 20Q16 17 21 19V5Q16 3 12 6V20",
   hint: "M9 17C9 13 5 13 5 9A7 7 0 0119 9C19 13 15 13 15 17Z M10 21H14",
@@ -224,6 +235,12 @@ function showError(text) {
   $("#error").textContent = text;
   $("#error").hidden = !text;
   editor.refresh();
+  if (text && compact.matches && !external) {
+    $("#error").scrollTop = 0;
+    requestAnimationFrame(() => {
+      $("main").scrollTop = $("main").scrollHeight;
+    });
+  }
 }
 function report(e) {
   showError(e.message || String(e));
@@ -279,6 +296,7 @@ const stage = () => info.level,
 const tests = (idx) => (info.practice && idx === stage() ? [book.practice[idx]] : book.sets[idx]);
 function pos() {
   const p = editor.getCursor();
+  $("#mode").dataset.vim = String(vim);
   $("#mode").textContent = vim
     ? vimMode[0].toUpperCase() + vimMode.slice(1)
     : book?.languages[lang]?.name || "";
@@ -301,6 +319,30 @@ editor.on("vim-mode-change", (s) => {
   pos();
 });
 editor.on("cursorActivity", pos);
+function focusControls() {
+  $("#rules").focus();
+  if (compact.matches) $("main").scrollTop = 0;
+}
+$("#leaveCode").onclick = focusControls;
+addEventListener(
+  "keydown",
+  (e) => {
+    if (e.key !== "F6" || dlg.open || $("#bench").hidden || external) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (editor.hasFocus()) focusControls();
+    else jumpToCode(true);
+  },
+  true,
+);
+// A visual continuation isn't a new statement. Give soft wraps a hanging indent.
+editor.on("renderLine", (cm, line, element) => {
+  if (!cm.getOption("lineWrapping")) return;
+  const columns = Math.min(10, CodeMirror.countColumn(line.text, null, cm.getOption("tabSize")) + 2);
+  const indent = columns * cm.defaultCharWidth();
+  element.style.textIndent = `-${indent}px`;
+  element.style.paddingLeft = `${indent + 4}px`;
+});
 CodeMirror.commands.save = run;
 function tabs() {
   const root = $("#tabs");
@@ -401,6 +443,14 @@ function hud() {
   const signature = call.length + got.length > 78 ? title + "(…)" : call;
   $("#call").textContent = signature + (got.length > 80 ? summary(got) : got);
   $("#call").title = call + got;
+  const input = $("#arguments");
+  if (input.test !== test) {
+    input.test = test;
+    input.textContent = test.args
+      .map((v, i) => `${names[i]} = ${JSON.stringify(v).replaceAll(",", ", ")}`)
+      .join("\n");
+    input.scrollTop = 0;
+  }
   let msg = l === 0 && info.practice ? ui.firstRun : mission().nudge;
   if (r)
     msg = r.pass
@@ -472,6 +522,7 @@ function logOpen(open) {
   reflow(() => {
     drawer.hidden = !open;
     $("#output").setAttribute("aria-expanded", String(open));
+    fitScene();
   });
   if (!open && document.activeElement === document.body) $("#output").focus({ preventScroll: true });
 }
@@ -597,7 +648,7 @@ async function run() {
     dirty = false;
     if (result.error) {
       latest = result.problem ? result : null;
-      if (result.level === stage() && result.case != null) selected = result.case;
+      if (!flight && result.level === stage() && result.case != null) selected = result.case;
       const log = result.log?.trim();
       const error =
         log && result.error.endsWith(log)
@@ -605,6 +656,7 @@ async function run() {
             ? log.split("\n").at(-1)
             : result.error.slice(0, -log.length).trim()
           : result.error;
+      if (log && log.endsWith(error) && log.length > error.length) output(log.slice(0, -error.length));
       showError($("#log").hidden ? result.error : error);
       $("#error").dataset.full = result.error;
       $("#error").dataset.short = error;
@@ -616,7 +668,10 @@ async function run() {
     branchIndex = null;
     drawFlight.hover = null;
     info.wins = result.wins;
-    if (result.level === stage() && result.case != null) selected = result.focus?.case ?? result.case;
+    // An automatic failure opens its own inspector but does not pin that
+    // edge case to the instrument. Only an explicit rerun pins a test flight.
+    if (!flight && result.level === stage() && result.case != null)
+      selected = result.focus?.case ?? result.case;
     if (paused) togglePause();
     epoch = t;
     paint();
@@ -829,7 +884,10 @@ async function switchEditor(startRun = false) {
   external = !external;
   watch = external || previousWatch;
   const previous = $("#mission").getBoundingClientRect();
-  reflow(resize);
+  reflow(() => {
+    resize();
+    fitScene();
+  });
   diskStatus();
   if (compact.matches) jumpToCode(!external);
   const after = $("#mission").getBoundingClientRect();
@@ -980,7 +1038,7 @@ function seekColumn(j) {
 function column(e) {
   const log = flight && drawFlight.log,
     el = e.currentTarget;
-  if (!log || e.offsetY / el.clientHeight < 0.79) return null;
+  if (!log || e.offsetY / el.clientHeight < 0.82 || e.offsetY / el.clientHeight > 0.94) return null;
   const i = Math.floor((((1200 * e.offsetX) / el.clientWidth - 152) * log.cols) / 1020);
   return i >= 0 && i < log.cols && log.beats[log.from + i] ? log.from + i : null;
 }

@@ -45,7 +45,8 @@ const drawFlight = (() => {
     return poses.at(-1)[1];
   }
   function text(c, x, y, msg, col = paper, size = 23, align = "center") {
-    c.font = `${size}px Code`;
+    const scale = c.canvas.clientWidth > 0 && c.canvas.clientWidth < 650 ? 1.14 : 1;
+    c.font = `${Math.min(36, Math.round(size * scale))}px Code`;
     c.textAlign = align;
     c.lineWidth = 6;
     c.lineJoin = "round";
@@ -248,8 +249,14 @@ const drawFlight = (() => {
     if (i === 0) {
       const [lane, cmd, wind] = args,
         entry = lane + cmd,
-        Y = (k) => 95 + (clamp(k, 0, wind.length - 1) * 169) / max(1, wind.length - 1);
-      const end = Number.isInteger(answer) && answer >= 0 ? answer : entry;
+        Y = (k) => (k < 0 ? -72 : k >= wind.length ? 435 : 95 + (k * 169) / max(1, wind.length - 1));
+      const lost = answer === -1 && test.expected === -1;
+      const end =
+        lost && wind[entry] != null && wind[entry] !== 9
+          ? entry + wind[entry]
+          : Number.isInteger(answer) && answer >= 0
+            ? answer
+            : entry;
       const lift =
         cmd < 0
           ? key(now, [
@@ -293,15 +300,23 @@ const drawFlight = (() => {
             ])
           : 0;
       const arrived = has && (end === entry ? now > 1.21 : z > 1.05);
-      const kick = key(now, [
-        [0, 0],
-        [0.4, -3],
-        [0.96, -4],
-        [1.5, 0.25],
-        [2.1, 0],
-        [3.2, 2.5],
-        [4, 0],
-      ]);
+      const kick =
+        cmd *
+          key(now, [
+            [0, 0],
+            [0.23, 1],
+            [0.74, 3.4],
+            [1.32, -0.51],
+            [1.8, 0],
+          ]) +
+        (end - entry) *
+          key(z, [
+            [0, 0],
+            [0.32, 1.87],
+            [0.78, 2.8],
+            [1.36, -0.83],
+            [1.95, 0],
+          ]);
       for (let j = 0; j < wind.length; j++) {
         const b = Y(j);
         rect(19, b, 550, 1, "#fff7df59");
@@ -309,8 +324,14 @@ const drawFlight = (() => {
         else if (wind[j]) windArrow(451, b, wind[j], t, 1.47, j === entry ? amber : paper);
         else rect(440, b, 22, 2, paper);
       }
+      p.save();
+      p.beginPath();
+      p.rect(0, 0, 600, 365);
+      p.clip();
       rect(x + 44, y, 27, 2, has ? grade : paper);
       balloon(t, x, y, 0.42, fire, 0.004 * kick + 0.01 * eddy, kick - eddy * 3, art, 0);
+      if (lost && wind[entry] === 9 && arrived) p.drawImage(art["winds-squall"], x - 48, y - 52, 112, 98);
+      p.restore();
       show(c);
       label(
         `${["Burn", "Coast", "Vent"][cmd + 1]} from ${lane}`,
@@ -353,26 +374,54 @@ const drawFlight = (() => {
         h = image.length,
         w = image[0]?.length || 1,
         real = w === 9 && h === 6,
-        d = real ? 120 : min(99, floor(1010 / w), floor(648 / max(1, h))),
-        dw = real ? 1200 / 9 : d,
-        x = 600 - (w * dw) / 2,
-        y = real ? 56 : 389 - (h * d) / 2;
+        d = real ? 110 : min(99, floor(1010 / w), floor(648 / max(1, h))),
+        dw = real ? 120 : d,
+        x = real ? 112 : 600 - (w * dw) / 2,
+        y = real ? 104 : 389 - (h * d) / 2;
       const chosen = new Set(seq),
         expected = new Set(test.expected);
       if (real) {
-        p.drawImage(art["terrain-ground"], 0, 28);
+        rect(0, 0, 600, 480, ink);
+        p.drawImage(art["terrain-ground"], x / 2, y / 2, (w * dw) / 2, (h * d) / 2);
         p.save();
         p.globalAlpha = 0.28;
         p.drawImage(art["terrain-mist"], round(drift(t * 0.19) * 18) - 20, 28, 640, 360);
         p.restore();
         if (has) {
           const q = clamp(now / 1.82);
-          rect(600 * q, 28, 600 * (1 - q), 360, "#1d142653");
-          rect(600 * q, 28, 1, 360, "#f8db84b0");
+          rect(56 + 540 * q, 52, 540 * (1 - q), 330, "#1d142653");
+          rect(56 + 540 * q, 52, 1, 330, "#f8db84b0");
         }
       }
       show(c);
       label("Ground scan", has ? `${seq.length} pixels` : "Dark returns");
+      if (real) {
+        const projected = has && result.pass && now >= 1.83;
+        for (let j = 0; j < w; j++) text(c, x + dw * (j + 0.5), 91, j, amber, 23);
+        for (let row = 1; row <= 4; row++) text(c, 56, y + (row + 0.5) * d + 9, `Lane ${row - 1}`, amber, 23);
+        if (projected) {
+          for (const idx of seq) {
+            const row = floor(idx / w),
+              col = idx % w;
+            const y0 = y + d * (row + 0.5),
+              x0 = x + dw * (col + 0.5);
+            c.save();
+            c.globalAlpha = clamp((now - 1.83) * 2 - (col - 3) * 0.3);
+            c.setLineDash([5, 8]);
+            line(
+              c,
+              [
+                [x, y0],
+                [x0, y0],
+                [x0, y],
+              ],
+              "#ffc96391",
+              2,
+            );
+            c.restore();
+          }
+        }
+      }
       if (!real) {
         c.fillStyle = "#160f28d0";
         c.fillRect(x - 13, y - 13, w * d + 26, h * d + 26);
@@ -409,7 +458,11 @@ const drawFlight = (() => {
         c,
         60,
         845,
-        real ? "Only dark pixels have numbers." : "Dark pixels connect along an edge.",
+        real
+          ? has && result.pass && now >= 1.83
+            ? "Column 4 · lane 1  →  pixel 22  →  +3 light"
+            : "Only dark pixels have numbers."
+          : "Dark pixels connect along an edge.",
         paper,
         28,
         "left",

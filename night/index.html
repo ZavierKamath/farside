@@ -18,6 +18,7 @@
    </div>
    <button id="inspect" title="Inspect arguments and results" aria-haspopup="dialog"><code id="call"></code><span id="message" role="status"></span></button>
   </div>
+  <pre id="arguments" aria-label="Call arguments" tabindex="0"></pre>
   <section id="log" hidden><div><strong>Output</strong><button id="closeLog" aria-label="Close output">×</button></div><pre id="print" tabindex="0"></pre></section>
  </div>
  <section id="desk">
@@ -27,8 +28,8 @@
    <nav><button id="rules">Rules</button><button id="hint">Hint</button><button id="skip" hidden>Skip practice</button><div class="space"></div><button id="project">Project</button></nav>
   </section>
   <div id="bar"><div id="tabs" aria-label="Project files"></div><select id="fileMenu" aria-label="Project files" hidden></select><button id="add" title="New file" aria-label="New file">+</button><div class="space"></div><button id="vim" role="switch" aria-label="Vim" aria-checked="false">Vim<i></i></button></div>
-  <div id="editor"></div><pre id="error" role="alert" tabindex="0" hidden></pre>
-  <footer><button id="jump" aria-label="Jump to code">Code</button><span id="mode"></span><span id="pos"></span><span id="saveState"></span><div class="space"></div><button id="run" class="primary">Run <small>Ctrl + Enter</small></button><button id="next" class="primary" hidden>Next →</button></footer>
+  <div id="editor" title="F6 · Move between code and controls"></div><pre id="error" role="alert" tabindex="0" hidden></pre>
+  <footer><button id="jump" aria-label="Jump to code">Code</button><span id="mode"></span><button id="leaveCode" title="F6 · Move between code and controls" aria-label="Leave editor with F6">F6</button><span id="pos"></span><span id="saveState"></span><div class="space"></div><button id="run" class="primary">Run <small>Ctrl + Enter</small></button><button id="next" class="primary" hidden>Next →</button></footer>
  </section>
 </section>
 <section id="story" aria-busy="true"><canvas id="movie" width="1920" height="1080"></canvas><div class="shade"></div>

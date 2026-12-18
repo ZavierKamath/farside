@@ -1,8 +1,8 @@
-# Writing telescope code
+# Writing telescope and flight code
 
 Run `python3 night/play.py --languages` from the repository to see which tools the launcher found. With the portable build, use `python3 Far-Side.pyz --languages`. Restart the launcher after installing a toolchain. Python 3.11 or newer runs the launcher. The runners use POSIX process groups on Linux and macOS.
 
-Open your language's project folder in any editor. The default for Python is `~/FarSide/Observatory/py/`. Save your changes and press **Run** in the game, or check the current observation from a terminal with `python3 Far-Side.pyz --check py`. Replace `py` with your language's key.
+Open your language's project folder in any editor. The default for Python is `~/FarSide/Observatory/py/`. Save your changes and press **Run** in the game, or check the current observation from a terminal with `python3 Far-Side.pyz --check py`. Replace `py` with your language's key. For the balloon, use `~/FarSide/Observatory/flight/py/` and `python3 Far-Side.pyz --chapter 2 --check py`. On its first launch in a language, the flight takes a private copy of the winning Moon project if you finished that chapter in that language. In that case, keep `clean` available for the camera. A fresh flight needs no Moon files.
 
 Keep the named functions in the main file. The game appends one when you open each new observation. It supplies the entry point and calls your functions, so leave out your own `main()` and any example calls. Print values normally. The game shows standard output and standard error in the console. **Return** the answer from each function.
 
@@ -73,6 +73,13 @@ Numbers are signed 32-bit integers. A vector is an array of integers. A matrix i
 | `period` | dips (vector) | vector |
 | `plan` | slots (matrix), budget (integer) | vector |
 | `watch` | base (vector), frames (matrix), dips (vector), slots (matrix), budget (integer) | vector |
+| `trim` | lane, command (integers), wind (vector) | integer |
+| `forecast` | n (integer), fronts (matrix) | vector |
+| `route` | start (integer), wind (matrix), gates (vector) | vector |
+| `shutter` | offsets (vector), limit (integer) | vector |
+| `basin` | image (matrix) | vector |
+| `survey` | start (integer), wind, light (matrices), fuel (integer) | vector |
+| `pilot` | start (integer), wind, light (matrices), fuel (integer), gust (vector) | vector |
 
 For C, the build provides `#include "night.h"`. A `Vec` contains `int len` and `int *data`. A `Matrix` contains `int len` and `Vec *data`. Read an element with `pixels.data[y].data[x]`. Use `Vec result = vec(n);` for a zero-filled vector, `vec(0)` for an empty vector, or `pair(x, step)` for two values. Keep returned storage alive until the runner reads it. The process releases it on exit.
 
@@ -84,7 +91,7 @@ Select **Custom**. The project starts with working Python stubs. Keep `main.py` 
 exec swift main.swift "$1" "$2"
 ```
 
-The input file contains one JSON object. Each call has a function name followed by an array of positional arguments. The level is the highest unlocked stage, starting at zero.
+The input file contains one JSON object. Each call has a function name followed by an array of positional arguments. The level is the highest unlocked stage, starting at zero in each chapter. Flight batches also include `"chapter":2`. A batch can exercise an earlier function by itself, including the inherited `clean`.
 
 ```json
 {"level":2,"calls":[["clean",[[11,12,13]]],["align",[[1,2],[2,3]]]]}

@@ -1,6 +1,6 @@
 # Far Side
 
-Zavier is nine. He lives on the Moon and has never seen a lake. In the first chapter, **The Long Night**, you write the software for his town's telescope.
+Zavier is nine. He lives on the Moon and has never seen a lake. In **The Long Night**, you write the software for his town's telescope. In **Above the Lake**, your code flies a balloon on the planet he found.
 
 ![Zavier at the telescope during the lunar night](night/observatory.jpg)
 
@@ -19,10 +19,24 @@ Pick Python if you want to start without installing anything else. JavaScript, T
 Start by running the code as it is. You should get 56. Two of those readings came from flares. Change one line and watch the telescope pick out the faint dot. There are seven observations and five optional warm-ups. Each observation adds a function to your project and checks the earlier ones. By dawn you're deciding which shots to take with a limited battery and a flare on the way.
 
 - **Run** or Ctrl/Cmd + Enter saves and runs. Turn on **Vim** to use `:w`. Click the telescope to inspect a call. **Output** shows what your code printed.
-- Use **+** for another file, or open the folder under **Project** in your own editor. **Telescope only** hides the built-in editor and runs on external saves. **Editor** brings it back. To check the full observation in a terminal, use `python3 Far-Side.pyz --check py`.
+- Use **+** for another file, or open the folder under **Project** in your own editor. **Hide editor** runs your project whenever you save externally. **Show editor** brings it back. Ctrl + Shift + E toggles between the two. Leave Output open to see new prints and errors on each save. To check the full observation in a terminal, use `python3 Far-Side.pyz --check py`.
 - Each language has its own project. To move your work, copy `~/FarSide/Observatory/` including the hidden `.night` folders. The chapter menu below the telescope lets you revisit any unlocked observation. **Project** can restore a file from a working snapshot.
 
 The local recording `the-long-night.mp4` runs 5:58 and shows the Python solutions. Jump to 1:09 for the first module, 3:00 for Neovim beside the telescope or 4:21 for the last observation. [Playtest notes](night/REVIEWS.md) record what changed over four rounds.
+
+## Play Above the Lake
+
+Pick **Above the Lake** on the title screen, or start the same file with:
+
+```sh
+python3 Far-Side.pyz --chapter 2
+```
+
+The balloon has no pilot and a call from home would take years. First teach it to account for wind after it changes altitude. Then build a weather map, guide it between storms, find a steady moment for the camera and search a ground scan. Two more flights ask you to plan for sunset with little fuel and a gust that might never come.
+
+Each of the seven jobs starts with a skippable warm-up. In the flight log, click a column to pause there. The arrow keys step through the flight. Space resumes it. Click the result to inspect a call or replay a different gust.
+
+You can start here. If you finished the Moon in the same language, the new flight project starts from a copy of your winning files. The camera uses your calibration. Your Moon project stays where it is. For Python, open `~/FarSide/Observatory/flight/py/main.py` or run `python3 Far-Side.pyz --chapter 2 --check py`.
 
 ## Play The Far Lake prototype
 
@@ -53,7 +67,7 @@ Try getting the rovers to launch four flights in a minute. What happens if each 
 
 ## Project status
 
-The Long Night is the first full chapter. The Far Lake is the earlier three-chapter sketch of the story. It, the expedition and the launch yard run JavaScript in the browser.
+The Long Night and Above the Lake are the first two full chapters. The Far Lake is the earlier three-chapter sketch of the story. It, the expedition and the launch yard run JavaScript in the browser.
 
 - [Direction for the game](DIRECTION.md) records what to keep from The Far Lake. [The original studies](far-side-direction.html) collect the visual references.
 - [Chapter studies](far-side-chapters.html) show seven scripted missions. Unlike the launch yard, they don't run player code.
@@ -61,7 +75,7 @@ The Long Night is the first full chapter. The Far Lake is the earlier three-chap
 
 ## Source files
 
-Build and test The Long Night from the repository root:
+Build and test both chapters from the repository root:
 
 ```sh
 npm ci --prefix film
@@ -73,6 +87,8 @@ python3 Far-Side.pyz --languages
 The build uses the checked-in artwork and bundles the editor, fonts and licenses. The tests skip missing toolchains. The portable file contains no walkthrough solutions. `python3 night/proof.py /tmp/night-proof` tests the package in Chromium and saves screenshots and a video. It needs Playwright with its FFmpeg binary and `chromium` on the path.
 
 To record the film, run `python3 night/record.py`, `python3 night/music.py`, then `python3 night/finish.py`. Besides Chromium, install FFmpeg with libx264, tmux, Neovim, fontconfig and the Python packages playwright, Pillow, pyte, NumPy and SciPy. `python3 night/record.py --proof` tests the edits without encoding. Each reel uses a temporary project with the preceding observations solved. The recorder drives the real editors, renders at 24 fps and writes timing cues for the score. Reels and final renders stay out of Git.
+
+For the flight, run `(cd night && python3 -m flight.proof /tmp/flight-proof)` and `python3 night/check_ui.py /tmp/ui-proof`. `python3 night/check_motion.py` checks the telescope's animation joins. All three use temporary projects. Record Chapter 2 with `(cd night && python3 -m flight.record --jobs 3)`, `python3 night/flight/music.py`, then `python3 night/finish.py --flight`. The output is `above-the-lake.mp4`.
 
 To rebuild The Far Lake, run `npm ci --prefix film` then `python3 film/build.py`. The artwork is included. The build bundles CodeMirror 5, its Vim keymap, Source Sans 3 and IBM Plex Mono with their licenses. `node film/cases.cjs --test` checks the starting drafts and solutions. `python3 film/check.py` plays offline through all three chapters and checks saving, Vim, timeouts and error recovery. The browser scripts need Python Playwright and `chromium` on the path.
 

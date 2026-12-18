@@ -363,7 +363,7 @@ function navigateFlight(kit, c, t, age, i, test, result, diversion, art) {
   }
   show(c);
   for (let k = 0; k < lanes; k++) {
-    text(c, 23, Y(k) * 2 + 8, k, gold, 21);
+    text(c, 23, Y(k) * 2 + 8, k, gold, 25);
     if (i >= 5)
       for (let j = first; j < limit; j++) {
         const xx = X(j),
@@ -371,7 +371,7 @@ function navigateFlight(kit, c, t, age, i, test, result, diversion, art) {
           mark = path[j] === k && (j < here || (j === here && complete)) && !beats[j]?.stop;
         if (xx < 32 || xx > 588) continue;
         // Keep the camera, envelope and instrument readouts legible as they cross.
-        const useful = mark || !b || abs(j - here) <= 1 || patch(j, k) || j === drawFlight.hover;
+        const useful = j === (drawFlight.hover ?? here) || (mark && j === here - 1);
         if (!useful) continue;
         c.globalAlpha = clamp(max((abs(xx - x) - 29) / 10, (abs(yy - y) - 42) / 10)) * (b ? 1 : 0.83);
         text(c, xx * 2, yy * 2 + 8, values[j][k], patch(j, k) ? gold : mark ? aqua : white, mark ? 26 : 23);
@@ -447,43 +447,34 @@ function navigateFlight(kit, c, t, age, i, test, result, diversion, art) {
     if (complete && !b.stop && i >= 5) caption += `   +${values[here][b.end]} light`;
     if (i === 2 && values[here] >= 0) caption += `   Gate ${values[here]}`;
   }
-  text(c, 600, 741, caption, failed ? hot : white, 26);
+  text(c, 600, 766, caption, failed ? hot : white, min(31, 1840 / caption.length));
   const cols = min(n, 10),
     from = clamp(here - 5, 0, n - cols),
     gap = 1020 / cols;
+  if (!b) return { from, cols, beats };
+  text(c, 35, 857, "Column", "#d6c7bd", 26, "left");
   for (let j = from; j < from + cols; j++) {
     const cx = 152 + (j - from + 0.5) * gap,
       hover = drawFlight.hover === j && beats[j],
       active = j === here && b;
-    if (hover || active) {
-      const half = min(gap * 0.46, 64);
-      c.fillStyle = hover ? "#74ffeb24" : "#ffcf7c10";
-      c.fillRect(cx - half, 764, half * 2, 145);
+    const half = gap * 0.47;
+    const accent = hover ? aqua : active ? (failed ? hot : gold) : j < here ? "#83d4cb" : "#bdb2c8";
+    c.globalAlpha = beats[j] ? 1 : 0.29;
+    c.fillStyle = hover ? "#74ffeb24" : active ? "#ffcf7c1a" : "#f2daff0c";
+    c.fillRect(cx - half, 810, 2 * half, 72);
+    if (hover || active || j < here)
       line(
         c,
         [
-          [cx - half, 907],
-          [cx + half, 907],
+          [cx - half, 882],
+          [cx + half, 882],
         ],
-        hover ? aqua : gold,
-        3,
+        accent,
+        active ? 4 : 2,
       );
-    }
-    if (b && !beats[j]) c.globalAlpha = 0.5;
-    text(c, cx, 797, j, hover ? aqua : active ? gold : "#bdb2c8", 22);
-    text(c, cx, 841, ["↑", "–", "↓"][commands[j] + 1] ?? "·", gold, 26);
-    text(
-      c,
-      cx,
-      885,
-      j > here || (j === here && !complete) ? "·" : beats[j]?.stop ? "×" : (path[j] ?? "·"),
-      beats[j]?.stop ? hot : aqua,
-      24,
-    );
+    text(c, cx, 857, j, accent, 30);
     c.globalAlpha = 1;
   }
-  for (const [j, s] of ["Column", "Command", "Lane"].entries())
-    text(c, 35, 797 + j * 44, s, "#d6c7bd", 21, "left");
-  if (b) text(c, 600, 942, "Click a column to review", beats[drawFlight.hover] ? aqua : "#c2b7ce", 21);
+  text(c, 600, 936, "Click a column to review", beats[drawFlight.hover] ? aqua : "#c2b7ce", 24);
   return { from, cols, beats };
 }
