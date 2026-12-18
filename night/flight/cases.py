@@ -181,6 +181,56 @@ def _image(*rows):
     return [list(map(int, row)) for row in rows]
 
 
+# The two passes use the same ground scan. Each column holds one short
+# trace from the camera gyroscope per lane. A stable beat is worth a unit
+# of light; the isolated patch adds three on the inner four rows of the scan.
+STRIPS = {
+ 5: '''171166686776 603783312105 856459879 202801545344
+455526683871 547718866766 887174448032 153580848673
+522201312747 602306406443 338077513213 534445460126
+706766867507 553335454833 856262627058 544361033223
+853048514168 402260554011 705401223113 366767720404
+771401808455 773708883223 283334227632 710444064100
+876722137624 755682678403 143133132832 280583243460
+454480525521 244334310072 554183843007 187301020856
+822550386045 473544544352 383355300528 237581282335''',
+ 6: '''658723233468 084327164012 406406656556 722131123764
+013568678602 155554331554 466455864687 484552610168
+530088866787 355464546536 148717461712 444643536738
+167553433116 788768022323 230165766574 867337001110
+486842245338 338406415103 766641781325 752310211220
+872730478572 173440637766 084334243308 637776788681
+563765576770 080683700830 387216036700 623233375558
+742036433234 841120057086 700071151486 645436355830
+710727467065 037702628606 674564655674 541123131134''',
+}
+
+
+def film(level):
+    return [[list(map(int, trace)) for trace in row.split()] for row in STRIPS[level].splitlines()]
+
+
+def light_map(level, patch):
+    def brightness(i,j,trace):
+        first,last=shutter(trace,2)
+        return last-first+1+3*int((j+1)*9+i in patch)
+    return [[brightness(i,j,trace) for j,trace in enumerate(row)] for i,row in enumerate(film(level))]
+
+
+# Soundings at four altitudes. Some fronts cancel where they overlap.
+FRONTS = {
+ 2:[[[0,3,-1],[1,2,1],[2,2,1],[5,7,1]], [[0,0,1],[4,4,-1],[5,6,1],[8,8,-1]], [[0,2,1],[4,7,-1],[6,6,1]], [[0,0,1],[2,3,-1],[7,7,1]]],
+ 5:[[[0,3,1],[1,2,-1],[6,6,-1],[7,7,1]], [[3,3,1]], [[1,1,1],[6,8,1],[7,7,-1]], [[1,2,1],[7,7,-1],[8,8,1]]],
+ 6:[[[3,3,-1],[8,8,-1]], [[0,1,1],[1,1,-2],[5,6,1]], [[4,4,-1],[5,5,1],[8,8,-1]], [[2,3,-1],[5,5,-1],[8,8,1]]],
+}
+STORMS={2:{(0,2),(2,3),(3,1),(4,2),(6,3)},5:{(2,3),(5,0),(7,1)},6:{(1,3),(3,3),(7,0)}}
+
+
+def weather(level,lanes=None):
+    if lanes is None: lanes=[forecast(9,fronts) for fronts in FRONTS[level]]
+    return [[9 if (i,j) in STORMS[level] else v for j,v in enumerate(row)] for i,row in enumerate(zip(*lanes))]
+
+
 def cases():
     rng = Random(24601)
     sets = [[] for _ in HOOKS]
@@ -225,17 +275,7 @@ def cases():
     add(
         2,
         1,
-        [
-            [-1, 1, 9, 1],
-            [0, 0, 1, 0],
-            [1, 0, 1, 9],
-            [-1, 9, 0, -1],
-            [0, -1, 9, 0],
-            [1, 1, -1, 0],
-            [1, 1, 0, 9],
-            [1, 0, -1, 1],
-            [0, -1, 0, 0],
-        ],
+        weather(2),
         [-1, -1, 3, -1, -1, 3, -1, -1, 0],
     )
     add(2, 0, [[0, 0, 0]], [-1])
@@ -273,28 +313,8 @@ def cases():
     add(
         5,
         1,
-        [
-            [1, 0, 0, 0],
-            [0, 0, 1, 1],
-            [0, 0, 0, 9],
-            [1, 1, 0, 0],
-            [0, 0, 0, 0],
-            [9, 0, 0, 0],
-            [-1, 0, 1, 0],
-            [1, 9, 0, -1],
-            [0, 0, 1, 1],
-        ],
-        [
-            [8, 5, 4, 6],
-            [4, 7, 3, 3],
-            [5, 3, 5, 7],
-            [7, 9, 3, 6],
-            [2, 4, 8, 7],
-            [3, 5, 7, 3],
-            [4, 4, 7, 5],
-            [4, 7, 3, 5],
-            [2, 9, 5, 3],
-        ],
+        weather(5),
+        light_map(5, sets[4][0]['expected']),
         3,
     )
     add(5, 1, [[0, 0, 0]], [[8, 2, 8]], 1)
@@ -306,28 +326,8 @@ def cases():
     add(
         6,
         1,
-        [
-            [0, 1, 0, 0],
-            [0, -1, 0, 9],
-            [0, 0, 0, -1],
-            [-1, 0, 0, 9],
-            [0, 0, -1, 0],
-            [0, 1, 1, -1],
-            [0, 1, 0, 0],
-            [9, 0, 0, 0],
-            [-1, 0, -1, 1],
-        ],
-        [
-            [6, 3, 7, 8],
-            [6, 7, 6, 3],
-            [8, 9, 2, 5],
-            [6, 6, 8, 7],
-            [4, 3, 5, 9],
-            [2, 5, 9, 9],
-            [8, 2, 2, 6],
-            [6, 5, 3, 4],
-            [2, 2, 8, 9],
-        ],
+        weather(6),
+        light_map(6, sets[4][0]['expected']),
         3,
         [0, -1, 0, -1, 0, 1, 0, -1, 0],
     )
@@ -386,13 +386,16 @@ def _step(lane, cmd, row):
 
 def _blocked(wind, start, lane, fuel, settling):
     """On a lost branch, locate the first column no recovery can cross."""
-    states = {(lane, fuel, settling)}
+    states = {(lane, fuel, settling): ([],[])}
     for i in range(start, len(wind)):
-        states = {
-            (end, left, bool(cmd)) for state in states for cmd, end, left in _moves(wind[i], *state)
+        following = {
+            (end, left, bool(cmd)): (path+[end], commands+[cmd])
+            for state,(path,commands) in states.items() for cmd, end, left in _moves(wind[i], *state)
         }
-        if not states:
-            return i
+        if not following:
+            path, commands = next(iter(states.values()))
+            return i, path, commands
+        states=following
 
 
 def _evaluate(level, case, answer):
@@ -421,15 +424,19 @@ def _evaluate(level, case, answer):
     total = 0
     for i, row in enumerate(wind):
         if i == len(answer):
+            result['reason']='Missing command'
             return fail(i, f"Missing command. Got {i} for {n} columns.")
         cmd = answer[i]
         if type(cmd) is not int or cmd not in (-1, 0, 1):
+            result['reason']='Invalid command'
             return fail(i, "Commands must be integers −1, 0 or 1.")
         spent += abs(cmd)
         if level != 2 and cmd:
             if i and answer[i - 1]:
+                result['reason']='Must coast'
                 return fail(i, f"Pulse at {i - 1}. Use 0 here to let the camera settle.")
             if spent > rest[1]:
+                result['reason']='No fuel'
                 return fail(i, f"Pulse {spent} exceeds the {rest[1]} fuel available.")
         end = trim(lane, cmd, row)
         if end < 0:
@@ -438,6 +445,7 @@ def _evaluate(level, case, answer):
         if level == 2:
             gate = rest[0][i]
             if gate not in (-1, end):
+                result['reason']=f'Missed gate in lane {gate}'
                 return fail(i, f"{_step(lane, cmd, row)} Gate requires lane {gate} after wind.")
         else:
             total += rest[0][i][end]
@@ -466,12 +474,13 @@ def _evaluate(level, case, answer):
         if push:
             drift = end + push
             if not 0 <= drift < len(wind[i]):
-                result["worst"] = i
+                result.update(worst=i, reason='Gust outside sky', diversion=path[:i]+[drift], diverted=answer[:i+1])
                 return fail(i, f"Gust sends lane {end} {push:+d} = {drift} outside the sky.")
             backup = recover(i + 1, drift, fuel, bool(cmd))
             if backup is None:
                 result["worst"] = i
-                crash = _blocked(wind, i + 1, drift, fuel, bool(cmd))
+                crash, tail, cmds = _blocked(wind, i + 1, drift, fuel, bool(cmd))
+                result.update(diversion=path[:i]+[drift]+tail,diverted=answer[:i+1]+cmds+[0])
                 reason = f"Gust at {i} sends lane {end} {push:+d} = {drift} with {fuel} fuel."
                 if cmd:
                     reason += f" Must coast at {i + 1}."

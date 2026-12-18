@@ -1,14 +1,14 @@
-"""Fly a saved program. Keep reference scoring independent of its sensor pipeline."""
+"""Fly the submitted program. Reference scoring never calls player code."""
 from copy import deepcopy
-from itertools import groupby
 
 from engines import session
 from engines.starters import FLIGHT
-from .cases import HOOKS, PRACTICE, SETS, explain, simulate, verdict
+from .cases import (HOOKS, PRACTICE, SETS, FRONTS, explain, film, forecast,
+                    shutter, simulate, verdict, weather)
 
 
 class Fault(Exception):
-    """A broken instrument stops the flight at its original input."""
+    """Stop at a bad call, retaining its argument, prints, and telemetry."""
 
 
 def fly(lang, files, opened, level, selected, practice=False, *, inherited=False):
@@ -24,145 +24,119 @@ class Flight:
         self.batch = batch
         self.inherited = inherited
         self.trace = {}
+        self.sensor_fault = None
+        self.patch = []
+        self.loss = 0
 
-    def calls(self, jobs, *, sensors=False):
-        if not jobs:
-            return [], ''
-        pairs = [(HOOKS[i] if i >= 0 else 'clean', case['args']) for i, n, case in jobs]
-        result = self.batch(pairs)
+    def calls(self,jobs):
+        if not jobs:return [],''
+        result=self.batch([(HOOKS[i] if i>=0 else 'clean',case['args']) for i,n,case in jobs])
         if result['error']:
             if 'failed_index' in result:
-                i, n, case = jobs[result['failed_index']]
-                if i >= 0:
-                    result.update(level=i, case=n, problem=case)
+                i,n,case=jobs[result['failed_index']]
+                if i>=0:result.update(level=i,case=n,problem=case)
             raise Fault(result)
-        if sensors:
-            for (i,n,case), call, actual in zip(jobs,pairs,result['answers'],strict=True):
-                name = call[0]
-                if actual != case['expected']:
-                    log = self.batch([call])['log']
-                    if i < 0:
-                        raise Fault(dict(error=f"clean({case['args'][0]}) → {actual}. Expected {case['expected']}. Check the calibration copied from the Moon.",log=log))
-                    raise Fault(self.miss(i,n,case,actual,log))
-                entry=self.trace.setdefault(name,dict(name=name,count=0,sample=case))
-                entry['count']+=1
         return result['answers'],result['log']
 
     def miss(self,i,n,case,actual,log):
         result={'pass':False,'level':i,'case':n,'answer':actual,'problem':case,'log':log,
                 'detail':explain(i,case,actual),'trace':list(self.trace.values())}
-        if i in (2,5,6):
-            result['flight']=simulate(i,case,actual)
+        if i in (2,5,6):result['flight']=simulate(i,case,actual)
         return result
 
-    def measure(self,i,inputs):
-        return self.calls([(i,None,dict(level=i,args=args,expected=value)) for args,value in inputs],sensors=True)[0]
+    def measure(self,i,inputs,allow_partial=False):
+        jobs=[(i,None,dict(level=i,args=args,expected=value)) for args,value in inputs]
+        answers,_=self.calls(jobs)
+        for job,actual in zip(jobs,answers,strict=True):
+            case=job[2]; name=HOOKS[i] if i>=0 else 'clean'
+            if actual!=case['expected']:
+                _,log=self.calls([job])
+                if i<0:raise Fault(dict(error=f"clean({case['args'][0]}) → {actual}. Expected {case['expected']}. Check the calibration copied from the Moon.",log=log))
+                fault=self.miss(*job,actual,log)
+                if not allow_partial or not isinstance(actual,list):raise Fault(fault)
+                if not self.sensor_fault:self.sensor_fault=fault
+            entry=self.trace.setdefault(name,dict(name=name,count=0,sample={**case,'expected':actual}))
+            entry['count']+=1
+        return answers
 
-    def wind(self,rows):
-        instruments=[]
-        for lane in zip(*rows):
-            reports=[]
-            pos=0
-            for offset,group in groupby(lane):
-                length=len(list(group))
-                if offset not in (0,9):reports.append([pos,pos+length-1,offset])
-                pos+=length
-            # Two oppositely moving fronts cancel over their overlap.
-            middle=len(rows)//2
-            reports.extend([[0,len(rows)-1,1],[0,middle,-1]])
-            if middle+1<len(rows):reports.append([middle+1,len(rows)-1,-1])
-            instruments.append(([len(rows),reports],[0 if n==9 else n for n in lane]))
-        lanes=self.measure(1,instruments)
-        return [[9 if n==9 else lanes[j][i] for j,n in enumerate(row)] for i,row in enumerate(rows)]
-
-    def camera(self,light):
-        # The scan has a bright border. A single connected strip contributes
-        # one extra unit of light. Measure everything else from camera shake.
-        w=len(light[0])+2
-        scan=[[0]*w for _ in range(len(light)+2)]
-        best=[]
-        for j,column in enumerate(zip(*light)):
-            run=[]
-            for i,value in enumerate(column):
-                if value>1:
-                    run.append((i+1)*w+j+1)
-                    if len(run)>len(best):best=run.copy()
-                else:run=[]
-        for pos in best:scan[pos//w][pos%w]=1
+    def camera(self,level):
+        # This is the same six-row ground scan the player segmented at dusk.
+        # Four inner rows line up with the flight lanes; the horizon and the
+        # near edge are only needed to distinguish shadows at the border.
+        photo=SETS[4][0];scan=photo['args'][0]
         if self.inherited:
-            # A Moon graduate's own clean() calibrates both shades of film.
-            shades=self.measure(-1,[([[v,v+1,228,v-1,v]],v) for v in (6,18)])
+            shades=self.measure(-1,[([[v,v+1,228,v-1,v]],v) for v in (18,6)])
             scan=[[int(shades[v]<10) for v in row] for row in scan]
-        dark=set(self.measure(4,[([scan],best)])[0])
-        offsets=[]
-        for i,row in enumerate(light):
-            for j,brightness in enumerate(row):
-                n=brightness-int((i+1)*w+j+1 in best)
-                if brightness==0:continue  # blacked-out camera cell
-                shift=(i+j)%5
-                samples=[shift+k%2 for k in range(n)]+[shift+8]
-                offsets.append(([samples,1],[0,n-1]))
-        windows=iter(self.measure(3,offsets))
-        def exposure(i,j):
-            if light[i][j]==0:return 0
-            a,b=next(windows)
-            return b-a+1+int((i+1)*w+j+1 in dark)
-        return [[exposure(i,j) for j in range(len(row))] for i,row in enumerate(light)]
+        identified=self.measure(4,[([scan],photo['expected'])],allow_partial=True)[0]
+        self.patch=sorted(set(identified).intersection(photo['expected']))
+        traces=[trace for row in film(level) for trace in row]
+        windows=self.measure(3,[([v,2],shutter(v,2)) for v in traces],allow_partial=True)
+        # Even a short exposure still works. A shaky or empty one is black.
+        def exposure(k):
+            trace=traces[k];window=windows[k]
+            if len(window)!=2:return 0
+            a,b=window
+            if not 0<=a<=b<len(trace):return 0
+            span=trace[a:b+1]
+            if max(span)-min(span)>2:return 0
+            column,lane=divmod(k,4)
+            return len(span)+3*int((lane+1)*9+column in self.patch)
+        measured=[[exposure(4*i+j) for j in range(4)] for i in range(9)]
+        self.loss=sum(map(sum,SETS[level][0]['args'][2]))-sum(map(sum,measured))
+        return measured
 
-    def airframe(self, case, answer, playback):
-        # Route through real actuator calls, not just the oracle's route.
-        start, wind = case['args'][:2]
+    def airframe(self,case,answer,playback):
+        start,wind=case['args'][:2]
         path=playback['path']
         calls=[([here,cmd,wind[i]],there) for i,(here,cmd,there) in enumerate(zip([start]+path,answer,path))]
         playback['path']=self.measure(0,calls)
-        if case['level']!=6 or playback.get('worst') is None or not playback.get('recovery'):
-            return
-        # Fly the observed worst diversion using the player's survey planner.
-        # The remaining exposure immediately after a burn is forced to coast.
+        if case['level']!=6 or not playback['recovery']:return
+        # Fly the worst diversion with the player's survey planner. If a pulse
+        # just fired, the mandatory coast happens before handing over control.
         _,_,light,fuel,gust=case['args']
         j=playback['worst'];k=j+1
-        if not 0<=j<len(path) or len(playback['recovery'])!=len(wind):return
         lane=playback['path'][j]+gust[j]
-        if not 0<=lane<len(wind[0]):return
-        prefix=path[:j]+[lane]
-        commands=answer[:k]
+        prefix=path[:j]+[lane];commands=answer[:k]
         if answer[j] and k<len(wind):
             prefix+=self.measure(0,[([lane,0,wind[k]],playback['recovery'][k])]);k+=1;commands+=[0]
         if k<len(wind):
-            left=fuel-sum(map(abs,commands))
-            args=[prefix[-1],wind[k:],light[k:],left]
-            expected=playback['commands'][k:]
+            args=[prefix[-1],wind[k:],light[k:],fuel-sum(map(abs,commands))]
             score=sum(row[y] for row,y in zip(light[k:],playback['recovery'][k:]))
-            recovery=dict(level=5,args=args,expected=expected,score=score)
+            recovery=dict(level=5,args=args,expected=playback['commands'][k:],score=score)
             job=(5,None,recovery)
             [actual],log=self.calls([job])
-            if not verdict(recovery,actual):raise Fault(self.miss(5,None,recovery,actual,log))
+            if not verdict(recovery,actual):raise Fault(self.miss(*job,actual,log))
             self.trace['survey']=dict(name='survey',count=1,sample={**recovery,'expected':actual})
-            prefix+=simulate(5,recovery,actual)['path'];commands+=actual
+            tail=simulate(5,recovery,actual)['path']
+            prefix+=self.measure(0,[([here,cmd,wind[k+i]],there) for i,(here,cmd,there) in enumerate(zip([prefix[-1]]+tail,actual,tail))]);commands+=actual
         playback.update(recovery=prefix,commands=commands)
 
     def run(self,level,selected,practice):
         cases=[PRACTICE[level]] if practice else SETS[level]
-        # Fly the selected call first. After it passes, the story exposure is
-        # the one shown in the sky; keep the chosen call's prints in Output.
+        if type(selected) is not int or not 0<=selected<len(cases):raise ValueError('Unknown call.')
         def instrument(n):
             case=deepcopy(cases[n]);args=case['args']
-            if level in (2,5,6):args[1]=self.wind(args[1])
-            if level in (5,6):args[2]=self.camera(args[2])
+            if n==0 and level in (2,5,6) and (not practice or level==6):
+                lanes=self.measure(1,[([9,r],forecast(9,r)) for r in FRONTS[level]])
+                args[1]=weather(level,lanes)
+                if level>=5:
+                    args[2]=self.camera(level);case['patch']=self.patch
             job=(level,n,case)
             [actual],log=self.calls([job])
+            if self.sensor_fault:
+                # Fly with reduced light, but keep the bad sensor as the
+                # actionable failing call. It must be repaired before takeoff.
+                preview=dict(level=level,problem=case,answer=actual,flight=simulate(level,case,actual))
+                raise Fault({**self.sensor_fault,'preview':preview,'loss':self.loss})
             if not verdict(case,actual):raise Fault(self.miss(*job,actual,log))
             return dict(case=n,problem=case,answer=actual,log=log)
         focus=instrument(selected)
-        checks=[] if practice else [(i,n,c) for i in range(level,-1,-1) for n,c in enumerate(SETS[i]) if i!=level or n not in (selected,0)]
+        story=instrument(0) if selected else focus
+        checks=[] if practice else [(i,n,c) for i in range(level+1) for n,c in enumerate(SETS[i]) if i!=level or n not in (selected,0)]
         answers,_=self.calls(checks)
         for job,actual in zip(checks,answers,strict=True):
             if not verdict(job[2],actual):
                 _,log=self.calls([job]);raise Fault(self.miss(*job,actual,log))
-        if selected:
-            self.trace.clear()
-            story=instrument(0)
-        else:story=focus
         if level in (2,5,6):
             movement=simulate(level,story['problem'],story['answer'])
             self.airframe(story['problem'],story['answer'],movement)

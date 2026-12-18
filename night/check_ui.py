@@ -1,0 +1,50 @@
+"""Exercise the real interface on laptop, tall split, phone and desktop viewports."""
+from pathlib import Path
+import sys, json, tempfile, subprocess, shutil
+from playwright.sync_api import sync_playwright
+from flight.examples import project, GREEDY, PILOT
+from game import Project
+
+ROOT=Path(__file__).resolve().parents[1]
+SIZES=[(1920,1080),(1366,768),(1280,800),(1024,768),(880,1000),(680,900),(390,844),(3440,1440)]
+MEASURE='''() => {
+ const results={};
+ for(const sel of ['#run','#next','#tabs','#bar','#vim','#chapters','#output','#sound','#pause','#cases','#gust','#replay','#brief','#mode','#mission','#project','#codeBack','#desk','#monitor','#inspect','#message','#editor','.CodeMirror','#log','#error','#sky','#bench','#start','#line','dialog']){
+ const e=document.querySelector(sel),b=e.getBoundingClientRect();if(!b.width||!b.height)continue;
+ results[sel]=[b.x,b.y,b.width,b.height,parseFloat(getComputedStyle(e).fontSize),e.scrollWidth-e.clientWidth,e.scrollHeight-e.clientHeight].map(Math.round);
+ }
+ return results
+}'''
+
+
+def check(out):
+    out.mkdir(parents=True,exist_ok=True);data={};errors=[]
+    with tempfile.TemporaryDirectory() as home,sync_playwright() as pw:
+        game=Project(home,'py',True)
+        def act(op,**kw):return game.act(dict(op=op,rev=game.info()['rev'],**kw))
+        for i in range(7):
+            if i:act('move',level=i)
+            for name,text in project(i).items():act('save',name=name,text=text)
+            act('full');assert act('run')['pass']
+        code=project(6)['main.py'];act('save',name='main.py',text=code.replace(PILOT,GREEDY))
+        srv=subprocess.Popen([sys.executable,str(ROOT/'Far-Side.pyz'),'--home',home,'--no-browser'],stdout=subprocess.PIPE,text=True)
+        try:
+            srv.stdout.readline();url=srv.stdout.readline().strip();browser=pw.chromium.launch(executable_path=shutil.which('chromium'),args=['--disable-gpu']);p=browser.new_page(viewport={'width':1366,'height':768},record_video_dir=out,record_video_size={'width':1366,'height':768});p.set_default_timeout(4500);p.on('pageerror',lambda e:errors.append(str(e)))
+            ev=p.evaluate;click=p.click;wait=p.wait_for_timeout
+            def size(w,h):p.set_viewport_size({'width':w,'height':h});wait(100)
+            def snap(name):
+                wait(245);data[name]=ev(MEASURE);p.screenshot(path=out/(name+'.jpg'),quality=91);print(name,flush=True)
+                assert not errors,errors
+            def series(name):
+                for w,h in SIZES:size(w,h);snap(f'{name}-{w}')
+                size(1366,768)
+            def run():click('#run');p.wait_for_function('!busy && !saving');wait(140)
+            p.goto(url);ev('ready');snap('moon');size(390,844);snap('small-title');size(1366,768)
+            click('#begin');snap('trust');click('#trust');snap('moon-open');click('#vim');run();click('#output');series('moon-output');click('#closeLog');click('#rules');snap('rules');click('#close');click('#project');snap('project');click('#external');series('moon-closed');click('#codeBack');wait(350);assert ev('editor.hasFocus()');click('#chapters');snap('chapters');click('#switchChapter');p.wait_for_url('**/?chapter=2#*');ev('ready');wait(2300);snap('arrival');click('#begin');click('#trust');run();wait(3900);snap('gust');click('#cases');snap('debug');click('#close');click('#gust');wait(500);click('#gust');series('flight-open');click('#output');snap('output');click('#project');click('#external');p.wait_for_function('!busy');size(760,1000);wait(380);snap('side');folder=Path(home)/'flight/py'
+            (folder/'main.py').write_text('def pilot(a,b');ev('sync()');p.wait_for_selector('#error');snap('syntax');assert p.is_visible('#log')
+            (folder/'main.py').write_text(code);ev('sync()');p.wait_for_function('latest?.pass && !busy');snap('recovered');assert p.is_visible('#log');click('#closeLog');series('flight-closed');click('#codeBack');wait(320);snap('back');assert ev('editor.hasFocus()');click('#vim');click('#vim');click('#hint');snap('hint');p.keyboard.press('Escape');click('#add');snap('newfile');p.keyboard.press('Escape');click('#tabs button:nth-child(2)');snap('module');click('#tabs button:first-child');click('#rules');size(390,844);snap('small-dialog');click('#close');size(1366,768)
+            (folder/'camera.py').write_text(project(6)['camera.py']+'\ndef basin(image): return []\n');ev('sync()');run();wait(3500);snap('degraded');click('#cases');snap('sensor');click('#close');(folder/'camera.py').write_text(project(6)['camera.py']);ev('sync()');ev('move(2)');ev('editor.setValue(editor.getValue()+"\\ndef route(start,wind,gates): return [0]*len(wind)\\n")');run();wait(4300);snap('storm');click('#replay');wait(1000);p.locator('#sky').click(position={'x':round(p.locator('#sky').bounding_box()['width']*.25),'y':round(p.locator('#sky').bounding_box()['height']*.89)});snap('scrub');p.close();p.video.save_as(out/'ui.webm');p.video.delete();browser.close()
+        finally:
+            (out/'layout.json').write_text(json.dumps(data,indent=1));srv.terminate();srv.wait()
+
+if __name__=='__main__':check(Path(sys.argv[1]))

@@ -1,7 +1,7 @@
 {
   "title": "Above the Lake",
-  "opening": "Years later, a balloon falls into the gold clouds of Puddle. Nobody is aboard, and home is too far to steer it. It flies on Zavier's code.",
-  "discovery": "First dark. The camera clicks once. Under the last cloud lies a lake, so still that the stars come out in it too.",
+  "opening": "Years later, a balloon falls into the gold clouds of Puddle. Nobody is aboard, and a call from home would take years to arrive. It flies on the code Zavier sent.",
+  "discovery": "Last light. The camera clicks once. Zavier always pictured a gray puddle. Under the last cloud lies a gold lake, so still that the first stars show in it.",
   "ending": "The photo waits under Zavier's thumbprint for a sail home. On the Moon, Noor's stone still sits on his notebook. Nobody knows yet.",
   "levels": [
     {
@@ -16,55 +16,55 @@
     {
       "title": "Read the fronts",
       "brief": "The balloon's sensors send weather in pieces. Write `forecast(n, fronts)`: add up every report's push over its columns, then clamp each total to between -2 and 2.",
-      "rules": "`forecast` covers one lane, `n` columns long. A column is one beat of the flight, counted from 0. Each front is `[first, last, push]`: add `push` to every column from `first` to `last`, both included. Fronts overlap, so a column can get several pushes. When all fronts are in, clamp each total to at least -2 and at most 2, once. Return the `n` totals. `fronts` can be empty. There are up to 10000 columns and 12000 fronts.\nOn board, `forecast` runs once for each lane. Then storms are marked 9.\nExample: `forecast(7, [[0, 3, 2], [2, 5, 1], [3, 4, -2], [6, 6, -1]])` returns `[2, 2, 2, 1, -1, 1, -1]`. Column 2 gets 2 + 1 = 3, which clamps to 2. Column 4 gets 1 - 2 = -1.",
+      "rules": "`forecast` covers one lane, `n` columns long. A column is one beat of the flight, counted from 0. Each front is `[first, last, push]`: add `push` to every column from `first` to `last`, both included. Fronts overlap, so a column can get several pushes. When all fronts are in, clamp each total to at least -2 and at most 2, once. Return the `n` totals. `fronts` can be empty. There are up to 10000 columns and 12000 fronts.\nOn board, `forecast` runs once for each lane, and storms are marked 9. That grid is the wind your `route` and every later plan fly through.\nExample: `forecast(7, [[0, 3, 2], [2, 5, 1], [3, 4, -2], [6, 6, -1]])` returns `[2, 2, 2, 1, -1, 1, -1]`. Column 2 gets 2 + 1 = 3, which clamps to 2. Column 4 gets 1 - 2 = -1.",
       "hint": "Adding a push to every column of every front is slow when fronts are long. Write down only where each push starts and where it stops. Then walk the columns once, left to right.",
-      "win": "The wind map fills in. A gentle morning, then a wall of storm towers with gaps between them. Zavier wrote this part on night shifts, with his tea going cold.",
+      "win": "The wind map fills in. A gentle morning, then storm walls with gaps between them. Zavier wrote this on night shifts years ago, his tea going cold. Tonight it reads real weather.",
       "fail": "The map is wrong. The balloon expects calm air and gets a shove.",
-      "nudge": "`forecast` stands alone, but every job after this flies through its winds."
+      "nudge": "From here on, every wind the balloon meets comes from your `forecast`, one call per lane. Keep it where later jobs can reach it."
     },
     {
       "title": "Thread the storms",
-      "brief": "Storm towers rise ahead, with gaps between them. Write `route(start, wind, gates)`: pass every gap and survive, with as few burns and vents as you can.",
-      "rules": "`wind` now has one row per column, and one number per lane in each row. `wind[i]` is the wind at column `i`. Return one command per column. At each column the balloon moves by your `trim`, with that column's row. `gates[i]` is the lane the balloon must be in after column `i`, or -1 if any lane will do. Every step must survive. A pulse is any command that isn't 0. Use as few pulses as you can. Any answer with the fewest counts. There is always a way through. Up to 90 columns.\nExample: `route(0, [[1, 0, 0], [0, 0, 0]], [-1, 1])` returns `[0, 0]`. The wind in lane 0 carries the balloon down to lane 1, so the gate at column 1 costs nothing.",
+      "brief": "Storm walls rise ahead, with gaps between them. Write `route(start, wind, gates)`: pass every gap and survive, with as few burns and vents as you can.",
+      "rules": "`wind` now has one row per column, and one number per lane in each row. `wind[i]` is the wind at column `i`. Return one command per column. At each column the balloon moves by your `trim`, with that column's row. `gates[i]` is the lane the balloon must be in after column `i`, or -1 if any lane will do. Every step must survive. A pulse is any command that isn't 0. Use as few pulses as you can. Any answer with the fewest counts. There is always a way through. Up to 90 columns.\nOn board, your `forecast` builds this grid, one lane at a time.\nExample: `route(0, [[1, 0, 0], [0, 0, 0]], [-1, 1])` returns `[0, 0]`. The wind in lane 0 carries the balloon down to lane 1, so the gate at column 1 costs nothing.",
       "hint": "Go column by column. For each lane, keep the fewest pulses that get there alive, and the command that did it. At the end, walk back.",
-      "win": "Through every gap. Lightning goes off on both sides, far enough away. Under the floor, the box with the thumbprint stays dry.",
-      "fail": "The balloon misses a gap. The tower takes it.",
-      "nudge": "Call your `trim` for every step. Don't copy its rules in here."
+      "win": "Through every gap, with lightning on both sides. Zavier never saw these storms. His code flies them anyway.",
+      "fail": "The balloon misses a gap. The storm wall takes it.",
+      "nudge": "Call your `trim` for every step. Don't copy its rules in here. On board, your `forecast` makes these winds."
     },
     {
       "title": "Hold still",
       "brief": "Late afternoon. The gondola swings under the balloon, and the camera needs it still. Write `shutter(offsets, limit)` to find the longest steady stretch.",
-      "rules": "`offsets` holds the camera's tilt at each beat, positive or negative, never empty. A stretch of beats is steady if its highest tilt minus its lowest is at most `limit`. Return the longest steady stretch as `[first, last]`, both included. If two are the same length, return the earlier one. Use the real tilts, not their sizes: -2 and 2 are 4 apart. Up to 16000 beats.\nOn board, the camera's light comes from these stretches.\nExample: `shutter([8, 5, 6, 4, 5, 9, 8, 7, 9], 2)` returns `[1, 4]`. 5, 6, 4, 5 and 9, 8, 7, 9 are both four long and steady. The first one wins.",
+      "rules": "`offsets` holds the camera's tilt at each beat, positive or negative, never empty. A stretch of beats is steady if its highest tilt minus its lowest is at most `limit`. Return the longest steady stretch as `[first, last]`, both included. If two are the same length, return the earlier one. Use the real tilts, not their sizes: -2 and 2 are 4 apart. Up to 16000 beats.\nOn board, every slot of the pass has its own trace. Its light starts as the length of the stretch your `shutter` finds there, with `limit` 2.\nExample: `shutter([8, 5, 6, 4, 5, 9, 8, 7, 9], 2)` returns `[1, 4]`. 5, 6, 4, 5 and 9, 8, 7, 9 are both four long and steady. The first one wins.",
       "hint": "Grow the stretch one beat to the right. When it stops being steady, drop beats from the left until it is again. Then find a quick way to know its highest and lowest.",
       "win": "Four still beats. Long enough. The first picture is gold cloud from edge to edge. At nine, Zavier held his breath at the eyepiece for the same reason.",
       "fail": "The camera opens mid-swing. The picture is a smear of gold.",
-      "nudge": "`shutter` stands alone. Later, your `survey` turns its stretches into light."
+      "nudge": "Keep `shutter` where the flight can reach it. On the story passes, every slot's light starts with the steady beats it finds."
     },
     {
       "title": "Something dark",
       "brief": "Evening. The cloud thins, and the camera sees a dark patch below. Write `basin(image)`: find the biggest dark region that doesn't touch the edge of the picture.",
-      "rules": "`image` is a grid of 0s and 1s, with 1 for dark. Two dark cells are joined if they share a side, not just a corner. A region is a group of joined dark cells. Ignore every region that touches the edge, since it may go on past the picture. Return the cells of the biggest region left, as flat indices `row * width + col`, sorted. If two tie, take the one with the smallest index. Return `[]` if there are none. Up to 64 by 64.\nExample: `basin([[1, 1, 0, 0], [1, 0, 0, 0], [0, 0, 1, 0], [0, 0, 0, 0]])` returns `[10]`. The corner region is bigger, but it touches the edge. The lone cell is row 2, column 2: 2 * 4 + 2 = 10.",
+      "rules": "`image` is a grid of 0s and 1s, with 1 for dark. Two dark cells are joined if they share a side, not just a corner. A region is a group of joined dark cells. Ignore every region that touches the edge, since it may go on past the picture. Return the cells of the biggest region left, as flat indices `row * width + col`, sorted. If two tie, take the one with the smallest index. Return `[]` if there are none. Up to 64 by 64.\nOn the story flights, the scan is 9 wide and 6 tall, and it lies over the pass: its 9 columns are the flight's columns, and its 4 inner rows are lanes 0 to 3.\nExample: `basin([[1, 1, 0, 0], [1, 0, 0, 0], [0, 0, 1, 0], [0, 0, 0, 0]])` returns `[10]`. The corner region is bigger, but it touches the edge. The lone cell is row 2, column 2: 2 * 4 + 2 = 10.",
       "hint": "Find each region by spreading from one dark cell to its dark neighbors, with a list of cells still to visit. Mark cells as you go, and note if any of them is on the edge.",
       "win": "A dark shape, all inside the frame. It could be the shadow of a cloud. But the clouds move, and it stays put.",
       "fail": "The camera fixes on the edge of something it can't see whole.",
-      "nudge": "`basin` stands alone. Your `survey` adds a bonus where it finds the dark patch."
+      "nudge": "Keep `basin` with `shutter`. On the story passes, every slot over the patch it finds earns 3 more light."
     },
     {
       "title": "Plan the pass",
-      "brief": "Sunset. There's time for one pass over the dark patch before night. Write `survey(start, wind, light, fuel)`: fly the plan that collects the most light with the fuel left.",
-      "rules": "`wind` works as in `route`, with no gates. `light[i][lane]` is what the camera collects at column `i` if the balloon ends that column in that lane. Return one command per column, flown by your `trim`, that survives every step and collects the most light. Each pulse, a command that isn't 0, uses one unit of fuel. Use at most `fuel`. After a pulse, the next command must be 0, so the camera can settle. Any best plan counts. Up to 80 columns, fuel up to 24.\nOn board, the light comes from your `shutter` and `basin`, the wind from your `forecast`, and your `trim` flies the plan.\nExample: `survey(1, [[0, 0, 0], [0, 0, 0]], [[4, 0, 0], [0, 5, 0]], 2)` returns `[0, 0]`, for 5. Burning for the 4 and venting back for the 5 would make 9, but the camera would never settle.",
+      "brief": "The sun is low. There's time for one pass over the dark patch before it sets. Write `survey(start, wind, light, fuel)`: fly the plan that collects the most light with the fuel left.",
+      "rules": "`wind` works as in `route`, with no gates. `light[i][lane]` is what the camera collects at column `i` if the balloon ends that column in that lane. Return one command per column, flown by your `trim`, that survives every step and collects the most light. Each pulse, a command that isn't 0, uses one unit of fuel. Use at most `fuel`. After a pulse, the next command must be 0, so the camera can settle. Any best plan counts. Up to 80 columns, fuel up to 24.\nOn the story flights, a slot's light is its number of steady beats from your `shutter`, plus 3 if it lies over the dark patch your `basin` found. `light` already includes both. The wind comes from your `forecast`, and your `trim` flies the plan.\nExample: `survey(1, [[0, 0, 0], [0, 0, 0]], [[4, 0, 0], [0, 5, 0]], 2)` returns `[0, 0]`, for 5. Burning for the 4 and venting back for the 5 would make 9, but the camera would never settle.",
       "hint": "Keep the most light you can still collect from each column, lane, fuel left, and whether the camera must settle. Work it out from the last column back, then walk forward to pick commands.",
-      "win": "The plan keeps the camera over the dark patch until the sun goes. Frame after frame goes into the box with the thumbprint.",
+      "win": "Frame after frame of the dark patch, in low gold light. Code that slept for years in its box is doing its job.",
       "fail": "The plan spends its fuel early. The pass ends far from the dark patch.",
-      "nudge": "Call your `trim` for every step. Keep `forecast`, `shutter` and `basin` where the flight can reach them."
+      "nudge": "Call your `trim` for every step. Keep `forecast`, `shutter` and `basin` where the flight can reach them. If one misreads, the balloon still flies on what it gave, and you see the light it cost."
     },
     {
-      "title": "First dark",
-      "brief": "The sun is down. The air turns restless, and one gust may come. Write `pilot(start, wind, light, fuel, gust)`: plan a pass that still collects the most light in the worst case.",
+      "title": "Last light",
+      "brief": "The sun touches the horizon. The air turns restless, and one gust may come. Write `pilot(start, wind, light, fuel, gust)`: plan a pass that still collects the most light in the worst case.",
       "rules": "Same flight as `survey`: same `trim`, fuel and settling. `gust[i]` is -1, 0 or 1. At most once, at a column where `gust[i]` isn't 0, a gust pushes the balloon `gust[i]` more lanes, after the wind and before the camera collects. That column collects light in the new lane. If the gust pushes the balloon out of the sky, it's lost.\nFrom the next column on, the balloon knows the gust has come. It flies the best `survey` it can from there, with the fuel left. If the command at the gust's column was a pulse, it settles with a 0 first, then calls `survey`.\nSo a plan has several endings: no gust, or a gust at any one gusty column. Every ending must survive. A plan is worth its worst ending. Return the plan with the best worst ending, as the commands for the flight with no gust. Any best plan counts. Up to 48 columns, 6 lanes, fuel up to 16.\nExample: `pilot(1, [[0, 0, 0], [0, 0, 0]], [[3, 1, 0], [3, 1, 0]], 1, [0, -1])` returns `[0, 0]`. `survey` would climb to lane 0 for 6, but the gust at column 1 would push it out of the top of the sky. `[0, 0]` collects 2 with no gust and 4 with it, so it's worth 2.",
       "hint": "Keep the best worst score from each column, lane, fuel left, settling, and whether the gust can still come. For each command, the gust either comes now or waits. Take the worse of the two, then pick the best command.",
-      "win": "Every ending survives. The sun is gone. The balloon sinks below the last cloud, and the camera opens.",
-      "fail": "The gust comes where the plan left no way out. The balloon tips out of the sky in the dark.",
+      "win": "Every ending survives. The balloon sinks below the last cloud into the last gold light, and the camera opens.",
+      "fail": "The gust comes where the plan left no way out. The balloon tips out of the sky.",
       "nudge": "Call your `survey` for what happens after the gust, and your `trim` for every step. Keep the worst-case search in a helper of its own."
     }
   ],
@@ -117,10 +117,10 @@
     "5": {
       "title": "One burn",
       "brief": "Before the real job. Calm air, one unit of fuel. Write `survey(start, wind, light, fuel)` to collect the most light.",
-      "rules": "`light[i][lane]` is what the camera collects at column `i` if the balloon ends that column in that lane. Return one command per column. Each burn or vent costs one fuel, and the next command must then be 0, so the camera can settle.\nExample: `survey(1, [[0, 0, 0], [0, 0, 0], [0, 0, 0]], [[2, 1, 0], [6, 2, 0], [0, 3, 1]], 1)` returns `[-1, 0, 0]`. Lane 0 collects 2 + 6 + 0 = 8. Staying in lane 1 gets only 6.",
-      "hint": "With one fuel and three columns, there are only a few plans. Fly each one with your `trim` and keep the best.",
-      "win": "Eight. Up early, and the light came to the balloon. The real pass has wind, more fuel and more choices.",
-      "fail": "The camera misses the bright column. Check every place the one burn could go.",
+      "rules": "`light[i][lane]` is what the camera collects at column `i` if the balloon ends that column in that lane. Return one command per column. Each burn or vent costs one fuel, and the next command must then be 0 so the camera can settle.\nWith one fuel there is only one pulse, so settling changes nothing here. There are seven plans: coast all the way, or burn or vent once, at one of the three columns.\nExample: `survey(1, [[0, 0, 0], [0, 0, 0], [0, 0, 0]], [[2, 1, 0], [6, 2, 0], [0, 3, 1]], 1)` returns `[-1, 0, 0]`. Lane 0 collects 2 + 6 + 0 = 8. Staying in lane 1 gets only 6.",
+      "hint": "Fly coasting, then each of the six single burns and vents, with your `trim`. Add up the light of each and keep the best.",
+      "win": "Eight. Up early, and the light came to the balloon. The real pass has wind, more fuel, and pulses that must wait for the camera.",
+      "fail": "The camera misses the bright column. Check all seven plans.",
       "nudge": "Call your `trim`. The full job adds wind and more fuel."
     },
     "6": {
@@ -128,9 +128,16 @@
       "brief": "Before the real job. This forecast has no gusts. Write `pilot(start, wind, light, fuel, gust)` to fly the best pass. Your `survey` already knows how.",
       "rules": "Same flight as `survey`. `gust` is all 0 here, so nothing pushes the balloon off its plan. Return the commands that collect the most light.\nThe wind and light are the same as the full job's first flight. With no gusts, the best plan is the `survey` plan.",
       "hint": "Call your `survey` with the same `start`, `wind`, `light` and `fuel`, and return its answer.",
-      "win": "A clean pass in calm air. But nightfall brings gusts, and this plan has nowhere to go if one hits.",
+      "win": "A clean pass in calm air. But the air turns gusty at sunset, and this plan has nowhere to go if one hits.",
       "fail": "The plan wanders off the light. Hand the flight to your `survey`.",
       "nudge": "Call your `survey`. The full job adds a gust that can come at any gusty column."
     }
+  },
+  "ui": {
+    "pending": "Edited. Run it to see the flight change.",
+    "disk": "Every tool lives in an ordinary file. Open the folder in any editor. When you save, the flight runs it again.",
+    "badCode": "Your code has an error, so it didn't run. The flight kept your last working version.",
+    "practiceFull": "Start the full job",
+    "badSensor": "Your {name} returned {actual}, not {expected}. The balloon flies on it anyway and loses {loss} light across the map."
   }
 }

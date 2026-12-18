@@ -1,5 +1,5 @@
 const $ = (s) => document.querySelector(s),
-  ui = moonVoice.ui,
+  ui = {...moonVoice.ui,...voice.ui},
   art = {},
   token = location.hash.slice(1),
   recording = window.FILM === true;
@@ -253,6 +253,7 @@ function hud() {
   if (r?.prior && idx === l) msg = mission().fail;
   if (r?.detail) msg = r.detail;
   if (!flight && l === 0 && info.practice && [8, 9].includes(r?.answer)) msg = ui.divideByFive;
+  if (r?.preview) msg=ui.badSensor.replace('{name}',title).replace('{actual}',summary(answer)).replace('{expected}',JSON.stringify(test.expected)).replace('{loss}',r.loss);
   if (r?.error) msg = ui.crash;
   $("#message").textContent = dirty ? ui.pending : msg.replaceAll("`", "");
   $("#message").className = !dirty && r ? (r.pass ? "pass" : "fail") : "";
@@ -643,6 +644,7 @@ function paint() {
       if(!ended)drawArrival(c,t,art);
       else if(ended==='discovery')drawPhotograph(c,t-epoch,art);
       else drawSend(c,t-epoch,art);
+      $('#line').style.opacity=ended==='discovery'?Math.max(0,Math.min(1,(t-epoch-7.85)*2)):1;
       return;
     }
     if (ended === "dawn") {
@@ -654,7 +656,7 @@ function paint() {
       return;
     }
     c.save();
-    const z = 1.03 + 0.03 * Math.sin(t * 0.16);
+    const z = 1.04 + .016 * Math.exp(-t/4);
     c.translate(960, 540);
     c.scale(1.6 * z, 1.6 * z);
     c.translate(-600, -592);
@@ -662,7 +664,7 @@ function paint() {
     c.restore();
     return;
   }
-  const r = latest;
+  const r = latest?.preview || latest;
   if(flight){drawFlight($('#sky').getContext('2d'),t,t-epoch,r?.level??stage(),r?.problem??tests(stage())[selected],r,diversion,art);return}
   optics(
     $("#sky").getContext("2d"),
@@ -674,6 +676,19 @@ function paint() {
     r?.pass,
   );
 }
+$('#sky').addEventListener('click',e=>{
+  const log=flight&&drawFlight.log;
+  if(!log)return;
+  const el=e.currentTarget;
+  if(e.offsetY/el.clientHeight<.79)return;
+  const j=log.from+Math.floor((1200*e.offsetX/el.clientWidth-147)*log.cols/988);
+  const beat=log.beats[j];
+  if(!beat)return;
+  e.stopImmediatePropagation();
+  if(!paused)togglePause();
+  epoch=t-.38-beat.at-beat.duration*.967;
+  paint();
+},true);
 let last = 0;
 function frame(ms) {
   if (!paused && !document.hidden) {
@@ -733,7 +748,7 @@ addEventListener("beforeunload", (e) => {
 });
 addEventListener("keydown", (e) => {
   if (dlg.open || e.repeat) return;
-  if (e.key === "Enter" && !$("#story").hidden && e.target.tagName !== "SELECT") {
+  if (e.key === "Enter" && !$("#story").hidden && !e.target.matches('select,button')) {
     e.preventDefault();
     start();
   } else if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && !editor.hasFocus()) run();

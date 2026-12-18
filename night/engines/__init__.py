@@ -103,10 +103,13 @@ def _validate(value, kind):
         raise ValueError("Expected an array.")
 
 
-def _check_calls(calls, level):
+def _check_calls(calls, level, inherited=False):
     if not 0 <= level < len(HOOKS):
         raise ValueError("Unknown stage.")
-    available = {name: kinds for name, _, kinds, _ in HOOKS[:level + 1]}
+    first = FLIGHT if level >= FLIGHT else 0
+    available = {name: kinds for name, _, kinds, _ in HOOKS[first:level + 1]}
+    if inherited:
+        available['clean'] = 'v'
     for name, args in calls:
         if name not in available:
             raise ValueError(f"Unknown or locked function {name!r}.")
@@ -275,7 +278,7 @@ class _Session:
             if self.broken:
                 return {**self.broken, "answers": []}
             self._check_project()
-            _check_calls(calls, self.level)
+            _check_calls(calls, self.level, self.inherited)
             if not calls:
                 return result
             first = self.temp is None

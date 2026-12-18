@@ -59,13 +59,17 @@ var { drawArrival, drawPhotograph } = (() => {
   }
 
   function silk(t, art, close) {
-    const rock = 0.043 * sin(t * 1.19) + 0.1 * (1 - close);
-    const swing = 6.1 * sin(t * 1.6 - 0.7) - 12 * (1 - close);
-    const scale = 0.35 + 0.66 * close + 0.017 * sin(0.47 * t);
+    const wind=drawFlight.drift;
+    const wake = wind(t*.41,39)-wind(t*.41-.18,39);
+    const brake=max(0,t-2.75);
+    const impulse=exp(-brake*1.4)*sin(4.9*brake);
+    const rock = .017*wake + .1*(1-close) - .048*impulse;
+    const swing = 13*impulse - 12*(1-close) - 5*wake;
+    const scale = .35 + .66*close;
     p.save();
     p.translate(
-      round(155 + 119 * close + 9 * sin(t * 0.43)),
-      round(111 + 101 * close + 8 * cos(t * 1.05)),
+      round(155 + 119*close + 5*wind(t*.17,16)),
+      round(111 + 137*close - 36*(1-exp(-brake*1.08)) + 3*wind(t*.21,71)),
     );
     p.scale(scale, scale);
     p.rotate(rock);
@@ -85,7 +89,7 @@ var { drawArrival, drawPhotograph } = (() => {
       for (let i = length; i > 0; i--) {
         const u = i / length,
           phase = i * 0.081 - 4.8 * t + j;
-        const v = (2 + 9 * u) * sin(phase) + 6 * u * cos(phase * 0.53 + j);
+        const v = u*(15*wind(phase,42)+4*wind(phase*2.3,37)+swing*.65);
         const x = -i + swing,
           y = 130 - 11 * j + v - 12 * u;
         const h = 3 + 3 * cos(phase * 0.52) ** 2 + j * 2;
@@ -95,7 +99,7 @@ var { drawArrival, drawPhotograph } = (() => {
       }
     }
     p.drawImage(art['cinema-envelope'], -104, -117);
-    const burn = 0.4 + 0.53 * sin(t * 1.65) ** 4 + 0.07 * sin(t * 29);
+    const burn = .19 + .84*ease((t-2.08)*11)*ease((2.69-t)*8) + .08*wind(t*17);
     p.save();
     p.globalCompositeOperation = 'lighter';
     light(0, 103, 61, 83, '#ff5a13', 0.62 * burn);
@@ -115,9 +119,9 @@ var { drawArrival, drawPhotograph } = (() => {
     light(1, -132, 17, 17, '#ff5a21', beacon);
     if (beacon > 0.12) glint(1, -132, 7 * beacon, ivory);
     p.translate(round(swing), 168);
-    p.rotate(-rock * 1.46 + 0.05 * sin(t * 1.45));
+    p.rotate(-rock - swing*.006);
     p.drawImage(art['cinema-camera'], -50, -30);
-    const catchlight = (0.5 + 0.5 * sin(t * 1.65 - 0.6)) ** 14;
+    const catchlight = exp(-((t-3.41)**2)*9);
     light(20, -2, 13, 13, '#87ffea', 0.8 * catchlight);
     if (catchlight > 0.07) glint(20, -2, 8 * catchlight, '#e5ffff');
     p.restore();
@@ -128,8 +132,8 @@ var { drawArrival, drawPhotograph } = (() => {
     t = max(0, t);
     const drop = 1 - exp(-t / 2.35);
     const close = 1 - exp(-t / 1.96);
-    const tilt = round(94 * drop + 3 * sin(0.39 * t));
-    const drift = round(12 * (1 - drop) + 4 * cos(0.23 * t));
+    const tilt = round(94 * drop);
+    const drift = round(12 * (1 - drop));
     p.save();
     p.translate(drift, -tilt);
     p.drawImage(art['cinema-orbit'], -20, 0);
@@ -147,8 +151,8 @@ var { drawArrival, drawPhotograph } = (() => {
     }
     p.drawImage(
       art['cinema-anvils'],
-      -110 + round(17 * sin(t * 0.28) + 64 * (1 - drop)),
-      90 + round(130 * (1 - drop) + 3 * sin(t * 0.5)),
+      -110 + round(17*drawFlight.drift(t*.06,71) + 64 * (1 - drop)),
+      90 + round(130 * (1 - drop)),
     );
     p.drawImage(art['cinema-valleys'], -68, 365);
     p.globalCompositeOperation = 'lighter';
@@ -166,7 +170,7 @@ var { drawArrival, drawPhotograph } = (() => {
     p.globalCompositeOperation = 'source-over';
     p.drawImage(
       art['cinema-buttes'],
-      -68 + round(28 * (1 - drop) + 8 * sin(0.27 * t)),
+      -68 + round(28 * (1 - drop)),
       365 + round(99 * (1 - drop)),
     );
     p.globalCompositeOperation = 'lighter';
@@ -175,8 +179,8 @@ var { drawArrival, drawPhotograph } = (() => {
     p.restore();
     p.drawImage(
       art['cinema-trade'],
-      -180 + round(41 * sin(t * 0.24) + 93 * (1 - drop)),
-      310 - tilt + round(204 * (1 - drop) + 6 * sin(t * 0.38)),
+      -180 + round(41*drawFlight.drift(t*.09,12) + 93 * (1 - drop)),
+      310 - tilt + round(204 * (1 - drop)),
     );
     // Sunset light runs along the ice left by a falling grain of dust.
     for (let i = 0; i < 2; i++) {

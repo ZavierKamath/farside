@@ -145,7 +145,7 @@ class FlightCases(unittest.TestCase):
                 self.assertLess(flight["score"], pilot["score"])
                 self.assertFalse(verdict(pilot, list(cmds)))
                 detail = explain(6, pilot, list(cmds))
-                for text in ("53", "Gust at 3", "15 + 6 + 24 = 45", "50"):
+                for text in ("59", "Gust at 3", "15 + 6 + 28 = 49", "53"):
                     self.assertIn(text, detail)
         flight = simulate(6, pilot, pilot["expected"])
         self.assertTrue(0 < flight["worst"] < len(flight["path"]) - 1)

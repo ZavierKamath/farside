@@ -55,7 +55,10 @@ _night_file:close()
 def prepare(lang, root, main, files, calls, level):
     if lang == "custom":
         if "run.sh" in files:
-            data = {"level": level, "calls": calls}
+            from .starters import FLIGHT
+            data = {"level": level % FLIGHT, "calls": calls}
+            if level >= FLIGHT:
+                data['chapter'] = 2
             (root / ".night/calls.json").write_text(json.dumps(data))
             return ["sh", "run.sh", ".night/calls.json", ".night/answers"]
         lang = "py"

@@ -421,12 +421,12 @@ class Take:
         print("Done", self.i, self.n, round(self.n / FPS, 1), flush=True)
 
 
-def render(args):
+def render(args, take=Take, prepare=setup, chapter=1):
     i, proof = args
     with tempfile.TemporaryDirectory(prefix="observatory-") as home, sync_playwright() as pw:
-        folder = setup(home, i)
+        folder = prepare(home, i)
         proc = subprocess.Popen(
-            [sys.executable, str(SRC.parent / "Far-Side.pyz"), "--no-browser", "--home", home],
+            [sys.executable, str(SRC.parent / "Far-Side.pyz"), "--no-browser", "--home", home, "--chapter", str(chapter)],
             stdout=subprocess.PIPE,
             text=True,
         )
@@ -444,7 +444,7 @@ def render(args):
             page.on("pageerror", lambda e: errors.append(str(e)))
             page.goto(url)
             try:
-                Take(page, i, proof, folder).film()
+                take(page, i, proof, folder).film()
             except Exception:
                 page.screenshot(path=str(OUT / f"{i}-error.jpg"))
                 print("ERROR", i, errors, page.evaluate("editor.getValue()"), flush=True)

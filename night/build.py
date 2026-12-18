@@ -37,7 +37,7 @@ def build():
     )
     images = {
         f.stem: data(f, "image/webp")
-        for f in [*sorted(film.glob("moon-*.webp")), *sorted(film.glob('winds-*.webp')), *sorted((src / "art").glob("*.webp")), *sorted((src/'flight/art').glob('*.webp'))]
+        for f in [*sorted(film.glob("moon-*.webp")), *[film/f'winds-{key}.webp' for key in ['saturn','silk','squall']], *sorted((src / "art").glob("*.webp")), *sorted((src/'flight/art').glob('*.webp'))]
     }
     js = ['const moonVoice=' + (src/'voice.json').read_text(),
           'const flightVoice=' + (src/'flight/voice.json').read_text(),
@@ -56,7 +56,7 @@ def build():
     js += [(cm / (name + ".js")).read_text() for name in libs]
     js += [
         path.read_text()
-        for path in [*sorted((src / "art").glob("*.js")), *sorted((src/'flight/art').glob('*.js')), film/'winds.js', src/'flight/scene.js', src / "sky.js", src / "app.js"]
+        for path in [*sorted((src / "art").glob("*.js")), *sorted((src/'flight/art').glob('*.js')), src/'flight/navigation.js', src/'flight/scene.js', src / "sky.js", src / "app.js"]
     ]
     page = (
         (src / "index.html")
