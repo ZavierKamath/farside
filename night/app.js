@@ -1,5 +1,5 @@
 const $ = (s) => document.querySelector(s),
-  ui = {...moonVoice.ui,...voice.ui},
+  ui = { ...moonVoice.ui, ...voice.ui },
   art = {},
   token = location.hash.slice(1),
   recording = window.FILM === true;
@@ -57,62 +57,164 @@ const prefs = {
     } catch {}
   },
 };
-let external = false, diversion = true;
+let external = false,
+  diversion = true,
+  branchIndex = null;
+const compact = matchMedia("(max-width:720px)");
+function visibleResult() {
+  return flight && latest?.focus ? { ...latest, ...latest.focus } : latest;
+}
 const switchChapter = async () => {
   if (busy || !(await flush())) return;
-  location.search = flight ? '' : '?chapter=2';
+  location.search = flight ? "" : "?chapter=2";
 };
-$('#other').onclick = switchChapter;
-$('#other').textContent = flight ? '← The Long Night' : 'Above the Lake →';
-$('#replay').onclick = () => { if(paused) togglePause(); epoch=t; paint() };
-$('#gust').onclick = () => { diversion=!diversion; hud(); $('#replay').click() };
-const reduce=matchMedia('(prefers-reduced-motion: reduce)');
-function animate(el,frames,duration=175){
-  if(!recording&&!reduce.matches)el.animate(frames,{duration,easing:'cubic-bezier(.16,.75,.28,1)'})
+$("#other").onclick = switchChapter;
+$("#other").textContent = flight ? "← The Long Night" : "Above the Lake →";
+$("#replay").onclick = () => {
+  if (paused) togglePause();
+  epoch = t;
+  paint();
+};
+$("#gust").onclick = () => {
+  diversion = !diversion;
+  hud();
+  $("#replay").click();
+};
+const reduce = matchMedia("(prefers-reduced-motion: reduce)");
+function animate(el, frames, duration = 175) {
+  if (!recording && !reduce.matches) el.animate(frames, { duration, easing: "cubic-bezier(.16,.75,.28,1)" });
 }
-function reflow(change){
-  const sky=$('#sky'),old=sky.getBoundingClientRect();
+function reflow(change) {
+  const sky = $("#sky"),
+    old = sky.getBoundingClientRect();
   change();
-  const box=sky.getBoundingClientRect();
-  if(!box.width||!old.width)return;
-  const before=`translate(${old.left-box.left}px,${old.top-box.top}px) scale(${old.width/box.width})`;
-  animate(sky,[{transformOrigin:'0 0',transform:before},{transformOrigin:'0 0',transform:'none'}],215);
+  const box = sky.getBoundingClientRect();
+  if (!box.width || !old.width) return;
+  const before = `translate(${old.left - box.left}px,${old.top - box.top}px) scale(${old.width / box.width})`;
+  animate(
+    sky,
+    [
+      { transformOrigin: "0 0", transform: before },
+      { transformOrigin: "0 0", transform: "none" },
+    ],
+    300,
+  );
 }
-function diskStatus(){
-  if(!info)return;
-  const el=$('#saveState');
-  el.textContent=conflict?'Conflict':editor.getValue()!==info.files[active]?'Unsaved':watch?'Run on save':ui.draftSaved;
-  el.title=info.path+'/'+active;
+function diskStatus() {
+  if (!info) return;
+  const el = $("#saveState");
+  el.textContent = conflict
+    ? "Conflict"
+    : active && editor.getValue() !== info.files[active]
+      ? "Unsaved"
+      : watch
+        ? flightVoice.ui.watchOn
+        : external
+          ? flightVoice.ui.watchOff
+          : ui.draftSaved;
+  el.title = info.path + "/" + active;
 }
 function resize() {
-  document.body.classList.toggle('external',external && $('#story').hidden);
-  const button=$('#codeBack'),label=external?'Show editor':'Hide editor';
-  button.title=label+' · Ctrl + Shift + E';
-  button.setAttribute('aria-label',label);button.setAttribute('aria-expanded',String(!external));
-  button.innerHTML=icon('M4 4H20V20H4Z M14 4V20 '+(external?'M10 9L7 12L10 15':'M7 9L10 12L7 15'))+`<span>${label}</span>`;
+  document.body.classList.toggle("external", external && $("#story").hidden);
+  const button = $("#codeBack"),
+    label = external ? "Show editor" : "Hide editor";
+  button.title =
+    (external ? label : flightVoice.ui.watchTip.replace("flight", flight ? "flight" : "telescope")) +
+    " · Ctrl + Shift + E";
+  button.setAttribute("aria-label", label);
+  button.setAttribute("aria-expanded", String(!external));
+  button.innerHTML =
+    icon("M4 4H20V20H4Z M14 4V20 " + (external ? "M10 9L7 12L10 15" : "M7 9L10 12L7 15")) +
+    `<span>${label}</span>`;
+  if (info) {
+    fitFiles();
+    editor.setOption("lineWrapping", !external && $("#editor").clientWidth < 535);
+  }
   editor.refresh();
 }
-new ResizeObserver(()=>{if(!external&&info){editor.refresh();editor.scrollIntoView(null,25)}}).observe($('#editor'));
-for(const [id,path] of Object.entries({rules:'M12 6Q8 3 3 5V19Q8 17 12 20Q16 17 21 19V5Q16 3 12 6V20',hint:'M9 17C9 13 5 13 5 9A7 7 0 0119 9C19 13 15 13 15 17Z M10 21H14',project:'M3 5H10L12 8H21V19H3Z',replay:'M4 10A8 8 0 1 1 5 17 M4 4V10H10',add:'M5 12H19M12 5V19',close:'M6 6L18 18M18 6L6 18',closeLog:'M6 6L18 18M18 6L6 18'})){
-  const b=$('#'+id);b.innerHTML=icon(path)+(['project','rules','hint'].includes(id)?b.textContent:'');
+function fitFiles() {
+  const root = $("#tabs"),
+    menu = $("#fileMenu");
+  if (!root.children.length || external) return;
+  root.hidden = false;
+  menu.hidden = true;
+  if (root.scrollWidth > root.clientWidth + 1) {
+    root.hidden = true;
+    menu.hidden = false;
+  }
 }
-document.addEventListener('click',e=>{
-  const btn=e.target.closest('button');if(!btn||btn.disabled||btn=== $('#inspect'))return;
-  animate(btn,[{transform:'translateY(1px) scale(.966)',filter:'brightness(1.25)'},{transform:'none',filter:'none'}],170);
-},true);
+$("#fileMenu").onchange = async (e) => {
+  const name = e.currentTarget.value;
+  if (await flush()) openFile(name);
+  else $("#fileMenu").value = active;
+  editor.focus();
+};
+function jumpToCode(on) {
+  const pane = $("main");
+  if (on && !external) {
+    editor.focus();
+    editor.scrollIntoView(null, 40);
+  }
+  pane.scrollTo({ top: on ? pane.scrollHeight : 0, behavior: reduce.matches ? "instant" : "smooth" });
+}
+$("#jump").onclick = () => jumpToCode($("main").scrollTop < 45);
+$("main").onscroll = () => {
+  const code = $("main").scrollTop < 45,
+    btn = $("#jump");
+  btn.textContent = code ? "Code" : flight ? "Flight" : "Sky";
+  btn.setAttribute("aria-label", "Jump to " + btn.textContent);
+};
+new ResizeObserver(() => {
+  if (!external && info) {
+    const pane = $("main"),
+      pos = pane.scrollTop;
+    editor.refresh();
+    editor.scrollIntoView(null, 25);
+    if (compact.matches) pane.scrollTop = pos > 45 ? pane.scrollHeight : 0;
+  }
+}).observe($("#editor"));
+for (const [id, path] of Object.entries({
+  rules: "M12 6Q8 3 3 5V19Q8 17 12 20Q16 17 21 19V5Q16 3 12 6V20",
+  hint: "M9 17C9 13 5 13 5 9A7 7 0 0119 9C19 13 15 13 15 17Z M10 21H14",
+  project: "M3 5H10L12 8H21V19H3Z",
+  replay: "M4 10A8 8 0 1 1 5 17 M4 4V10H10",
+  add: "M5 12H19M12 5V19",
+  close: "M6 6L18 18M18 6L6 18",
+  closeLog: "M6 6L18 18M18 6L6 18",
+})) {
+  const b = $("#" + id);
+  b.innerHTML = icon(path) + (["project", "rules", "hint"].includes(id) ? b.textContent : "");
+}
+document.addEventListener(
+  "click",
+  (e) => {
+    const btn = e.target.closest("button");
+    if (!btn || btn.disabled || btn === $("#inspect")) return;
+    animate(
+      btn,
+      [
+        { transform: "translateY(1px) scale(.966)", filter: "brightness(1.25)" },
+        { transform: "none", filter: "none" },
+      ],
+      170,
+    );
+  },
+  true,
+);
 addEventListener("resize", resize);
 resize();
 async function api(op, data = {}) {
   const res = await fetch("/play", {
     method: "POST",
     headers: { "X-Far-Side": token, "Content-Type": "application/json" },
-    body: JSON.stringify({ op, lang, chapter:flight?2:1, rev: info?.rev, ...data }),
+    body: JSON.stringify({ op, lang, chapter: flight ? 2 : 1, rev: info?.rev, ...data }),
   });
   const r = await res.json();
   if (!res.ok) throw Object.assign(Error(r.error), { status: res.status });
   return r;
 }
 function modal(title, html) {
+  if ($("#magnified")) $("#view").append($("#sky"));
   $("h3").textContent = title;
   $("article").innerHTML = html;
   dlg.showModal();
@@ -150,8 +252,8 @@ function soundIcon() {
   $("#sound").innerHTML = icon(
     "M3 9h4l5-4v14l-5-4H3Z " + (sound ? "M15 8q4 4 0 8m3-11q7 7 0 14" : "M16 9l6 6m0-6-6 6"),
   );
-  $('#sound').title=sound?'Mute':'Unmute';
-  $('#sound').setAttribute('aria-label',$('#sound').title);
+  $("#sound").title = sound ? "Mute" : "Unmute";
+  $("#sound").setAttribute("aria-label", $("#sound").title);
 }
 $("#sound").onclick = () => {
   sound = !sound;
@@ -163,7 +265,13 @@ function togglePause() {
   paused = !paused;
   pauseIcon();
 }
-function pauseIcon(){const b=$('#pause');b.innerHTML=icon(paused?'M6 4L19 12L6 20Z':'M8 5V19M16 5V19');b.title=paused?ui.play:ui.pause;b.setAttribute('aria-label',b.title);b.setAttribute('aria-pressed',String(paused))}
+function pauseIcon() {
+  const b = $("#pause");
+  b.innerHTML = icon(paused ? "M6 4L19 12L6 20Z" : "M8 5V19M16 5V19");
+  b.title = paused ? ui.play : ui.pause;
+  b.setAttribute("aria-label", b.title);
+  b.setAttribute("aria-pressed", String(paused));
+}
 pauseIcon();
 $("#pause").onclick = togglePause;
 const stage = () => info.level,
@@ -200,16 +308,22 @@ function tabs() {
   for (const name of [info.main, ...Object.keys(info.files).filter((n) => n !== info.main)]) {
     const b = document.createElement("button");
     b.textContent = name;
-    b.className = name === active ? 'current' : '';
-    b.setAttribute('aria-current',String(name===active));
+    b.className = name === active ? "current" : "";
+    b.setAttribute("aria-current", String(name === active));
     b.onclick = async () => {
       if (await flush()) openFile(name);
       editor.focus();
     };
     root.append(b);
   }
-  const tab=root.querySelector('.current');
-  if(tab)root.scrollLeft=tab.offsetLeft-root.offsetLeft-Math.max(0,(root.clientWidth-tab.offsetWidth)/2);
+  const menu = $("#fileMenu");
+  menu.replaceChildren(...Array.from(root.children, (b) => new Option(b.textContent, b.textContent)));
+  menu.value = active;
+  fitFiles();
+  const tab = root.querySelector(".current");
+  if (tab)
+    root.scrollLeft =
+      tab.offsetLeft - root.offsetLeft - Math.max(0, (root.clientWidth - tab.offsetWidth) / 2);
 }
 function openFile(name, jump = false) {
   if (vim && vimMode !== "normal") CodeMirror.Vim.handleKey(editor, "<Esc>");
@@ -223,7 +337,9 @@ function openFile(name, jump = false) {
       found = lines.findIndex((s) => new RegExp("\\b" + book.hooks[stage()] + "\\s*\\(").test(s));
     editor.setCursor(Math.max(0, found), 0);
     editor.scrollIntoView(null, 90);
-    requestAnimationFrame(()=>{if(active===name&&!external)editor.scrollIntoView(null,65)});
+    requestAnimationFrame(() => {
+      if (active === name && !external) editor.scrollIntoView(null, 65);
+    });
   }
   pos();
 }
@@ -234,16 +350,23 @@ function loadLevel(state) {
   docs = Object.create(null);
   latest = null;
   diversion = true;
+  branchIndex = null;
+  drawFlight.hover = null;
   selected = 0;
+  $("main").scrollTop = 0;
   epoch = t;
   output("");
   showError("");
   $("h1").textContent = mission().title;
   $("#brief").innerHTML = prose(mission().brief);
   $("#desk").className = stage() >= 2 ? "dense" : "";
-  $('#chapters').innerHTML=`<strong class="title">${voice.title}</strong><span>${stage()+1} / 7</span>`+icon('m5 9 7 7 7-7');
-  $('#chapters').setAttribute('aria-label',`${voice.title}, ${stage()+1} / 7. Chapters and jobs`);
-  animate($('#mission'),[{opacity:.35,transform:'translateX(6px)'},{opacity:1,transform:'none'}]);
+  $("#chapters").innerHTML =
+    `<strong class="title">${voice.title}</strong><span>${stage() + 1} / 7</span>` + icon("m5 9 7 7 7-7");
+  $("#chapters").setAttribute("aria-label", `${voice.title}, ${stage() + 1} / 7. Chapters and jobs`);
+  animate($("#mission"), [
+    { opacity: 0.35, transform: "translateX(6px)" },
+    { opacity: 1, transform: "none" },
+  ]);
   $("#story").hidden = true;
   $("#bench").hidden = false;
   resize();
@@ -257,7 +380,7 @@ function summary(s) {
 function hud() {
   if (!info) return;
   const l = stage(),
-    r = latest,
+    r = visibleResult(),
     idx = r?.level ?? l,
     test = r?.problem || tests(l)[selected],
     answer = JSON.stringify(r?.answer),
@@ -271,9 +394,13 @@ function hud() {
       ? ""
       : r.pass
         ? " → " + answer
-        : 'score' in test ? ` · Got ${answer}` : ` · Got ${answer} · Expected ${JSON.stringify(test.expected)}`;
+        : "score" in test
+          ? ` · Got ${answer}`
+          : ` · Got ${answer} · Expected ${JSON.stringify(test.expected)}`;
   const call = `${title}(${args.join(", ")})`;
-  $("#call").textContent = summary((call.length + got.length > 69 ? title + "(…)" : call) + got);
+  const signature = call.length + got.length > 78 ? title + "(…)" : call;
+  $("#call").textContent = signature + (got.length > 80 ? summary(got) : got);
+  $("#call").title = call + got;
   let msg = l === 0 && info.practice ? ui.firstRun : mission().nudge;
   if (r)
     msg = r.pass
@@ -286,8 +413,18 @@ function hud() {
   if (r?.prior && idx === l) msg = mission().fail;
   if (r?.detail) msg = r.detail;
   if (!flight && l === 0 && info.practice && [8, 9].includes(r?.answer)) msg = ui.divideByFive;
-  if (r?.preview) msg=ui.badSensor.replace('{name}',title).replace('{actual}',summary(answer)).replace('{expected}',JSON.stringify(test.expected)).replace('{loss}',r.loss);
-  if (r?.error) msg = ui.crash;
+  if (flight && r?.focus) msg = ui.otherCall.replace("{n}", r.case + 1);
+  if (branchIndex !== null && diversion && r?.flight?.branches) {
+    const branch = r.flight.branches[branchIndex];
+    msg = `Gust at ${branch.worst} · ${branch.score} light. ${r.problem.score} guaranteed.`;
+  }
+  if (r?.preview)
+    msg = ui.badSensor
+      .replace("{name}", title)
+      .replace("{actual}", summary(answer))
+      .replace("{expected}", JSON.stringify(test.expected))
+      .replace("{loss}", r.loss);
+  if (r?.error || !$("#error").hidden) msg = ui.crash;
   $("#message").textContent = dirty ? ui.pending : msg.replaceAll("`", "");
   $("#message").className = !dirty && r ? (r.pass ? "pass" : "fail") : "";
   $("#cases").textContent =
@@ -301,34 +438,45 @@ function hud() {
             : `Call ${r.case + 1} / ${tests(idx).length}`
           : ui.tests;
   $("#cases").className = r?.pass && !dirty ? "pass" : "";
-  $('#replay').hidden = !(flight && r && !r.error);
-  $('#gust').hidden = !(r?.flight?.recovery?.length||r?.flight?.ordinary);
-  $('#gust').textContent = diversion ? 'No gust' : 'With gust';
-  $('#gust').title = diversion ? 'Replay in calm air' : 'Replay the worst gust';
+  $("#replay").hidden = !(flight && r && !r.error);
+  $("#gust").hidden = !(r?.flight?.recovery?.length || r?.flight?.ordinary);
+  $("#gust").textContent = diversion ? "Fly calm" : "Fly gust";
+  $("#gust").title = diversion ? "Replay in calm air" : "Replay the worst gust";
   $("#next").hidden = !r?.pass || dirty || busy;
   $("#skip").hidden = !info.practice || !!r?.pass;
   $("#skip").textContent = ui.practiceSkip;
   $("#next").textContent = info.practice ? "Continue →" : l === 6 ? "Look →" : "Next →";
   $("#run").disabled = busy || conflict;
-  $('#run').setAttribute('aria-busy',String(busy));
-  $('#run').innerHTML=busy?ui.checking:icon('M6 4L19 12L6 20Z')+ui.run+' <small>Ctrl + Enter</small>';
+  $("#run").setAttribute("aria-busy", String(busy));
+  $("#run").innerHTML = busy
+    ? ui.checking
+    : icon("M6 4L19 12L6 20Z") + ui.run + " <small>Ctrl + Enter</small>";
   diskStatus();
   $("#hint").title = r ? ui.hint : ui.hintLocked;
 }
 function output(log) {
   const text = (log || "").trimEnd();
   $("#print").textContent = text || ui.printEmpty;
-  $("#output").innerHTML = ui.output + (text ? ` <small>${esc(text.split("\n").at(-1))}</small>` : "");
+  const tail = text.split("\n").at(-1);
+  $("#output").innerHTML =
+    icon("m4 6 6 6-6 6m9 0h7") +
+    ui.output +
+    (text && tail.length <= 10 ? ` <small>${esc(tail)}</small>` : "");
+  $("#output").title = tail || ui.output;
 }
-function logOpen(open){
-  const drawer=$('#log');
-  if(open===!drawer.hidden)return;
-  const err=$('#error');if(!err.hidden && err.dataset.full)err.textContent=open?err.dataset.short:err.dataset.full;
-  reflow(()=>{drawer.hidden=!open;$('#output').setAttribute('aria-expanded',String(open))});
-  if(!open&&document.activeElement===document.body)$('#output').focus({preventScroll:true});
+function logOpen(open) {
+  const drawer = $("#log");
+  if (open === !drawer.hidden) return;
+  const err = $("#error");
+  if (!err.hidden && err.dataset.full) err.textContent = open ? err.dataset.short : err.dataset.full;
+  reflow(() => {
+    drawer.hidden = !open;
+    $("#output").setAttribute("aria-expanded", String(open));
+  });
+  if (!open && document.activeElement === document.body) $("#output").focus({ preventScroll: true });
 }
-$('#output').onclick=()=>logOpen($('#log').hidden);
-$('#closeLog').onclick=()=>logOpen(false);
+$("#output").onclick = () => logOpen($("#log").hidden);
+$("#closeLog").onclick = () => logOpen(false);
 editor.on("change", () => {
   if (!info) return;
   if (!dirty) output("");
@@ -442,28 +590,41 @@ async function run() {
       result = await api(info.practice ? "practice" : "run", { case: selected });
     if (rev !== info.rev || editor.getValue() !== info.files[active]) return;
     output(result.focus?.log ?? result.log);
-    animate($('#inspect'),[{opacity:.42,transform:'translateY(3px)'},{opacity:1,transform:'none'}]);
+    animate($("#inspect"), [
+      { opacity: 0.42, transform: "translateY(3px)" },
+      { opacity: 1, transform: "none" },
+    ]);
     dirty = false;
     if (result.error) {
       latest = result.problem ? result : null;
       if (result.level === stage() && result.case != null) selected = result.case;
-      const log=result.log?.trim();
-      const error=log&&result.error.endsWith(log)?result.error.slice(0,-log.length).trim():result.error;
-      showError($('#log').hidden?result.error:error);
-      $('#error').dataset.full=result.error;$('#error').dataset.short=error;
+      const log = result.log?.trim();
+      const error =
+        log && result.error.endsWith(log)
+          ? log.split("\n").at(-1).includes("Error")
+            ? log.split("\n").at(-1)
+            : result.error.slice(0, -log.length).trim()
+          : result.error;
+      showError($("#log").hidden ? result.error : error);
+      $("#error").dataset.full = result.error;
+      $("#error").dataset.short = error;
       note([150]);
       return;
     }
     latest = result;
     diversion = true;
+    branchIndex = null;
+    drawFlight.hover = null;
     info.wins = result.wins;
     if (result.level === stage() && result.case != null) selected = result.focus?.case ?? result.case;
     if (paused) togglePause();
     epoch = t;
     paint();
     note(result.pass ? [293.66, 440, 659.25] : [220, 164.81]);
-    if(!external && !dlg.open && !$('#log').contains(document.activeElement)){
-      editor.focus();editor.scrollIntoView(null,40);
+    if (compact.matches && !editor.hasFocus()) jumpToCode(false);
+    else if (!external && !dlg.open && !$("#log").contains(document.activeElement)) {
+      editor.focus();
+      editor.scrollIntoView(null, 40);
     }
   } catch (e) {
     if (e.status === 409) askConflict();
@@ -494,18 +655,25 @@ function ending(scene) {
   $("#language").hidden = true;
   $("h2").textContent = "";
   $("#line").textContent = scene === "dawn" ? voice.ending : voice.discovery;
-  $('#other').hidden = scene !== 'dawn';
-  $("#begin").textContent = scene === "dawn" ? (flight?'Flights':'Observations') : flight?'The photograph →':"Dawn →";
+  $("#other").hidden = scene !== "dawn";
+  $("#begin").textContent =
+    scene === "dawn" ? (flight ? "Flights" : "Observations") : flight ? "The photograph →" : "Dawn →";
   epoch = t;
   if (scene === "dawn") note([392, 440, 587, 659]);
   paint();
 }
 async function full() {
   if (busy || !(await flush())) return;
+  busy = true;
+  hud();
   try {
-    loadLevel(await api("full"));
+    const state = await api("full");
+    busy = false;
+    loadLevel(state);
     if (trusted) await run();
   } catch (e) {
+    busy = false;
+    hud();
     report(e);
   }
 }
@@ -521,11 +689,11 @@ $("#chapters").onclick = () => {
     voice.levels
       .map(
         (l, i) =>
-          `<button class="level" data-i="${i}" ${i && !info.wins.includes(i - 1) ? "disabled" : ""}>${i + 1}. ${l.title}<small>${info.wins.includes(i) ? "✓" : ""}</small></button>`,
+          `<button class="level" aria-current="${i === stage() ? "step" : "false"}" data-i="${i}" ${i && !info.wins.includes(i - 1) ? "disabled" : ""}>${i + 1}. ${l.title}<small>${info.wins.includes(i) ? "✓" : ""}</small></button>`,
       )
-      .join("") + `<button id="switchChapter" class="level">${$('#other').textContent}</button>`,
+      .join("") + `<button id="switchChapter" class="level">${$("#other").textContent}</button>`,
   );
-  $('#switchChapter').onclick=switchChapter;
+  $("#switchChapter").onclick = switchChapter;
   for (const b of dlg.querySelectorAll(".level[data-i]")) b.onclick = () => move(+b.dataset.i);
 };
 $("#rules").onclick = () =>
@@ -533,7 +701,7 @@ $("#rules").onclick = () =>
     mission().title,
     mission()
       .rules.split("\n")
-      .map((p) => p.startsWith('Example:')?`<p class="example">${prose(p)}</p>`:`<p>${prose(p)}</p>`) 
+      .map((p) => (p.startsWith("Example:") ? `<p class="example">${prose(p)}</p>` : `<p>${prose(p)}</p>`))
       .join("") + `<p>${prose(mission().nudge)}</p>`,
   );
 $("#hint").onclick = () =>
@@ -564,17 +732,33 @@ function inspect() {
       ? `<p class="${r.pass ? "ok" : "bad"}">${r.error ? ui.crash : `${ui.got} <code>${esc(JSON.stringify(shown.answer))}</code>`}</p>`
       : "";
     if (current && r.detail) out += `<p>${esc(r.detail)}</p>`;
-    if(current||idx<stage()){
-      if('score' in test)out+=`<p>${flight ? idx===2?'Fewest pulses':'Best light' : 'Best value'}: ${test.score}</p><button id="bestPlan" aria-expanded="false">Show one best plan</button><pre id="reference" hidden>${JSON.stringify(test.expected)}</pre>`;
-      else out+=`<p>${ui.expected} <code>${JSON.stringify(test.expected)}</code></p>`;
+    if (current || idx < stage()) {
+      if ("score" in test)
+        out += `<p>${flight ? (idx === 2 ? "Fewest pulses" : "Best light") : "Best value"}: ${test.score}</p><button id="bestPlan" aria-expanded="false">Show one best plan</button><pre id="reference" hidden>${JSON.stringify(test.expected)}</pre>`;
+      else out += `<p>${ui.expected} <code>${JSON.stringify(test.expected)}</code></p>`;
     }
     if (current && shown.log) out += `<p>Printed</p><pre>${esc(shown.log)}</pre>`;
-    if (current && r.trace?.length)
-      out += `<details><summary>How your code made this input</summary>${r.trace.map(({ name, count, sample }) => `<p><code>${name}</code> ran ${count} times. First result:</p><pre>${name}(${esc(sample.args.map(v=>JSON.stringify(v)).join(', '))}) → ${esc(JSON.stringify(sample.expected))}</pre>`).join("")}</details>`;
-    $('#result').innerHTML=out;
-    const reference=$('#reference');if(reference)$('#bestPlan').onclick=()=>{
-      reference.hidden=!reference.hidden;$('#bestPlan').setAttribute('aria-expanded',String(!reference.hidden));$('#bestPlan').textContent=reference.hidden?'Show one best plan':'Hide plan';
-    };
+    if (current && shown.flight?.branches?.length) {
+      out += `<p>Replay a gust · column and light collected</p><div id="branches" class="row">${shown.flight.branches.map(({ worst, score }, i) => `<button data-index="${i}">${worst} → ${score}</button>`).join("")}</div>`;
+    }
+    if (current && r.trace?.length && !shown.focus?.case)
+      out += `<details><summary>How your code made this input</summary>${r.trace.map(({ name, count, sample }) => `<p><code>${name}</code> ran ${count} times. First result:</p><pre>${name}(${esc(sample.args.map((v) => JSON.stringify(v)).join(", "))}) → ${esc(JSON.stringify(sample.expected))}</pre>`).join("")}</details>`;
+    $("#result").innerHTML = out;
+    for (const btn of dlg.querySelectorAll("#branches button"))
+      btn.onclick = () => {
+        branchIndex = +btn.dataset.index;
+        diversion = true;
+        dlg.close();
+        hud();
+        $("#replay").click();
+      };
+    const reference = $("#reference");
+    if (reference)
+      $("#bestPlan").onclick = () => {
+        reference.hidden = !reference.hidden;
+        $("#bestPlan").setAttribute("aria-expanded", String(!reference.hidden));
+        $("#bestPlan").textContent = reference.hidden ? "Show one best plan" : "Hide plan";
+      };
     $("#again").textContent = idx === stage() ? ui.rerun : voice.levels[idx].title + " →";
     $("#copy").onclick = async () => {
       await navigator.clipboard.writeText(
@@ -598,7 +782,7 @@ $("#cases").onclick = $("#inspect").onclick = $("#sky").onclick = inspect;
 $("#project").onclick = () => {
   modal(
     ui.diskTitle,
-    `<p>Open this folder in any editor. Save your changes, then press Run here. ${flight?'Flight':'Telescope'} only hides the editor and runs your project on each external save.</p>${info.inherited?'<p>This is a copy of your working Moon project. Your flight camera still uses clean.</p>':''}<pre>${esc(info.path)}</pre><div class="row"><button id="copyPath">Copy path</button><button id="external">${external ? "Show editor" : flight?'Flight only':"Telescope only"}</button><button id="watch">${watch ? "Stop running on save" : "Run on external save"}</button></div><p>${ui.printTip} ${ui.progressSaved}</p><div class="row"><button id="switch">Change language</button>${info.wins.length ? '<button id="restore">Restore working file</button>' : ""}</div>`,
+    `<p>Open this folder in any editor. Save your changes, then press Run here. ${flight ? "Flight" : "Telescope"} only hides the editor and runs your project on each external save.</p>${info.inherited ? "<p>This is a copy of your working Moon project. Your flight camera still uses clean.</p>" : ""}<pre>${esc(info.path)}</pre><div class="row"><button id="copyPath">Copy path</button><button id="external" class="primary">${external ? "Show editor" : flight ? "Flight only" : "Telescope only"}</button><button id="watch">${watch ? "Stop running on save" : "Run on external save"}</button></div><p>${ui.printTip} ${ui.progressSaved}</p><div class="row"><button id="switch">Change language</button>${info.wins.length ? '<button id="restore">Restore working file</button>' : ""}</div>`,
   );
   $("#copyPath").onclick = async () => {
     await navigator.clipboard.writeText(info.path);
@@ -637,18 +821,42 @@ $("#project").onclick = () => {
       };
     };
 };
-let previousWatch=false;
-async function switchEditor(startRun=false){
-  if(!info || busy || !(await flush()))return;
-  if(dlg.open)dlg.close();
-  if(!external)previousWatch=watch;
-  external=!external;watch=external||previousWatch;
-  reflow(resize);diskStatus();
-  animate($('#mission'),[{opacity:.5,transform:'translateY(5px)'},{opacity:1,transform:'none'}]);
-  if(external){$('#codeBack').focus({preventScroll:true});if(startRun)await run()}
-  else {animate($('#editor'),[{opacity:.3,transform:'translateX(12px)'},{opacity:1,transform:'none'}]);editor.focus()}
+let previousWatch = false;
+async function switchEditor(startRun = false) {
+  if (!info || busy || !(await flush())) return;
+  if (dlg.open) dlg.close();
+  if (!external) previousWatch = watch;
+  external = !external;
+  watch = external || previousWatch;
+  const previous = $("#mission").getBoundingClientRect();
+  reflow(resize);
+  diskStatus();
+  if (compact.matches) jumpToCode(!external);
+  const after = $("#mission").getBoundingClientRect();
+  animate(
+    $("#mission"),
+    [
+      {
+        opacity: 0.42,
+        transform: `translate(${Math.max(-42, Math.min(42, previous.left - after.left))}px,${Math.max(-24, Math.min(24, previous.top - after.top))}px)`,
+      },
+      { opacity: 1, transform: "none" },
+    ],
+    225,
+  );
+  if (external) {
+    $("#codeBack").focus({ preventScroll: true });
+    if (startRun) await run();
+  } else {
+    animate($("#editor"), [
+      { opacity: 0.3, transform: "translateX(12px)" },
+      { opacity: 1, transform: "none" },
+    ]);
+    editor.focus();
+    editor.scrollIntoView(null, 48);
+  }
 }
-$('#codeBack').onclick=()=>switchEditor();
+$("#codeBack").onclick = () => switchEditor();
 $("#add").onclick = () => {
   modal(
     "New file",
@@ -671,7 +879,10 @@ $("#add").onclick = () => {
       hud();
       $("#message").textContent =
         stage() === 1 && lang === "py" && /^[a-zA-Z_]\w*\.py$/.test(name)
-          ? (flight ? ui.importClean.replaceAll('clean','trim') : ui.importClean).replaceAll("{module}", name.slice(0, -3))
+          ? (flight ? ui.importClean.replaceAll("clean", "trim") : ui.importClean).replaceAll(
+              "{module}",
+              name.slice(0, -3),
+            )
           : stage() === 1
             ? `Move ${book.hooks[0]} into ${name}, then import it from ${info.main}.`
             : `Write a helper in ${name}, then import it in ${info.main}.`;
@@ -681,7 +892,18 @@ $("#add").onclick = () => {
   };
 };
 $("#close").onclick = () => dlg.close();
+$("#zoom").innerHTML = icon("M3 10V4H9 M15 4H21V10 M21 14V20H15 M9 20H3V14");
+$("#zoom").onclick = () => {
+  modal(voice.title, '<div id="magnified"></div>');
+  $("#magnified").append($("#sky"));
+  paint();
+};
 dlg.onclose = () => {
+  if ($("#magnified")) {
+    $("#view").append($("#sky"));
+    $("article").replaceChildren();
+    paint();
+  }
   if (conflict) askConflict();
 };
 dlg.onclick = (e) => {
@@ -695,11 +917,11 @@ dlg.onclick = (e) => {
 function paint() {
   if (!$("#story").hidden) {
     const c = $("#movie").getContext("2d");
-    if(flight){
-      if(!ended)drawArrival(c,t,art);
-      else if(ended==='discovery')drawPhotograph(c,t-epoch,art);
-      else drawSend(c,t-epoch,art);
-      $('#line').style.opacity=ended==='discovery'?Math.max(0,Math.min(1,(t-epoch-7.85)*2)):1;
+    if (flight) {
+      if (!ended) drawArrival(c, t, art);
+      else if (ended === "discovery") drawPhotograph(c, t - epoch, art);
+      else drawSend(c, t - epoch, art);
+      $("#line").style.opacity = ended === "discovery" ? Math.max(0, Math.min(1, (t - epoch - 7.85) * 2)) : 1;
       return;
     }
     if (ended === "dawn") {
@@ -711,7 +933,7 @@ function paint() {
       return;
     }
     c.save();
-    const z = 1.04 + .016 * Math.exp(-t/4);
+    const z = 1.04 + 0.016 * Math.exp(-t / 4);
     c.translate(960, 540);
     c.scale(1.6 * z, 1.6 * z);
     c.translate(-600, -592);
@@ -719,10 +941,24 @@ function paint() {
     c.restore();
     return;
   }
-  let r = latest?.preview || latest;
-  if(latest?.preview)r={...r,loss:latest.loss};
-  if(!diversion&&r?.flight?.ordinary)r={...r,flight:r.flight.ordinary};
-  if(flight){drawFlight($('#sky').getContext('2d'),t,t-epoch,r?.level??stage(),r?.problem??tests(stage())[selected],r,diversion,art);return}
+  let r = latest?.preview || visibleResult();
+  if (branchIndex !== null && r?.flight?.branches?.[branchIndex])
+    r = { ...r, flight: { ...r.flight, ...r.flight.branches[branchIndex] } };
+  if (latest?.preview) r = { ...r, loss: latest.loss };
+  if (!diversion && r?.flight?.ordinary) r = { ...r, flight: r.flight.ordinary };
+  if (flight) {
+    drawFlight(
+      $("#sky").getContext("2d"),
+      t,
+      t - epoch,
+      r?.level ?? stage(),
+      r?.problem ?? tests(stage())[selected],
+      r,
+      diversion,
+      art,
+    );
+    return;
+  }
   optics(
     $("#sky").getContext("2d"),
     t,
@@ -733,35 +969,61 @@ function paint() {
     r?.pass,
   );
 }
-function seekColumn(j){
-  const beat=drawFlight.log?.beats[j];if(!beat)return;
-  drawFlight.hover=j;
-  if(!paused)togglePause();
-  epoch=t-.38-beat.at-beat.duration*.967;
+function seekColumn(j) {
+  const beat = drawFlight.log?.beats[j];
+  if (!beat) return;
+  drawFlight.hover = j;
+  if (!paused) togglePause();
+  epoch = t - 0.38 - beat.at - beat.duration * 0.967;
   paint();
 }
-function column(e){
-  const log=flight&&drawFlight.log,el=e.currentTarget;
-  if(!log||e.offsetY/el.clientHeight<.79)return null;
-  const i=Math.floor((1200*e.offsetX/el.clientWidth-147)*log.cols/988);
-  return i>=0&&i<log.cols&&log.beats[log.from+i]?log.from+i:null;
+function column(e) {
+  const log = flight && drawFlight.log,
+    el = e.currentTarget;
+  if (!log || e.offsetY / el.clientHeight < 0.79) return null;
+  const i = Math.floor((((1200 * e.offsetX) / el.clientWidth - 152) * log.cols) / 1020);
+  return i >= 0 && i < log.cols && log.beats[log.from + i] ? log.from + i : null;
 }
-$('#sky').addEventListener('click',e=>{
-  const j=column(e);if(j===null)return;
-  e.stopImmediatePropagation();seekColumn(j);
-},true);
-$('#sky').onpointermove=e=>{
-  const j=column(e);if(drawFlight.hover===j)return;
-  drawFlight.hover=j;e.currentTarget.style.cursor=j==null?'zoom-in':'pointer';if(paused)paint();
+$("#sky").addEventListener(
+  "click",
+  (e) => {
+    const j = column(e);
+    if (j === null) return;
+    e.stopImmediatePropagation();
+    seekColumn(j);
+  },
+  true,
+);
+$("#sky").onpointermove = (e) => {
+  const j = column(e);
+  if (drawFlight.hover === j) return;
+  drawFlight.hover = j;
+  e.currentTarget.style.cursor = j == null ? "zoom-in" : "pointer";
+  if (paused) paint();
 };
-$('#sky').onpointerleave=()=>{drawFlight.hover=null;if(paused)paint()};
-$('#sky').onkeydown=e=>{
-  if(e.key==='Enter'){e.preventDefault();inspect()}
-  if(e.key===' '){e.preventDefault();togglePause()}
-  if(!flight||!drawFlight.log||!['ArrowRight','ArrowLeft'].includes(e.key))return;
-  e.preventDefault();const beats=drawFlight.log.beats;
-  const here=beats.findIndex(b=>b.at+b.duration>t-epoch-.38);
-  seekColumn(Math.min(beats.length-1,Math.max(0,(here<0?beats.length:here)+(e.key==='ArrowRight'?1:-1))));
+$("#sky").onpointerleave = () => {
+  drawFlight.hover = null;
+  if (paused) paint();
+};
+$("#sky").onkeydown = (e) => {
+  if (e.key === "Enter") {
+    e.preventDefault();
+    inspect();
+  }
+  if (e.key === " ") {
+    e.preventDefault();
+    togglePause();
+  }
+  if (!flight || !drawFlight.log || !["ArrowRight", "ArrowLeft"].includes(e.key)) return;
+  e.preventDefault();
+  const beats = drawFlight.log.beats;
+  const here = beats.findIndex((b) => b.at + b.duration > t - epoch - 0.38);
+  seekColumn(
+    Math.min(
+      beats.length - 1,
+      Math.max(0, (here < 0 ? beats.length : here) + (e.key === "ArrowRight" ? 1 : -1)),
+    ),
+  );
 };
 let last = 0;
 function frame(ms) {
@@ -822,18 +1084,26 @@ addEventListener("beforeunload", (e) => {
 });
 addEventListener("keydown", (e) => {
   if (dlg.open || e.repeat) return;
-  if(e.ctrlKey&&e.shiftKey&&e.code==='KeyE'&&$('#story').hidden){e.preventDefault();switchEditor();return}
-  if (e.key === "Enter" && !$("#story").hidden && !e.target.matches('select,button')) {
+  if (e.ctrlKey && e.shiftKey && e.code === "KeyE" && $("#story").hidden) {
+    e.preventDefault();
+    switchEditor();
+    return;
+  }
+  if (e.key === "Enter" && !$("#story").hidden && !e.target.matches("select,button")) {
     e.preventDefault();
     start();
   } else if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && !editor.hasFocus()) run();
-  else if (e.key === 'Escape' && !(vim && editor.hasFocus())) logOpen(false);
+  else if (e.key === "Escape" && !(vim && editor.hasFocus())) logOpen(false);
 });
 const ready = (async () => {
   if (recording) document.body.classList.add("recording");
   document.title = `Far Side · ${voice.title}`;
-  document.body.classList.toggle('flight',flight);
-  if(flight)$('#sky').setAttribute('aria-label','Flight replay. Left and right to review a column, Space to pause or play, Enter to inspect.');
+  document.body.classList.toggle("flight", flight);
+  if (flight)
+    $("#sky").setAttribute(
+      "aria-label",
+      "Flight replay. Left and right to review a column, Space to pause or play, Enter to inspect.",
+    );
   book = await api("catalog");
   await Promise.all([
     ...Object.entries(images).map(([name, url]) => {
@@ -849,6 +1119,7 @@ const ready = (async () => {
   $("#line").textContent = voice.opening;
   for (const [id, lang] of Object.entries(book.languages))
     $("#language").add(new Option(lang.name + (lang.available ? "" : " · needs " + lang.requires), id));
+  $("#story").setAttribute("aria-busy", "false");
   $("#language").value = prefs.get("language") || "py";
   paint();
   if (!recording) requestAnimationFrame(frame);

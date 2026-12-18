@@ -14,7 +14,7 @@
     <button id="cases" aria-haspopup="dialog">Calls</button>
     <button id="output" aria-controls="log" aria-expanded="false">Output</button>
     <div class="space"></div>
-    <div id="transport"><button id="gust" hidden>No gust</button><button id="replay" title="Replay" aria-label="Replay" hidden></button><button id="sound" aria-label="Sound"></button><button id="pause" aria-label="Pause"></button></div>
+    <div id="transport"><button id="zoom" title="Enlarge the view" aria-label="Enlarge the view"></button><button id="gust" hidden>No gust</button><button id="replay" title="Replay" aria-label="Replay" hidden></button><button id="sound" aria-label="Sound"></button><button id="pause" aria-label="Pause"></button></div>
    </div>
    <button id="inspect" title="Inspect arguments and results" aria-haspopup="dialog"><code id="call"></code><span id="message" role="status"></span></button>
   </div>
@@ -26,12 +26,12 @@
    <p id="brief"></p>
    <nav><button id="rules">Rules</button><button id="hint">Hint</button><button id="skip" hidden>Skip practice</button><div class="space"></div><button id="project">Project</button></nav>
   </section>
-  <div id="bar"><div id="tabs" aria-label="Project files"></div><button id="add" title="New file" aria-label="New file">+</button><div class="space"></div><button id="vim" role="switch" aria-label="Vim" aria-checked="false">Vim<i></i></button></div>
+  <div id="bar"><div id="tabs" aria-label="Project files"></div><select id="fileMenu" aria-label="Project files" hidden></select><button id="add" title="New file" aria-label="New file">+</button><div class="space"></div><button id="vim" role="switch" aria-label="Vim" aria-checked="false">Vim<i></i></button></div>
   <div id="editor"></div><pre id="error" role="alert" tabindex="0" hidden></pre>
-  <footer><span id="mode"></span><span id="pos"></span><span id="saveState"></span><div class="space"></div><button id="run" class="primary">Run <small>Ctrl + Enter</small></button><button id="next" class="primary" hidden>Next →</button></footer>
+  <footer><button id="jump" aria-label="Jump to code">Code</button><span id="mode"></span><span id="pos"></span><span id="saveState"></span><div class="space"></div><button id="run" class="primary">Run <small>Ctrl + Enter</small></button><button id="next" class="primary" hidden>Next →</button></footer>
  </section>
 </section>
-<section id="story"><canvas id="movie" width="1920" height="1080"></canvas><div class="shade"></div>
+<section id="story" aria-busy="true"><canvas id="movie" width="1920" height="1080"></canvas><div class="shade"></div>
  <div id="intro"><h2></h2><p id="line"></p><div id="start"><select id="language" aria-label="Language"></select><button id="begin" class="primary">Begin →</button><button id="other"></button></div></div>
 </section>
 </main>

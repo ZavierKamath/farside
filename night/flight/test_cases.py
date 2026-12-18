@@ -40,7 +40,9 @@ def brute(case):
     # Enumerate whole flights even on diverted skies. A backup may disagree
     # with the submitted flight only AFTER the gust, so group by shared prefix.
     n = len(case["args"][1])
-    gusts = [i for i, g in enumerate(case["args"][-1]) if g] if case["level"] == 6 else []
+    gusts = (
+        [i for i, g in enumerate(case["args"][-1]) if g] if case["level"] == 6 else []
+    )
     ordinary = {}
     backups = {}
     for cmds in product((-1, 0, 1), repeat=n):
@@ -99,7 +101,9 @@ class FlightCases(unittest.TestCase):
         self.assertEqual(len(commands), len(answer))
         self.assertEqual(commands[: i + 1], answer[: i + 1])
         self.assertEqual(flight["recovery"][:i], path[:i])
-        self.assertEqual(replay(case, commands, i), (flight["score"], flight["recovery"]))
+        self.assertEqual(
+            replay(case, commands, i), (flight["score"], flight["recovery"])
+        )
 
     def test_brute_force(self):
         for level in (2, 5, 6):
@@ -116,7 +120,9 @@ class FlightCases(unittest.TestCase):
                     for cmds in product((-1, 0, 1), repeat=n):
                         actual = simulate(level, case, list(cmds))
                         self.assertEqual(actual["score"], scores.get(cmds), cmds)
-                        self.assertEqual(verdict(case, list(cmds)), scores.get(cmds) == best, cmds)
+                        self.assertEqual(
+                            verdict(case, list(cmds)), scores.get(cmds) == best, cmds
+                        )
             self.assertTrue(tied, level)
 
     def test_story(self):
@@ -141,9 +147,9 @@ class FlightCases(unittest.TestCase):
         for cmds, value in plain.items():
             if value == best_plain:
                 flight = simulate(6, pilot, list(cmds))
-                self.assertEqual(flight['crash'],4)
-                self.assertEqual(flight['ordinary']['score'],59)
-                self.assertEqual(flight['diversion'][-1],4)
+                self.assertEqual(flight["crash"], 4)
+                self.assertEqual(flight["ordinary"]["score"], 59)
+                self.assertEqual(flight["diversion"][-1], 4)
                 self.assertFalse(verdict(pilot, list(cmds)))
                 detail = explain(6, SETS[6][6], list(cmds))
                 for text in ("59", "Gust at 3", "15 + 6 + 28 = 49", "53"):
@@ -191,7 +197,10 @@ class FlightCases(unittest.TestCase):
             self.assertIn(text, detail)
         # The pulse reaches lane 1. A gust pushes back to lane 0, where a
         # mandatory coast would leave the sky one column later.
-        lost = {"level": 6, "args": [0, [[0, 0, 0], [-1, 0, 0]], [[1] * 3, [1] * 3], 2, [-1, 0]]}
+        lost = {
+            "level": 6,
+            "args": [0, [[0, 0, 0], [-1, 0, 0]], [[1] * 3, [1] * 3], 2, [-1, 0]],
+        }
         result = simulate(6, lost, [1, 0])
         self.assertEqual((result["worst"], result["crash"]), (0, 1))
         self.assertIn("Must coast at 1", explain(6, lost, [1, 0]))
@@ -212,7 +221,12 @@ class FlightCases(unittest.TestCase):
                 self.assertTrue(explain(level, case, answer))
             if level in (2, 5, 6):
                 cmds = case["expected"]
-                for answer in (cmds[:-1], cmds + [0], [2] + cmds[1:], [False] + cmds[1:]):
+                for answer in (
+                    cmds[:-1],
+                    cmds + [0],
+                    [2] + cmds[1:],
+                    [False] + cmds[1:],
+                ):
                     self.assertFalse(verdict(case, answer))
 
 

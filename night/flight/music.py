@@ -36,7 +36,11 @@ CEILING_DBTP = -1.5
 PHOTO_SECONDS = 14.0
 ENDING_SECONDS = 9.0
 
-DIR = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parent / "reels"
+DIR = (
+    Path(sys.argv[1])
+    if len(sys.argv) > 1
+    else Path(__file__).resolve().parent / "reels"
+)
 OUT = DIR / "music.wav"
 rng = np.random.default_rng(2039)
 clock = time.time()
@@ -80,6 +84,9 @@ SEND = parts[6].first("send")
 if SEND is None or SEND < PHOTO:
     SEND = PHOTO + PHOTO_SECONDS
 SEND = float(min(SEND, END))
+# The photo cue begins the passage through cloud. The aperture closes on
+# frame 187 of this shot, once the lake is entirely in view.
+PHOTO = min(PHOTO + 187 / FPS, SEND)
 
 # A solved job adds its voice a breath after the updraft, for good.
 UNLOCK = [0.0] * 8
@@ -111,7 +118,9 @@ def design(f, btype="lowpass", order=2):
     f = tuple(float(np.clip(x, 10, R / 2 - 200)) for x in np.atleast_1d(f))
     key = (f, btype, order)
     if key not in _filters:
-        _filters[key] = butter(order, f if len(f) > 1 else f[0], fs=R, output="sos", btype=btype)
+        _filters[key] = butter(
+            order, f if len(f) > 1 else f[0], fs=R, output="sos", btype=btype
+        )
     return _filters[key]
 
 
@@ -163,7 +172,11 @@ WINDS = {
     # (harmonic, gain); breath level; attack seconds
     "flute": ([(1, 1), (2, 0.2), (3, 0.075), (4, 0.03), (5, 0.012)], 0.055, 0.06),
     "alto": ([(1, 1), (2, 0.32), (3, 0.12), (4, 0.05), (5, 0.02)], 0.07, 0.075),
-    "clarinet": ([(1, 1), (2, 0.04), (3, 0.4), (4, 0.03), (5, 0.19), (7, 0.08), (9, 0.035)], 0.018, 0.085),
+    "clarinet": (
+        [(1, 1), (2, 0.04), (3, 0.4), (4, 0.03), (5, 0.19), (7, 0.08), (9, 0.035)],
+        0.018,
+        0.085,
+    ),
 }
 
 
@@ -176,7 +189,9 @@ def blow(when, n, d, v, p=0.0, kind="flute", prev=None, send=0.5):
     ratio = np.ones_like(tt)
     if prev is not None:
         ratio = (pitch(prev) / f) ** np.exp(-tt / 0.038)
-    depth = 0.0058 * np.clip((tt - 0.24) / 0.6, 0, 1) * (0.5 if kind == "clarinet" else 1)
+    depth = (
+        0.0058 * np.clip((tt - 0.24) / 0.6, 0, 1) * (0.5 if kind == "clarinet" else 1)
+    )
     rate = 5.0 + rng.uniform(-0.25, 0.25)
     fr = f * ratio * (1 + depth * np.sin(TAU * rate * tt + rng.uniform(0, TAU)))
     ph = TAU * np.cumsum(fr) / R
@@ -188,7 +203,9 @@ def blow(when, n, d, v, p=0.0, kind="flute", prev=None, send=0.5):
             gain = g * (1 + 0.6 * lowness * (h > 1)) if kind != "clarinet" else g
             y += (gain * np.sin(h * ph + 0.3 * h)).astype(np.float32)
     y = band(y, min(9000, f * 7))
-    air = band(noise(len(t)), [f * 0.9, min(f * 5, 12000)], "bandpass") * slow_wobble(len(t), 9, 0.25)
+    air = band(noise(len(t)), [f * 0.9, min(f * 5, 12000)], "bandpass") * slow_wobble(
+        len(t), 9, 0.25
+    )
     y += air * (breath * 6 * (1 + lowness))
     if prev is None and kind != "clarinet":
         m = min(len(t), round(R * 0.05))
@@ -234,10 +251,16 @@ def harp_tone(n, bright):
         total += amp
         d = tau / (1 + 0.75 * (k - 1))
         beat = 0.9 + 0.1 * np.cos(TAU * 0.35 * k * t + k)
-        y += (amp * np.exp(-t / d) * beat * np.sin(TAU * fk * t + 0.5 * k)).astype(np.float32)
+        y += (amp * np.exp(-t / d) * beat * np.sin(TAU * fk * t + 0.5 * k)).astype(
+            np.float32
+        )
     y /= max(total, 1e-6)
     m = min(len(t), round(R * 0.03))
-    y[:m] += band(noise(m), [900, 4200 + 2000 * bright], "bandpass") * np.exp(-t[:m] * 260) * 0.12
+    y[:m] += (
+        band(noise(m), [900, 4200 + 2000 * bright], "bandpass")
+        * np.exp(-t[:m] * 260)
+        * 0.12
+    )
     y *= 1 - np.exp(-t / 0.0018)
     body = band(y, [180, 420], "bandpass") * 0.5
     _harp[key] = (y + body).astype(np.float32)
@@ -299,7 +322,13 @@ BELLS = {
     # partial ratio, gain, decay in seconds
     "glass": [(1, 1, 1.6), (2.32, 0.18, 0.45), (4.25, 0.08, 0.16), (6.8, 0.035, 0.05)],
     "kalimba": [(1, 1, 0.75), (5.4, 0.13, 0.07), (8.9, 0.05, 0.03)],
-    "celesta": [(1, 1, 1.1), (2, 0.12, 0.35), (3.0, 0.05, 0.16), (4.07, 0.10, 0.10), (8.2, 0.03, 0.02)],
+    "celesta": [
+        (1, 1, 1.1),
+        (2, 0.12, 0.35),
+        (3.0, 0.05, 0.16),
+        (4.07, 0.10, 0.10),
+        (8.2, 0.03, 0.02),
+    ],
 }
 
 
@@ -337,7 +366,9 @@ def burner(when, d, v, p=-0.1):
     flick = slow_wobble(n, 14, 0.22) * slow_wobble(n, 3, 0.12)
     roar = band(noise(n), 1300, order=2) + 0.9 * band(noise(n), [55, 240], "bandpass")
     hiss = band(noise(n), [3500, 9500], "bandpass") * 0.08
-    env = np.clip(t / 0.07, 0, 1) ** 1.5 * np.where(t > d, np.exp(-np.maximum(t - d, 0) / 0.12), 1.0)
+    env = np.clip(t / 0.07, 0, 1) ** 1.5 * np.where(
+        t > d, np.exp(-np.maximum(t - d, 0) / 0.12), 1.0
+    )
     y = (roar * flick + hiss) * env
     whump = np.sin(TAU * (38 * t + 3.5 * (1 - np.exp(-14 * t)))) * np.exp(-t * 9) * 0.9
     y += whump
@@ -355,14 +386,22 @@ def thunder(when, v, p, near=0.0):
     for _ in range(int(5 + 4 * rng.uniform())):
         at = rng.uniform(0, 1.8)
         a = rng.uniform(0.3, 1.0)
-        env += (a * np.clip((t - at) / 0.12, 0, 1) * np.exp(-np.maximum(t - at, 0) / rng.uniform(0.5, 1.6))).astype(
-            np.float32
-        )
+        env += (
+            a
+            * np.clip((t - at) / 0.12, 0, 1)
+            * np.exp(-np.maximum(t - at, 0) / rng.uniform(0.5, 1.6))
+        ).astype(np.float32)
     env *= np.exp(-t / 2.6) * fade(t, 0.15, 1.5)
     cut = 140 + 260 * near
     for side in (-1, 1):
         y = band(noise(n), cut, order=2) + 0.5 * band(noise(n), [28, 90], "bandpass")
-        add(when + 0.03 * (side > 0), y * env, v, float(np.clip(p + 0.45 * side, -1, 1)), 0.25)
+        add(
+            when + 0.03 * (side > 0),
+            y * env,
+            v,
+            float(np.clip(p + 0.45 * side, -1, 1)),
+            0.25,
+        )
     if near > 0.3:
         m = round(R * 0.35)
         crack = band(noise(m), [350, 3200], "bandpass") * np.exp(-t[:m] * 14)
@@ -401,7 +440,13 @@ def ripple(when, v):
         t = seconds(0.06)
         f0 = rng.uniform(700, 1100)
         y = np.sin(TAU * f0 * (t + 9 * t * t)) * np.exp(-t * 70)
-        add(when + k * rng.uniform(0.05, 0.11), y * fade(t, 0.002, 0.02), v * 0.7**k, rng.uniform(-0.3, 0.3), 0.6)
+        add(
+            when + k * rng.uniform(0.05, 0.11),
+            y * fade(t, 0.002, 0.02),
+            v * 0.7**k,
+            rng.uniform(-0.3, 0.3),
+            0.6,
+        )
 
 
 def shutter(when, v, room=1.0):
@@ -422,7 +467,12 @@ def shutter(when, v, room=1.0):
     # The film advance: a lever stroke over a ratchet.
     for j in range(9):
         at = when + 0.52 + 0.034 * j + 0.004 * rng.uniform()
-        tickle(at, 2400 + 300 * (j % 2), v * 0.22 * (0.6 + 0.4 * np.sin(np.pi * j / 8)), 900)
+        tickle(
+            at,
+            2400 + 300 * (j % 2),
+            v * 0.22 * (0.6 + 0.4 * np.sin(np.pi * j / 8)),
+            900,
+        )
     t = seconds(0.34)
     whirr = band(noise(len(t)), [700, 2600], "bandpass") * fade(t, 0.05, 0.1)
     add(when + 0.52, whirr, v * 0.05, 0.15, 0.1 * room)
@@ -435,15 +485,23 @@ def keybank(count, crisp):
         t = seconds(0.11)
         n = len(t)
         f0 = rng.uniform(160, 240) * (1.25 if crisp else 1)
-        body = 0.5 * np.sin(TAU * f0 * t) * np.exp(-t * 75) + 0.2 * np.sin(TAU * f0 * 2.7 * t) * np.exp(-t * 130)
+        body = 0.5 * np.sin(TAU * f0 * t) * np.exp(-t * 75) + 0.2 * np.sin(
+            TAU * f0 * 2.7 * t
+        ) * np.exp(-t * 130)
         top = band(noise(n), [2200, 7500], "bandpass") * np.exp(-t * 650)
         lag = round(R * rng.uniform(0.006, 0.012))
         bottom = np.zeros(n, np.float32)
-        bottom[lag:] = band(noise(n - lag), [350, 1700], "bandpass") * np.exp(-t[: n - lag] * 110)
+        bottom[lag:] = band(noise(n - lag), [350, 1700], "bandpass") * np.exp(
+            -t[: n - lag] * 110
+        )
         y = body + (0.9 if crisp else 0.55) * top + (0.6 if crisp else 0.9) * bottom
         if crisp:  # the key coming back up
             up = round(R * rng.uniform(0.055, 0.075))
-            y[up:] += 0.35 * band(noise(n - up), [2500, 8000], "bandpass") * np.exp(-t[: n - up] * 700)
+            y[up:] += (
+                0.35
+                * band(noise(n - up), [2500, 8000], "bandpass")
+                * np.exp(-t[: n - up] * 700)
+            )
         y *= fade(t, 0.0004, 0.02)
         bank.append((y / np.abs(y).max()).astype(np.float32))
     return bank
@@ -576,7 +634,9 @@ PATTERNS = {  # (eighth, voice) where -1 is the bass and 10+ is an octave up
     "high": [(0, -1), (1, 2), (2, 13), (3, 3), (4, 12), (5, 1)],
     "still": [(0, -1), (2, 1), (3, 3), (5, 12)],
     "storm": [(0, -1), (1, 0), (2, 2), (3, -1), (4, 3), (5, 1)],
-    "squall": [(e / 2, q) for e, q in enumerate([-1, 0, 2, 3, 12, 3, 2, 0, -1, 1, 3, 12])],
+    "squall": [
+        (e / 2, q) for e, q in enumerate([-1, 0, 2, 3, 12, 3, 2, 0, -1, 1, 3, 12])
+    ],
 }
 
 
@@ -621,7 +681,9 @@ def score_part(part):
     stormy = STORMY[i]
     chords = STORM if stormy else LYDIAN
     theme, answer, counter = (
-        (STORM_THEME, STORM_ANSWER, STORM_COUNTER) if stormy else (THEME, ANSWER, COUNTER)
+        (STORM_THEME, STORM_ANSWER, STORM_COUNTER)
+        if stormy
+        else (THEME, ANSWER, COUNTER)
     )
     lead, second = VOICES[i]
     low = "alto" if lead == "clarinet" else "clarinet"
@@ -688,7 +750,12 @@ def score_part(part):
         # 3. Route: a synth bass that knows where it's going.
         if on(3, at) and not to_photo:
             sub(at, bass, 2.6 * e8, 0.11 * level)
-            sub(at + 3 * e8, bass + (7 if bass + 7 < 52 else -5), 1.4 * e8, 0.075 * level)
+            sub(
+                at + 3 * e8,
+                bass + (7 if bass + 7 < 52 else -5),
+                1.4 * e8,
+                0.075 * level,
+            )
             sub(at + 5 * e8, bass + 12, 0.8 * e8, 0.05 * level)
 
         # 4. Shutter: still glints of light, high up.
@@ -707,20 +774,43 @@ def score_part(part):
         for e, q in zip((1, 2, 4, 5), (2, 3, 1, 12)):
             tt = at + e * e8
             if on(6, tt) and not to_photo:
-                bell(tt, tone(chord, q) + 24, (0.03 if e == 1 else 0.022) * level, 0.4 * np.sin(e + j), 1.4, "kalimba", 0.35)
+                bell(
+                    tt,
+                    tone(chord, q) + 24,
+                    (0.03 if e == 1 else 0.022) * level,
+                    0.4 * np.sin(e + j),
+                    1.4,
+                    "kalimba",
+                    0.35,
+                )
 
         # Weather.
-        if stormy and not to_photo and j % 3 == 1 and rng.uniform() < (0.45 if i == 4 else 0.8):
+        if (
+            stormy
+            and not to_photo
+            and j % 3 == 1
+            and rng.uniform() < (0.45 if i == 4 else 0.8)
+        ):
             near = 0.0 if i == 4 else rng.uniform(0.2, 0.8)
-            thunder(at + rng.uniform(0, bar), (0.07 if i == 4 else 0.12) * (0.6 + 0.4 * rng.uniform()),
-                    rng.uniform(-0.6, 0.6), near)
+            thunder(
+                at + rng.uniform(0, bar),
+                (0.07 if i == 4 else 0.12) * (0.6 + 0.4 * rng.uniform()),
+                rng.uniform(-0.6, 0.6),
+                near,
+            )
         if TEXTURE[i] == "squall" and not to_photo and j % 4 == 2:
             side = rng.choice([-1, 1])
             gust(at + rng.uniform(0, bar * 0.5), 0.05, -0.7 * side, 0.7 * side, 1.8)
 
         # The last bar before the photograph swells into the shutter.
         if to_photo:
-            pad(at - 0.4 * bar, [46, 53, 57, 60, 64, 69], PHOTO - at + 0.4 * bar + 0.08, 0.06, 0.6)
+            pad(
+                at - 0.4 * bar,
+                [46, 53, 57, 60, 64, 69],
+                PHOTO - at + 0.4 * bar + 0.08,
+                0.06,
+                0.6,
+            )
 
     if i == 3 and part.length > 20:  # the first anvil, very far away
         thunder(part.end - 7, 0.035, 0.6, 0.0)
@@ -732,9 +822,13 @@ def updraft(when):
     """A solve: the harp climbs the chord like warm air, the burner breathes."""
     bass, voicing = chord_at(when)
     tones = sorted({(m - 60) % 12 + 60 for m in voicing + [bass]})
-    run = [m for m in tones + [x + 12 for x in tones] + [x + 24 for x in tones] if m >= 62][:9]
+    run = [
+        m for m in tones + [x + 12 for x in tones] + [x + 24 for x in tones] if m >= 62
+    ][:9]
     for q, m in enumerate(run):
-        harp(when + 0.055 * q + 0.004 * q * q, m, 0.09 + 0.008 * q, -0.45 + 0.1 * q, 0.5)
+        harp(
+            when + 0.055 * q + 0.004 * q * q, m, 0.09 + 0.008 * q, -0.45 + 0.1 * q, 0.5
+        )
     top = run[-1]
     bell(when + 0.6, top + 12, 0.04, 0.4, 3.2, "glass", 0.7)
     blow(when + 0.45, top, 1.7, 0.07, 0.2, "flute", None, 0.65)
@@ -770,7 +864,12 @@ def foley(part):
             if rng.uniform() < 0.14:
                 keystroke(at + jitter, SPACE_BANK, 0.034, 0.12)
             else:
-                keystroke(at + jitter, TYPE_BANK, rng.uniform(0.028, 0.045), rng.uniform(0.05, 0.3))
+                keystroke(
+                    at + jitter,
+                    TYPE_BANK,
+                    rng.uniform(0.028, 0.045),
+                    rng.uniform(0.05, 0.3),
+                )
         elif kind == "click":
             mouse(at)
         elif kind == "miss":
@@ -814,8 +913,18 @@ def photograph():
         "alto",
         send=0.7,
     )
-    for q, (dt, m) in enumerate([(2.4, 89), (4.6, 84), (7.1, 93), (8.8, 86), (10.3, 88)]):
-        bell(PHOTO + dt * s, m, 0.02, [-0.7, 0.6, -0.4, 0.75, -0.2][q], 3.6, "glass", 0.85)
+    for q, (dt, m) in enumerate(
+        [(2.4, 89), (4.6, 84), (7.1, 93), (8.8, 86), (10.3, 88)]
+    ):
+        bell(
+            PHOTO + dt * s,
+            m,
+            0.02,
+            [-0.7, 0.6, -0.4, 0.75, -0.2][q],
+            3.6,
+            "glass",
+            0.85,
+        )
 
 
 def ending():
@@ -843,13 +952,30 @@ def ending():
         drum(at, 0.07)
     phrase(SEND, [(69, 0, 2), (78, 2, 4)], e8, 0.12, 0.08, "flute", send=0.6)
     tail = max(1.0, END - SEND - bb - 1.4)
-    phrase(SEND + bb, [(80, 0, 2), (78, 2, 1), (76, 3, tail / e8)], e8, 0.11, 0.08, "flute", send=0.65)
-    phrase(SEND, [(57, 0, 6), (59, 6, 3), (57, 9, max(3, (tail - 0.5) / e8))], e8, 0.06, -0.45, "clarinet")
+    phrase(
+        SEND + bb,
+        [(80, 0, 2), (78, 2, 1), (76, 3, tail / e8)],
+        e8,
+        0.11,
+        0.08,
+        "flute",
+        send=0.65,
+    )
+    phrase(
+        SEND,
+        [(57, 0, 6), (59, 6, 3), (57, 9, max(3, (tail - 0.5) / e8))],
+        e8,
+        0.06,
+        -0.45,
+        "clarinet",
+    )
     # "It's for skipping. When you find the water."
     ts = min(SEND + bb + 1.0, END - 2.6)
     if ts > SEND:
         for q, (dt, m) in enumerate(zip(SKIP, [81, 86, 88, 90, 93, 95])):
-            bell(ts + dt * 1.25, m, 0.045 * 0.84**q, 0.5 - 0.2 * q, 2.2, "celesta", 0.65)
+            bell(
+                ts + dt * 1.25, m, 0.045 * 0.84**q, 0.5 - 0.2 * q, 2.2, "celesta", 0.65
+            )
             ripple(ts + dt * 1.25 + 0.01, 0.012 * 0.8**q)
         ripple(ts + SKIP[-1] * 1.25 + 0.35, 0.02)
 
@@ -875,7 +1001,11 @@ def sky():
     order = np.argsort(knots_t, kind="stable")
     kt = np.array(knots_t)[order]
     kv = np.array(knots)[order]
-    lo_f, hi_f, rn_f = design([70, 420], "bandpass"), design([800, 3000], "bandpass"), design([2500, 9000], "bandpass")
+    lo_f, hi_f, rn_f = (
+        design([70, 420], "bandpass"),
+        design([800, 3000], "bandpass"),
+        design([2500, 9000], "bandpass"),
+    )
     drop_f = design([1200, 5000], "bandpass")
     states = {}
     hop = R * 10
@@ -889,7 +1019,9 @@ def sky():
         tt = np.arange(s, e) / R
         lv = [np.interp(tt, kt, kv[:, c]).astype(np.float32) for c in range(3)]
         for ch in range(2):
-            gst = np.interp(tt / 0.5, np.arange(len(gusts[ch])), gusts[ch]).astype(np.float32)
+            gst = np.interp(tt / 0.5, np.arange(len(gusts[ch])), gusts[ch]).astype(
+                np.float32
+            )
             parts_out = []
             for name, f in (("lo", lo_f), ("hi", hi_f), ("rn", rn_f)):
                 x = noise(e - s)
@@ -918,7 +1050,10 @@ def sky():
 # ---------------------------------------------------------------- render
 
 for part in parts:
-    print(f"Scoring part {part.index}  {part.start:7.2f}s  {part.length:6.2f}s", flush=True)
+    print(
+        f"Scoring part {part.index}  {part.start:7.2f}s  {part.length:6.2f}s",
+        flush=True,
+    )
     score_part(part)
 grid.sort(key=lambda g: g[0])
 for part in parts:
@@ -934,7 +1069,11 @@ sky()
 print("Reverb", flush=True)
 t = seconds(3.8)
 for ch in range(2):
-    ir = rng.standard_normal(len(t)).astype(np.float32) * np.exp(-t * 1.9) * fade(t, 0.06, 0.9)
+    ir = (
+        rng.standard_normal(len(t)).astype(np.float32)
+        * np.exp(-t * 1.9)
+        * fade(t, 0.06, 0.9)
+    )
     ir = band(band(ir, 4800), 140, "highpass")
     ir /= np.linalg.norm(ir)
     hop = R * 20
@@ -958,7 +1097,9 @@ mix[:, : R // 4] *= np.linspace(0, 1, R // 4, dtype=np.float32) ** 2
 if 2 < PHOTO < END - 2:
     a, b = max(0, round(R * (PHOTO + 0.1))), min(size, round(R * (PHOTO + 1.6)))
     tt = np.arange(a, b, dtype=np.float64) / R - PHOTO
-    w = np.where(tt < 0.25, (tt - 0.1) / 0.15, np.where(tt < 0.7, 1.0, 1 - (tt - 0.7) / 0.9))
+    w = np.where(
+        tt < 0.25, (tt - 0.1) / 0.15, np.where(tt < 0.7, 1.0, 1 - (tt - 0.7) / 0.9)
+    )
     w = np.sin(np.clip(w, 0, 1) * np.pi / 2) ** 2
     mix[:, a:b] *= (1 - 0.85 * w).astype(np.float32)
 if PHOTO < END - 1:
@@ -970,7 +1111,14 @@ mix[:, -tail:] *= np.linspace(1, 0, tail, dtype=np.float32) ** 1.6
 
 K1 = np.array(
     [
-        [1.53512485958697, -2.69169618940638, 1.19839281085285, 1.0, -1.69065929318241, 0.73248077421585],
+        [
+            1.53512485958697,
+            -2.69169618940638,
+            1.19839281085285,
+            1.0,
+            -1.69065929318241,
+            0.73248077421585,
+        ],
         [1.0, -2.0, 1.0, 1.0, -1.99004745483398, 0.99007225036621],
     ]
 )
@@ -1042,7 +1190,9 @@ for ch in range(2):
     for s in range(0, size, R * 20):
         seg = mix[ch, s : s + R * 20]
         dither = rng.uniform(-0.5, 0.5, len(seg)) + rng.uniform(-0.5, 0.5, len(seg))
-        pcm[s : s + len(seg), ch] = np.clip(np.rint(seg * 32767 + dither), -32768, 32767)
+        pcm[s : s + len(seg), ch] = np.clip(
+            np.rint(seg * 32767 + dither), -32768, 32767
+        )
 write(OUT, R, pcm)
 print(
     f"Wrote {OUT}  {frames} frames  {pcm.shape[0]} samples  {pcm.shape[0] / R:.2f}s  "

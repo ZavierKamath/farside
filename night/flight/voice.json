@@ -1,8 +1,8 @@
 {
   "title": "Above the Lake",
-  "opening": "Years later, a balloon falls into the gold clouds of Puddle. Nobody is aboard, and a call from home would take years to arrive. It flies on the code Zavier sent.",
+  "opening": "Before launch, Zavier rehearses the code against the flight it will fly. Years later, a balloon falls into the gold clouds of Puddle. Nobody is aboard, and a call from home would take years to arrive. It flies on the code Zavier sent.",
   "discovery": "Last light. The camera clicks once. Zavier always pictured a gray puddle. Under the last cloud lies a gold lake, so still that the first stars show in it.",
-  "ending": "The photo waits under Zavier's thumbprint for a sail home. On the Moon, Noor's stone still sits on his notebook. Nobody knows yet.",
+  "ending": "The photo waits in the flight recorder, under Zavier's thumbprint, for its sail home. On the Moon, Noor's stone still sits on his notebook. Nobody knows yet.",
   "levels": [
     {
       "title": "Hold the lane",
@@ -43,7 +43,7 @@
     {
       "title": "Something dark",
       "brief": "Evening. The cloud thins, and the camera sees a dark patch below. Write `basin(image)`: find the biggest dark region that doesn't touch the edge of the picture.",
-      "rules": "`image` is a grid of 0s and 1s, with 1 for dark. Two dark cells are joined if they share a side, not just a corner. A region is a group of joined dark cells. Ignore every region that touches the edge, since it may go on past the picture. Return the cells of the biggest region left, as flat indices `row * width + col`, sorted. If two tie, take the one with the smallest index. Return `[]` if there are none. Up to 64 by 64.\nOn the story flights, the scan is 9 wide and 6 tall, and it lies over the pass: its 9 columns are the flight's columns, and its 4 inner rows are lanes 0 to 3.\nExample: `basin([[1, 1, 0, 0], [1, 0, 0, 0], [0, 0, 1, 0], [0, 0, 0, 0]])` returns `[10]`. The corner region is bigger, but it touches the edge. The lone cell is row 2, column 2: 2 * 4 + 2 = 10.",
+      "rules": "`image` is a grid of 0s and 1s, with 1 for dark. Two dark cells are joined if they share a side, not just a corner. A region is a group of joined dark cells. Ignore every region that touches the edge, since it may go on past the picture. Return the cells of the biggest region left, as flat indices `row * width + col`, sorted. If two tie, take the one with the smallest index. Return `[]` if there are none. Up to 64 by 64.\nOn the story flights, the scan is 9 wide and 6 tall. The camera hangs tilted forward, so the higher the balloon flies, the farther ahead the strip of ground it sees. The flight computer draws each lane's predicted sightline onto the map. So the scan's 9 columns are the flight's columns, and its 4 inner rows are lanes 0 to 3. The top row is the highest lane, looking farthest ahead.\nExample: `basin([[1, 1, 0, 0], [1, 0, 0, 0], [0, 0, 1, 0], [0, 0, 0, 0]])` returns `[10]`. The corner region is bigger, but it touches the edge. The lone cell is row 2, column 2: 2 * 4 + 2 = 10.",
       "hint": "Find each region by spreading from one dark cell to its dark neighbors, with a list of cells still to visit. Mark cells as you go, and note if any of them is on the edge.",
       "win": "A dark shape, all inside the frame. It could be the shadow of a cloud. But the clouds move, and it stays put.",
       "fail": "The camera fixes on the edge of something it can't see whole.",
@@ -61,7 +61,7 @@
     {
       "title": "Last light",
       "brief": "The sun touches the horizon. The air turns restless, and one gust may come. Write `pilot(start, wind, light, fuel, gust)`: plan a pass that still collects the most light in the worst case.",
-      "rules": "Same flight as `survey`: same `trim`, fuel and settling. `gust[i]` is -1, 0 or 1. At most once, at a column where `gust[i]` isn't 0, a gust pushes the balloon `gust[i]` more lanes, after the wind and before the camera collects. That column collects light in the new lane. If the gust pushes the balloon out of the sky, it's lost.\nFrom the next column on, the balloon knows the gust has come. It flies the best `survey` it can from there, with the fuel left. If the command at the gust's column was a pulse, it settles with a 0 first, then calls `survey`.\nSo a plan has several endings: no gust, or a gust at any one gusty column. Every ending must survive. A plan is worth its worst ending. Return the plan with the best worst ending, as the commands for the flight with no gust. Any best plan counts. Up to 48 columns, 6 lanes, fuel up to 16.\nExample: `pilot(1, [[0, 0, 0], [0, 0, 0]], [[3, 1, 0], [3, 1, 0]], 1, [0, -1])` returns `[0, 0]`. `survey` would climb to lane 0 for 6, but the gust at column 1 would push it out of the top of the sky. `[0, 0]` collects 2 with no gust and 4 with it, so it's worth 2.",
+      "rules": "Same flight as `survey`: same `trim`, fuel and settling. `gust[i]` is -1, 0 or 1.\nAt most one gust comes, at a column where `gust[i]` isn't 0. It pushes the balloon `gust[i]` more lanes, after the wind and before the camera collects. That column collects light in the new lane. If the gust pushes the balloon out of the sky, it's lost.\nAfter the gust, the balloon knows. From the next column, your `survey` flies the rest with the fuel left. If the gust's column was a pulse, the balloon settles with a 0 first.\nSo a plan has several endings: no gust, or a gust at any one gusty column. Every ending must survive. A plan is worth its worst ending.\nReturn the plan with the best worst ending, as the commands for the flight with no gust. Any best plan counts. Up to 48 columns, 6 lanes, fuel up to 16.\nOn the first story flight, five columns are gusty, and your `survey` flies all five gust endings. The warmup's plain `survey` plan sinks to lane 3 at column 4, and a +1 gust there blows it off the bottom of the sky.\nExample: `pilot(1, [[0, 0, 0], [0, 0, 0]], [[3, 1, 0], [3, 1, 0]], 1, [0, -1])` returns `[0, 0]`. `survey` would climb to lane 0 for 6, but the gust at column 1 would push it out of the top of the sky. `[0, 0]` collects 2 with no gust and 4 with it, so it's worth 2.",
       "hint": "Keep the best worst score from each column, lane, fuel left, settling, and whether the gust can still come. For each command, the gust either comes now or waits. Take the worse of the two, then pick the best command.",
       "win": "Every ending survives. The balloon sinks below the last cloud into the last gold light, and the camera opens.",
       "fail": "The gust comes where the plan left no way out. The balloon tips out of the sky.",
@@ -72,11 +72,11 @@
     "0": {
       "title": "Feel the wind",
       "brief": "Before the real job. The air is quiet and the sky is wide. Change `trim(lane, command, wind)` to add the wind in the lane you enter.",
-      "rules": "Lane 0 is the top. `command` is -1 to burn and rise, 0 to coast, or 1 to vent and sink. `wind` has one number per lane: how many lanes the air there pushes you, positive down. Add `command` to `lane`, then add the wind in that new lane. No storms or edges here.\nExample: `trim(1, 0, [0, 1, 0])` returns `2`. The balloon coasts in lane 1, and the wind there pushes it down one.",
-      "hint": "Find the lane you enter first. Then look up `wind` at that lane, not the lane you started in.",
+      "rules": "Lane 0 is the top. `command` is -1 to burn and rise, 0 to coast, or 1 to vent and sink. `wind` has one number per lane: how many lanes the air there pushes you, positive down. Add `command` to `lane` to get the lane you enter. Then add `wind[lane + command]`, the wind in that lane, not `wind[lane]`. No storms or edges here.\nExample: `trim(0, 1, [0, 1, 0])` returns `2`. The balloon vents into lane 1, and the wind there pushes it down one.",
+      "hint": "Find the lane you enter first. Then add `wind[lane + command]`, not `wind[lane]`.",
       "win": "Lane 2. The code felt the push. Lower down there are storms, and the sky has a top and a bottom.",
       "fail": "The balloon ends a lane off. The wind pushed, and the code didn't count it.",
-      "nudge": "One change: add `wind` at the entered lane. The full job adds storms and the edges of the sky."
+      "nudge": "One change: add `wind[lane + command]`. The full job adds storms and the edges of the sky."
     },
     "1": {
       "title": "One front",
@@ -138,6 +138,10 @@
     "disk": "Every tool lives in an ordinary file. Open the folder in any editor. When you save, the flight runs it again.",
     "badCode": "Your code has an error, so it didn't run. The flight kept your last working version.",
     "practiceFull": "Start the full job",
-    "badSensor": "Your {name} returned {actual}, not {expected}. The balloon flies on it anyway and loses {loss} light across the map."
+    "badSensor": "Your {name} returned {actual}, not {expected}. The balloon flies on it anyway and loses {loss} light across the map.",
+    "watchOn": "Runs on save",
+    "watchOff": "Save runs off",
+    "watchTip": "Hide this editor and use your own. Every time you save a file in the project folder, the flight runs it again.",
+    "otherCall": "Call {n} passed. It's a test call, not the story flight."
   }
 }

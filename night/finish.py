@@ -2,10 +2,15 @@
 
 import json
 import subprocess
+import sys
 import wave
 from pathlib import Path
 
-src = Path(__file__).resolve().parent
+root = Path(__file__).resolve().parent
+flight = sys.argv[1:] == ["--flight"]
+if sys.argv[1:] and not flight:
+    raise SystemExit("Usage: python night/finish.py [--flight]")
+src = root / "flight" if flight else root
 reels = src / "reels"
 voice = json.loads((src / "voice.json").read_text())
 markers = []
@@ -15,7 +20,15 @@ for i, job in enumerate(voice["levels"]):
     cues = json.loads((reels / f"{i}.json").read_text())
     info = json.loads(
         subprocess.check_output(
-            ["ffprobe", "-v", "error", "-of", "json", "-show_streams", str(reels / f"{i}.mp4")]
+            [
+                "ffprobe",
+                "-v",
+                "error",
+                "-of",
+                "json",
+                "-show_streams",
+                str(reels / f"{i}.mp4"),
+            ]
         )
     )["streams"][0]
     assert (info["width"], info["height"], info["r_frame_rate"]) == (1920, 1080, "24/1")
@@ -23,17 +36,27 @@ for i, job in enumerate(voice["levels"]):
     concat.extend([f"file {i}.mp4", f"duration {cues['frames'] / 24:.9f}"])
     markers.append((frames, job["title"]))
     for n, event in cues["events"]:
-        if event in ("planet", "dawn"):
-            markers.append((frames + n, "Puddle" if event == "planet" else "Dawn"))
+        cuts = {
+            "planet": "Puddle",
+            "dawn": "Dawn",
+            "photo": "The photograph",
+            "send": "The flight recorder",
+        }
+        if event in cuts:
+            markers.append((frames + n, cuts[event]))
     frames += cues["frames"]
 with wave.open(str(reels / "music.wav"), "r") as score:
-    assert (score.getframerate(), score.getnchannels(), score.getnframes()) == (48000, 2, frames * 2000)
+    assert (score.getframerate(), score.getnchannels(), score.getnframes()) == (
+        48000,
+        2,
+        frames * 2000,
+    )
 meta = ";FFMETADATA1\ntitle=Far Side: " + voice["title"] + "\n"
 for (start, title), (end, _) in zip(markers, markers[1:] + [(frames, None)]):
     meta += f"[CHAPTER]\nTIMEBASE=1/24\nSTART={start}\nEND={end}\ntitle={title}\n"
 (reels / "cuts.txt").write_text(meta)
 (reels / "film.txt").write_text("\n".join(concat) + "\n")
-output = src.parent / "the-long-night.mp4"
+output = root.parent / ("above-the-lake.mp4" if flight else "the-long-night.mp4")
 subprocess.run(
     [
         "ffmpeg",

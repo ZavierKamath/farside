@@ -185,7 +185,7 @@ def _image(*rows):
 # trace from the camera gyroscope per lane. A stable beat is worth a unit
 # of light; the isolated patch adds three on the inner four rows of the scan.
 STRIPS = {
- 5: '''171166686776 603783312105 856459879 202801545344
+    5: """171166686776 603783312105 856459879 202801545344
 455526683871 547718866766 887174448032 153580848673
 522201312747 602306406443 338077513213 534445460126
 706766867507 553335454833 856262627058 544361033223
@@ -193,8 +193,8 @@ STRIPS = {
 771401808455 773708883223 283334227632 710444064100
 876722137624 755682678403 143133132832 280583243460
 454480525521 244334310072 554183843007 187301020856
-822550386045 473544544352 383355300528 237581282335''',
- 6: '''658723233468 084327164012 406406656556 722131123764
+822550386045 473544544352 383355300528 237581282335""",
+    6: """658723233468 084327164012 406406656556 722131123764
 013568678602 155554331554 466455864687 484552610168
 530088866787 355464546536 148717461712 444643536738
 167553433116 788768022323 230165766574 867337001110
@@ -202,33 +202,63 @@ STRIPS = {
 872730478572 173440637766 084334243308 637776788681
 563765576770 080683700830 387216036700 623233375558
 742036433234 841120057086 700071151486 645436355830
-710727467065 037702628606 674564655674 541123131134''',
+710727467065 037702628606 674564655674 541123131134""",
 }
 
 
 def film(level):
-    return [[list(map(int, trace)) for trace in row.split()] for row in STRIPS[level].splitlines()]
+    return [
+        [list(map(int, trace)) for trace in row.split()]
+        for row in STRIPS[level].splitlines()
+    ]
 
 
 def light_map(level, patch):
-    def brightness(i,j,trace):
-        first,last=shutter(trace,2)
-        return last-first+1+3*int((j+1)*9+i in patch)
-    return [[brightness(i,j,trace) for j,trace in enumerate(row)] for i,row in enumerate(film(level))]
+    def brightness(i, j, trace):
+        first, last = shutter(trace, 2)
+        return last - first + 1 + 3 * int((j + 1) * 9 + i in patch)
+
+    return [
+        [brightness(i, j, trace) for j, trace in enumerate(row)]
+        for i, row in enumerate(film(level))
+    ]
 
 
 # Soundings at four altitudes. Some fronts cancel where they overlap.
 FRONTS = {
- 2:[[[0,3,-1],[1,2,1],[2,2,1],[5,7,1]], [[0,0,1],[4,4,-1],[5,6,1],[8,8,-1]], [[0,2,1],[4,7,-1],[6,6,1]], [[0,0,1],[2,3,-1],[7,7,1]]],
- 5:[[[0,3,1],[1,2,-1],[6,6,-1],[7,7,1]], [[3,3,1]], [[1,1,1],[6,8,1],[7,7,-1]], [[1,2,1],[7,7,-1],[8,8,1]]],
- 6:[[[3,3,-1],[8,8,-1]], [[0,1,1],[1,1,-2],[5,6,1]], [[4,4,-1],[5,5,1],[8,8,-1]], [[2,3,-1],[5,5,-1],[8,8,1]]],
+    2: [
+        [[0, 3, -1], [1, 2, 1], [2, 2, 1], [5, 7, 1]],
+        [[0, 0, 1], [4, 4, -1], [5, 6, 1], [8, 8, -1]],
+        [[0, 2, 1], [4, 7, -1], [6, 6, 1]],
+        [[0, 0, 1], [2, 3, -1], [7, 7, 1]],
+    ],
+    5: [
+        [[0, 3, 1], [1, 2, -1], [6, 6, -1], [7, 7, 1]],
+        [[3, 3, 1]],
+        [[1, 1, 1], [6, 8, 1], [7, 7, -1]],
+        [[1, 2, 1], [7, 7, -1], [8, 8, 1]],
+    ],
+    6: [
+        [[3, 3, -1], [8, 8, -1]],
+        [[0, 1, 1], [1, 1, -2], [5, 6, 1]],
+        [[4, 4, -1], [5, 5, 1], [8, 8, -1]],
+        [[2, 3, -1], [5, 5, -1], [8, 8, 1]],
+    ],
 }
-STORMS={2:{(0,2),(2,3),(3,1),(4,2),(6,3)},5:{(2,3),(5,0),(7,1)},6:{(1,3),(3,3),(7,0)}}
+STORMS = {
+    2: {(0, 2), (2, 3), (3, 1), (4, 2), (6, 3)},
+    5: {(2, 3), (5, 0), (7, 1)},
+    6: {(1, 3), (3, 3), (7, 0)},
+}
 
 
-def weather(level,lanes=None):
-    if lanes is None: lanes=[forecast(9,fronts) for fronts in FRONTS[level]]
-    return [[9 if (i,j) in STORMS[level] else v for j,v in enumerate(row)] for i,row in enumerate(zip(*lanes))]
+def weather(level, lanes=None):
+    if lanes is None:
+        lanes = [forecast(9, fronts) for fronts in FRONTS[level]]
+    return [
+        [9 if (i, j) in STORMS[level] else v for j, v in enumerate(row)]
+        for i, row in enumerate(zip(*lanes))
+    ]
 
 
 def cases():
@@ -306,7 +336,16 @@ def cases():
         ("00000", "01110", "00010", "00010"),
     ]:
         add(4, _image(*rows))
-    for h, w in [(4, 7), (6, 5), (7, 9), (9, 13), (16, 8), (13, 21), (27, 29), (42, 30)]:
+    for h, w in [
+        (4, 7),
+        (6, 5),
+        (7, 9),
+        (9, 13),
+        (16, 8),
+        (13, 21),
+        (27, 29),
+        (42, 30),
+    ]:
         add(4, [[int(rng.random() < 0.4) for _ in range(w)] for _ in range(h)])
     add(4, [[int(0 < i < 63 and 0 < j < 63) for j in range(64)] for i in range(64)])
 
@@ -314,7 +353,7 @@ def cases():
         5,
         1,
         weather(5),
-        light_map(5, sets[4][0]['expected']),
+        light_map(5, sets[4][0]["expected"]),
         3,
     )
     add(5, 1, [[0, 0, 0]], [[8, 2, 8]], 1)
@@ -327,7 +366,7 @@ def cases():
         6,
         1,
         weather(6),
-        light_map(6, sets[4][0]['expected']),
+        light_map(6, sets[4][0]["expected"]),
         3,
         [0, -1, 0, -1, 1, 1, 0, -1, 0],
     )
@@ -338,7 +377,7 @@ def cases():
     add(6, 1, [[0, 0, 0], [0, 0, 0]], [[9, 7, 1], [9, 2, 8]], 1, [1, 0])
 
     # Removing the lethal gust still leaves a viable but underexposed plan.
-    add(6, *sets[6][0]['args'][:4], [0, -1, 0, -1, 0, 1, 0, -1, 0])
+    add(6, *sets[6][0]["args"][:4], [0, -1, 0, -1, 0, 1, 0, -1, 0])
     for level, maximum in [(2, (90, 7, 0)), (5, (80, 7, 24)), (6, (48, 6, 16))]:
         for n in [3, 4, 5, 6, 7, 8, 9, 10, 12, 16, 24]:
             sets[level].append(_sky(rng, level, n, rng.randint(3, 6), 1 + n // 3))
@@ -356,7 +395,7 @@ def practice_cases():
         level: dict(_case(level, args), practice=True)
         for level, args in enumerate(
             [
-                [1, 0, [0, 1, 0]],
+                [0, 1, [0, 1, 0]],
                 [5, [[1, 3, -1]]],
                 [1, calm, [-1, 0, 1]],
                 [[2, 2, 4, 4, 4, 3], 0],
@@ -388,16 +427,17 @@ def _step(lane, cmd, row):
 
 def _blocked(wind, start, lane, fuel, settling):
     """On a lost branch, locate the first column no recovery can cross."""
-    states = {(lane, fuel, settling): ([],[])}
+    states = {(lane, fuel, settling): ([], [])}
     for i in range(start, len(wind)):
         following = {
-            (end, left, bool(cmd)): (path+[end], commands+[cmd])
-            for state,(path,commands) in states.items() for cmd, end, left in _moves(wind[i], *state)
+            (end, left, bool(cmd)): (path + [end], commands + [cmd])
+            for state, (path, commands) in states.items()
+            for cmd, end, left in _moves(wind[i], *state)
         }
         if not following:
             path, commands = next(iter(states.values()))
             return i, path, commands
-        states=following
+        states = following
 
 
 def _evaluate(level, case, answer):
@@ -416,8 +456,10 @@ def _evaluate(level, case, answer):
     def fail(i, message):
         result["crash"] = i
         # A failed gust can be discovered after the ordinary path is complete.
-        if result['worst'] is not None:
-            result['ordinary']=dict(path=path,crash=None,score=total,worst=None,recovery=[],commands=[])
+        if result["worst"] is not None:
+            result["ordinary"] = dict(
+                path=path, crash=None, score=total, worst=None, recovery=[], commands=[]
+            )
         result["path"] = path[: i + 1]
         return result, f"Column {i}. {message}"
 
@@ -428,19 +470,21 @@ def _evaluate(level, case, answer):
     total = 0
     for i, row in enumerate(wind):
         if i == len(answer):
-            result['reason']='Missing command'
+            result["reason"] = "Missing command"
             return fail(i, f"Missing command. Got {i} for {n} columns.")
         cmd = answer[i]
         if type(cmd) is not int or cmd not in (-1, 0, 1):
-            result['reason']='Invalid command'
+            result["reason"] = "Invalid command"
             return fail(i, "Commands must be integers −1, 0 or 1.")
         spent += abs(cmd)
         if level != 2 and cmd:
             if i and answer[i - 1]:
-                result['reason']='Must coast'
-                return fail(i, f"Pulse at {i - 1}. Use 0 here to let the camera settle.")
+                result["reason"] = "Must coast"
+                return fail(
+                    i, f"Pulse at {i - 1}. Use 0 here to let the camera settle."
+                )
             if spent > rest[1]:
-                result['reason']='No fuel'
+                result["reason"] = "No fuel"
                 return fail(i, f"Pulse {spent} exceeds the {rest[1]} fuel available.")
         end = trim(lane, cmd, row)
         if end < 0:
@@ -449,19 +493,26 @@ def _evaluate(level, case, answer):
         if level == 2:
             gate = rest[0][i]
             if gate not in (-1, end):
-                result['reason']=f'Missed gate in lane {gate}'
-                return fail(i, f"{_step(lane, cmd, row)} Gate requires lane {gate} after wind.")
+                result["reason"] = f"Missed gate in lane {gate}"
+                return fail(
+                    i, f"{_step(lane, cmd, row)} Gate requires lane {gate} after wind."
+                )
         else:
             total += rest[0][i][end]
         lane = end
     if len(answer) > n:
-        return result, f"Got {len(answer)} commands for {n} columns. Last index is {n - 1}."
+        return (
+            result,
+            f"Got {len(answer)} commands for {n} columns. Last index is {n - 1}.",
+        )
     if level == 2:
         result["score"] = spent
         return result, f"Used {spent} pulses. Minimum is {case['score']}."
     if level == 5:
         result["score"] = total
-        terms = " + ".join(str(row[j]) for row, j in zip(rest[0], path)) if n <= 10 else ""
+        terms = (
+            " + ".join(str(row[j]) for row, j in zip(rest[0], path)) if n <= 10 else ""
+        )
         collected = f"{terms} = {total}" if terms else str(total)
         return (
             result,
@@ -478,13 +529,23 @@ def _evaluate(level, case, answer):
         if push:
             drift = end + push
             if not 0 <= drift < len(wind[i]):
-                result.update(worst=i, reason='Gust outside sky', diversion=path[:i]+[drift], diverted=answer[:i+1])
-                return fail(i, f"Gust sends lane {end} {push:+d} = {drift} outside the sky.")
+                result.update(
+                    worst=i,
+                    reason="Gust outside sky",
+                    diversion=path[:i] + [drift],
+                    diverted=answer[: i + 1],
+                )
+                return fail(
+                    i, f"Gust sends lane {end} {push:+d} = {drift} outside the sky."
+                )
             backup = recover(i + 1, drift, fuel, bool(cmd))
             if backup is None:
                 result["worst"] = i
                 crash, tail, cmds = _blocked(wind, i + 1, drift, fuel, bool(cmd))
-                result.update(diversion=path[:i]+[drift]+tail,diverted=answer[:i+1]+cmds+[0])
+                result.update(
+                    diversion=path[:i] + [drift] + tail,
+                    diverted=answer[: i + 1] + cmds + [0],
+                )
                 reason = f"Gust at {i} sends lane {end} {push:+d} = {drift} with {fuel} fuel."
                 if cmd:
                     reason += f" Must coast at {i + 1}."
@@ -498,7 +559,9 @@ def _evaluate(level, case, answer):
     message = f"No gust gives {total} light."
     if worst:
         value, i, drift, before, (tail, commands) = worst
-        message += f" Gust at {i} gives {before} + {light[i][drift]} + {tail} = {value}."
+        message += (
+            f" Gust at {i} gives {before} + {light[i][drift]} + {tail} = {value}."
+        )
         if value < total:
             result.update(score=value, worst=i, commands=answer[: i + 1] + commands)
             recovery = path[:i] + [drift]
@@ -519,7 +582,11 @@ def verdict(case, answer):
     expected = case["expected"]
     if type(expected) is int:
         return type(answer) is int and answer == expected
-    return isinstance(answer, list) and answer == expected and all(type(v) is int for v in answer)
+    return (
+        isinstance(answer, list)
+        and answer == expected
+        and all(type(v) is int for v in answer)
+    )
 
 
 def explain(level, case, answer):
@@ -554,9 +621,7 @@ def explain(level, case, answer):
         segment = offsets[a : b + 1]
         low, high = min(segment), max(segment)
         if high - low > limit:
-            return (
-                f"From {a} to {b}, the spread is {high} − ({low}) = {high - low}. Limit is {limit}."
-            )
+            return f"From {a} to {b}, the spread is {high} − ({low}) = {high - low}. Limit is {limit}."
         first, last = expected
         if b - a == last - first:
             return f"Both spans have {b - a + 1} readings. The earlier one starts at {first}."
