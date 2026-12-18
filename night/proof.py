@@ -96,12 +96,18 @@ def proof(out):
             snap("solve")
             click("#output")
             snap("output")
-            click("#closeLog")
+            ev("editor.focus()")
+            for key in ["i", "Escape", "Shift+Semicolon", "w", "Enter"]:
+                p.keyboard.press(key)
+            p.wait_for_selector("#run:enabled")
+            assert p.is_visible("#log") and "cluster" in p.inner_text("#print")
             click("#cases")
             p.select_option("#sample", "1")
             click("#again")
             p.wait_for_selector("#run:enabled")
             assert ev("latest.focus.answer===10&&latest.answer===12")
+            assert p.is_visible("#log") and "9, 10, 10, 11" in p.inner_text("#print")
+            click("#closeLog")
             click("#cases")
             assert "9, 10, 10, 11" in p.inner_text("#result")
             snap("focus")
@@ -151,13 +157,24 @@ def proof(out):
                     click("#external")
                     p.set_viewport_size({"width": 845, "height": 940})
                     p.wait_for_selector("#run:enabled")
+                    click("#output")
                     (folder / "main.py").write_text("def broken(")
                     p.wait_for_selector("#error:visible")
                     assert "SyntaxError" in p.inner_text("#error")
+                    assert p.is_visible("#log")
                     snap("syntax")
-                    (folder / "main.py").write_text(project(i)["main.py"])
+                    for text in ["first save", "second save"]:
+                        script = project(i)["main.py"].replace(
+                            "def period(dips):", f'def period(dips):\n    print("{text}")'
+                        )
+                        (folder / "main.py").write_text(script)
+                        p.wait_for_function(
+                            's => document.querySelector("#print").textContent.includes(s)', arg=text
+                        )
+                        assert p.is_visible("#log")
                     p.wait_for_selector("#next:visible")
                     snap("telescope")
+                    click("#closeLog")
                     click("#codeBack")
                     p.set_viewport_size({"width": 1366, "height": 768})
                 if i == 6:
@@ -174,6 +191,7 @@ def proof(out):
                 assert ev("latest?.pass"), ev(
                     '[stage(),latest?.level,latest?.case,$("#error").textContent]'
                 )
+                assert not p.is_visible("#log")
                 snap("win" + str(i))
             click("#cases")
             click("summary")

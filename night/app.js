@@ -196,7 +196,6 @@ function loadLevel(state) {
   latest = null;
   selected = 0;
   epoch = t;
-  $("#log").hidden = true;
   output("");
   showError("");
   $("h1").textContent = mission().title;
@@ -350,12 +349,24 @@ async function sync() {
       askConflict();
       return;
     }
-    const name = active,
-      here = editor.getCursor();
-    loadLevel(state);
-    if (name in state.files) {
-      openFile(name);
-      editor.setCursor(here);
+    if (state.level !== stage() || state.practice !== info.practice) {
+      loadLevel(state);
+    } else {
+      // An external save is an edit, not a new observation. Keep the selected
+      // call, live telescope and Output drawer in place while the code runs.
+      const here = editor.getCursor();
+      for (const name of Object.keys(docs)) {
+        if (state.files[name] !== info.files[name]) delete docs[name];
+      }
+      info = state;
+      if (active in state.files) {
+        openFile(active);
+        editor.setCursor(here);
+      } else openFile(info.main, true);
+      dirty = true;
+      showError("");
+      if (!watch) output("");
+      hud();
     }
     if (watch && trusted) await run();
     else $("#message").textContent = `${ui.draftSaved}. ${ui.introTip}`;
@@ -704,7 +715,7 @@ addEventListener("keydown", (e) => {
     e.preventDefault();
     start();
   } else if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && !editor.hasFocus()) run();
-  else if (e.key === "Escape") $("#log").hidden = true;
+  else if (e.key === "Escape" && !(vim && editor.hasFocus())) $("#log").hidden = true;
 });
 const ready = (async () => {
   if (recording) document.body.classList.add("recording");

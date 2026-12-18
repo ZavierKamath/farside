@@ -106,7 +106,8 @@ function drawDome(c, t, aim, lock, art) {
   part('head', 330, 670);
 
   // Brief blink. The catchlight and gaze stay under the upper lid.
-  const blink = Math.max(0, 1 - Math.abs(((t + .14) % 5.3) - 3.6) * 9);
+  const lid = Math.max(0, 1 - Math.abs(((t + .14) % 5.3) - 3.6) * 9);
+  const blink = lid * lid * (3 - 2 * lid);
   c.save();
   c.translate(472, 772);
   c.scale(1, (1 - blink) * (.89 + .21 * lift));

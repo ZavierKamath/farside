@@ -12,6 +12,9 @@ const optics = (() => {
     ease = (x) => clamp(x) ** 2 * (3 - 2 * clamp(x)),
     fract = (x) => x - Math.floor(x),
     noise = (x) => fract(sin(x * 32.72 + 14) * 79423.8);
+  // A physical scan retraces its path. Both ends have zero velocity, and
+  // every linked part (arm, wheels, piston, tube) gets the same position.
+  const sweep = (seconds, oneWay) => (1 - cos((seconds * PI) / oneWay)) / 2;
   let c;
   function point(x, y, r, col) {
     c.fillStyle = col;
@@ -103,7 +106,8 @@ const optics = (() => {
             th = az + w * cos(u * PI) * (0.47 + 0.63 * noise(k * 3)) + 0.046 * sin(u * 8 + k) + 0.046 * p;
           pts.push([r * cos(th) - 45, r * sin(th) + 530]);
         }
-        c.globalAlpha = 0.15 + 0.32 * sin(f * PI) ** 2;
+        // Recycle strands only while invisible, behind the bright limb.
+        c.globalAlpha = (0.15 + 0.32 * sin(f * PI) ** 2) * ease(10 * min(f, 1 - f));
         line(pts, k % 3 ? "#ff7431" : "#ffb152", k % 7 ? 1 : 2);
       }
     for (let k = 0; k < 160; k++) {
@@ -112,7 +116,7 @@ const optics = (() => {
         r = 450 + f * 435,
         x = r * cos(ang) - 45,
         y = r * sin(ang) + 530;
-      c.globalAlpha = (1 - f) ** 2;
+      c.globalAlpha = ease(f * 14) * (1 - f) ** 2;
       line(
         [
           [x, y],
@@ -135,7 +139,7 @@ const optics = (() => {
     const args = test.args,
       color = ok ? mint : gold,
       lock = ok ? ease(age * 0.68) : 0,
-      phase = fract(age / 6.5);
+      phase = sweep(age, 6.5);
     const seq = Array.isArray(a) ? a : [],
       num = Number.isFinite(a) ? a : 0;
     let aim = 0.5;
@@ -144,7 +148,7 @@ const optics = (() => {
       const values = grouped ? [...args[0]].sort((a, b) => a - b) : args[0],
         Y = (b) => 609 - 68 * log(max(1, min(290, b))),
         brightness = Y(num),
-        u = fract(age / 3.4);
+        u = sweep(age, 3.4);
       const groups = [...new Set(values)]
         .map((lo) => values.filter((v) => v >= lo && v <= lo + 2))
         .sort((a, b) => b.length - a.length);
@@ -156,7 +160,7 @@ const optics = (() => {
       c.translate(0, -69);
       const positions = args[0].map((v, j) => j).sort((a, b) => args[0][a] - args[0][b]);
       for (const [j, n] of values.entries()) {
-        const fade = clamp(1 - abs(j - u * values.length) * 0.55),
+        const fade = ease(1 - abs(j - u * (values.length - 1)) * 0.55),
           y = Y(n);
         const column = grouped ? x(j) + (x(positions[j]) - x(j)) * (1 - ease(age * 1.6)) : x(j);
         c.globalAlpha = 0.63 + 0.37 * fade;
@@ -208,7 +212,7 @@ const optics = (() => {
       for (let k = 0; k < 22; k++) {
         const strength =
           sin(t * 1.81 + k * 5.41) ** 8 * (1 - lock) * (0.45 + 0.55 * clamp(abs(num - test.expected) / 44));
-        if (strength > 0.04) {
+        if (strength > 0) {
           c.globalAlpha = strength;
           spark(630 + noise(k + 300) * 505, 90 + noise(k + 98) * 530, 3 + strength * 6, "#ff9c60");
         }
@@ -245,19 +249,19 @@ const optics = (() => {
       );
       label(351, Y(10) + 7, 10, gold, 20, "left");
       const design = (k) => [620 + (500 * (k + 0.5)) / n, 140 + noise(k + 7) * 385];
-      const beam = phase * n;
+      const beam = phase * (n - 1);
       for (const k of test.expected) {
         const [x, y] = design(k);
         c.save();
         c.setLineDash([5, 8]);
-        const on = abs(k - beam) < 1;
+        const on = ease(1 - abs(k - beam) / 1.5);
         line(
           [
             [X(k), Y(row[k])],
             [x, y],
           ],
-          on ? "#ffe8aea6" : "#ffe8ae46",
-          on ? 2.5 : 1.6,
+          `rgba(255,232,174,${0.275 + 0.375 * on})`,
+          1.6 + 0.9 * on,
         );
         c.restore();
       }
@@ -282,7 +286,10 @@ const optics = (() => {
         "#fff4ceaf",
         1.4,
       );
-      glow(X(beam), Y(row[Math.floor(beam)]), 26, cream);
+      const left = Math.floor(beam),
+        right = min(left + 1, n - 1);
+      const height = row[left] + (row[right] - row[left]) * ease(beam - left);
+      glow(X(beam), Y(height), 26, cream);
       aim = phase;
       for (const k of new Set([...test.expected, ...seq.slice(0, 80)])) {
         if (!Number.isInteger(k) || k < 0 || k >= n) continue;
@@ -342,39 +349,48 @@ const optics = (() => {
     } else if (i === 3) {
       const [base, frames] = args,
         d = frames.length,
-        q = phase * d,
-        k = Math.floor(q),
+        q = phase * (d - 1),
+        k = Math.round(q),
         X = (x) => 585 + 6.8 * x;
       aim = phase;
       label(170, 294, `Frame ${k + 1} / ${d}`, cream, 25);
       for (let j = 0; j < d; j++) {
         const y = 345 + (260 * j) / d;
+        const highlight = ease(1 - abs(q - j));
         for (const n of frames[j]) {
           const x = n + test.shifts[j];
-          point(27 + x * 4, y, base.includes(x) ? 2 : 4, j === k ? gold : "#d3c7b5a0");
+          point(27 + x * 4, y, base.includes(x) ? 2 : 4, "#d3c7b5a0");
+          c.globalAlpha = highlight;
+          point(27 + x * 4, y, base.includes(x) ? 2 : 4, gold);
+          c.globalAlpha = 1;
         }
         if (seq.length === 2) point(27 + 4 * (seq[0] + j * seq[1]), y, 5, color);
       }
       for (const n of base) spark(X(n), 128 + noise(n) * 310, 4, gold);
-      for (let j = 0; j <= k; j++)
+      // The measurements are discrete, but the sight follows the predicted
+      // position between frames, even across a missing detection.
+      for (let j = 0; j < d; j++) {
+        const highlight = ease(1 - abs(q - j));
+        c.globalAlpha = 0.42 * ease(q - j + 1) + 0.58 * highlight;
         for (const n of frames[j]) {
           const x = n + test.shifts[j];
-          if (!base.includes(x)) {
-            c.globalAlpha = j === k ? 1 : 0.42;
-            spark(X(x), 520 - j * 27, j === k ? 5 : 2, cream);
-          }
+          if (!base.includes(x)) spark(X(x), 520 - j * 27, 2 + 3 * highlight, cream);
         }
+      }
       c.globalAlpha = 1;
-      if (seq.length === 2) reticle(X(seq[0] + k * seq[1]), 520 - k * 27, 36, color, ease(age * 2));
+      if (seq.length === 2) reticle(X(seq[0] + q * seq[1]), 520 - q * 27, 36, color, ease(age * 2));
     } else if (i === 4) {
       const dips = args[0],
         span = dips.at(-1) + 1,
         x = (n) => 26 + (304 * n) / span;
       aim = phase;
-      const f = phase * span;
+      // Transits run only forward. Give the first and last crossing room
+      // to finish off the chart, and fade the cursor before it wraps.
       const predicted = seq.length === 2 && seq[1] >= 2 && seq[0] >= 0 && seq[0] < seq[1];
+      const width = predicted ? min(span / 22, seq[1] * 0.48) : span / 22;
+      const f = fract(age / 6.5) * (span + 2 * width) - width;
       const next = predicted ? seq[0] + Math.round((f - seq[0]) / seq[1]) * seq[1] : null;
-      const v = predicted ? clamp((abs(next - f) * 22) / span) : 1;
+      const v = predicted && next >= 0 && next < span ? clamp(abs(next - f) / width) : 1;
       glow(865, 322, 205 + v * 59, "#ff9855");
       c.save();
       c.translate(865, 322);
@@ -405,12 +421,15 @@ const optics = (() => {
       glow(-8, -6, 103, "#ffedab");
       c.restore();
       if (v < 1) {
-        const px = 865 + 90 * v * Math.sign(f - next);
+        const px = 865 + 110 * v * Math.sign(f - next);
+        c.globalAlpha = ease((1 - v) * 4);
         point(px, 320, 21, "#271633");
         glow(px - 18, 313, 8, gold);
+        c.globalAlpha = 1;
       }
       if (dips.length <= 10)
         for (const d of dips) label(x(d), 327, d, ok && d % seq[1] !== seq[0] ? red : cream, 18);
+      c.globalAlpha = ease(1 + min(f, span - f) / width);
       line(
         [
           [x(f), 315],
@@ -419,6 +438,7 @@ const optics = (() => {
         gold,
         2,
       );
+      c.globalAlpha = 1;
       const points = [[25, 365]];
       for (const d of dips) points.push([x(d) - 4, 365], [x(d), 434], [x(d) + 4, 365]);
       points.push([340, 365]);
@@ -447,7 +467,17 @@ const optics = (() => {
         duration = max(1, slots.at(-1)[0] - first);
       const X = (n) => 608 + (504 * (n - first)) / duration,
         Y = (x) => 548 - (366 * (x - lo)) / scale;
-      const progress = clamp((age % 9) / 5.2);
+      // Read the schedule in order, hold the result, then slew directly
+      // home. Don't replay the exposures in reverse on the return trip.
+      const elapsed = age % 9;
+      const progress = ease(elapsed / 5.2);
+      const home = ease((elapsed - 6.6) / 2.4);
+      const cursor = progress * (1 - home);
+      const approach = (time, lead) => {
+        const at = (time - first) / duration;
+        if (at === 0) return 1;
+        return ease(1 + (progress - at) / min(at, lead));
+      };
       const valid = seq.slice(0, 64).filter((j) => Number.isInteger(j) && slots[j]);
       const path = valid.map((j) => [X(slots[j][0]), Y(slots[j][1])]);
       line(path, color, 3);
@@ -457,7 +487,7 @@ const optics = (() => {
         science = 0;
       slots.forEach(([time, x, cost, v], j) => {
         const lit = valid.includes(j),
-          on = progress * duration >= time - first,
+          on = time === first ? 1 : approach(time, 0.055) * (1 - home),
           px = X(time),
           py = Y(x);
         if (lit) {
@@ -466,15 +496,15 @@ const optics = (() => {
         }
         if (lit) reticle(px, py, 22, color, 1);
         if (lost === j) c.globalAlpha = 0.2;
-        if (test.eligible.includes(j)) spark(px, py, lit && on ? 8 : 4, lit ? mint : cream);
+        if (test.eligible.includes(j)) spark(px, py, lit ? 4 + 4 * on : 4, lit ? mint : cream);
         else point(px, py, 5, red);
         c.globalAlpha = 1;
         if (slots.length < 18) label(px, py + 44, j, lit ? color : cream, 20);
       });
       line(
         [
-          [X(first + progress * duration), 128],
-          [X(first + progress * duration), 607],
+          [X(first + cursor * duration), 128],
+          [X(first + cursor * duration), 607],
         ],
         "#fff4de8a",
         1.5,
@@ -517,9 +547,10 @@ const optics = (() => {
         );
       }
       const angles = valid.map((j) => (slots[j][1] - lo) / scale);
-      aim = 0.28;
-      for (const [k, j] of valid.entries())
-        aim += (angles[k] - aim) * ease((progress - (slots[j][0] - first) / duration + 0.12) / 0.12);
+      const start = valid.includes(0) ? (slots[0][1] - lo) / scale : 0.28;
+      aim = start;
+      for (const [k, j] of valid.entries()) aim += (angles[k] - aim) * approach(slots[j][0], 0.12);
+      aim += (start - aim) * home;
     }
     return aim;
   }
