@@ -55,6 +55,9 @@ MEASURE = """() => {
         $('#jumpExample').click();
         if (dlg.scrollTop !== 0) errors.push('return');
       }
+      const figure = article.querySelector('.rule-figure svg[role="img"][aria-label]');
+      if (!figure || figure.clientWidth<200 || !article.querySelector('figcaption') ||
+          figure.getBoundingClientRect().right > rect('dialog').right) errors.push('diagram');
       const formatted = !!article.querySelector('.example code') && !article.textContent.includes('`')
                         && !article.textContent.includes('## ');
       dlg.scrollTop=dlg.scrollHeight;

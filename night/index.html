@@ -27,8 +27,8 @@
    <p id="brief"></p>
    <nav><button id="rules" title="Full rules for this job, with a worked example">Rules &amp; example</button><button id="hint">Hint</button><button id="skip" title="Go straight to the full job without solving the warm-up" hidden>Skip the warm-up</button><div class="space"></div><button id="project" title="Project folder: edit in your own editor, run on save, change language or restore a file">Project</button></nav>
   </section>
-  <div id="bar"><div id="tabs" aria-label="Project files"></div><select id="fileMenu" aria-label="Project files" hidden></select><button id="add" title="Add a new file to your project" aria-label="New file">+</button><div class="space"></div><button id="vim" role="switch" title="Vim key bindings in the editor" aria-label="Vim key bindings" aria-checked="false">Vim<i></i></button></div>
-  <div id="editor" title="F6 · Move between the code and the controls"></div><pre id="error" role="alert" tabindex="0" hidden></pre>
+  <div id="bar"><div id="tabs" aria-label="Project files"></div><select id="fileMenu" aria-label="Project files" hidden></select><button id="add" title="Add a new file to your project" aria-label="New file">+</button><div class="space"></div><button id="dockAll" hidden title="Dock all files" aria-label="Dock all files"></button><button id="wrap" aria-pressed="true" title="Wrap long lines" aria-label="Wrap long lines"></button><button id="popFile" aria-label="Pop out file"></button><button id="vim" role="switch" title="Vim key bindings in the editor" aria-label="Vim key bindings" aria-checked="false">Vim<i></i></button></div>
+  <div id="editor" class="source" title="F6 · Move between the code and the controls"><div id="emptyDesk" hidden><p>Select a file above to bring its window forward.</p><button>Dock all files</button></div></div><pre id="error" role="alert" tabindex="0" hidden></pre>
   <footer><button id="jump" aria-label="Jump to code">Code</button><span id="mode"></span><button id="leaveCode" title="F6 · Move between the code and the controls" aria-label="F6 · Leave the editor">F6</button><span id="pos"></span><span id="saveState"></span><div class="space"></div><button id="run" class="primary" title="Save, then run your code on this job's calls">Run <small>Ctrl + Enter</small></button><button id="next" class="primary" hidden>Next →</button></footer>
  </section>
 </section>
@@ -36,5 +36,6 @@
  <div id="intro"><h2></h2><p id="line"></p><div id="start"><select id="language" aria-label="Language"></select><button id="begin" class="primary">Begin →</button><button id="other"></button></div></div>
 </section>
 </main>
+<div id="windows"></div>
 <dialog aria-labelledby="modalTitle"><header><h3 id="modalTitle"></h3><button id="jumpExample" hidden>Example ↓</button><button id="close" aria-label="Close">×</button></header><article></article></dialog>
 <script>/*js*/</script></body></html>

@@ -29,7 +29,8 @@ def build():
         font = data(base / f"files/{family}-latin-{weight}-normal.woff2", "font/woff2")
         css += f'@font-face{{font-family:{name};src:url({font}) format("woff2");font-weight:{weight}}}\n'
     css += (cm / "lib/codemirror.css").read_text() + (cm / "addon/dialog/dialog.css").read_text()
-    css += (src / 'style.css').read_text()
+    for name in ('style', 'workspace', 'diagrams', 'output'):
+        css += (src / f'{name}.css').read_text()
     images = {
         f.stem: data(f, "image/webp")
         for f in [*sorted(film.glob("moon-*.webp")), *[film/f'winds-{key}.webp' for key in ['saturn','silk','squall']], *sorted((src / "art").glob("*.webp")), *sorted((src/'flight/art').glob('*.webp'))]
@@ -51,7 +52,7 @@ def build():
     js += [(cm / (name + ".js")).read_text() for name in libs]
     js += [
         path.read_text()
-        for path in [*sorted((src / "art").glob("*.js")), *sorted((src/'flight/art').glob('*.js')), src/'flight/navigation.js', src/'flight/scene.js', src / "sky.js", src / "app.js"]
+        for path in [*sorted((src / "art").glob("*.js")), *sorted((src/'flight/art').glob('*.js')), src/'flight/navigation.js', src/'flight/scene.js', src / 'sky.js', src / 'workspace.js', src / 'diagrams.js', src / 'app.js', src / 'output.js']
     ]
     page = (
         (src / "index.html")

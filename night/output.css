@@ -1,0 +1,172 @@
+/* Keep the drawer independent of how much the program printed. */
+#bench #log {
+  height: var(--output-height, 50dvh);
+  min-width: 0;
+  min-height: 0;
+  max-height: none;
+}
+#bench #log.expanded {
+  height: min(80dvh, calc(100dvh - 5em));
+}
+#log > div {
+  flex: none;
+  gap: 0.3em;
+}
+#log #print {
+  flex: 1;
+  min-height: 0;
+  line-height: 1.42;
+  outline-offset: -2px;
+}
+#sizeLog {
+  flex: 1;
+  align-self: stretch;
+  display: grid;
+  place-items: center;
+  cursor: ns-resize;
+  touch-action: none;
+  user-select: none;
+  outline-offset: -3px;
+}
+#sizeLog::after {
+  content: "";
+  width: 2.5em;
+  height: 4px;
+  border-block: 1px solid #777681;
+}
+#sizeLog:is(:hover, :focus-visible)::after {
+  border-color: currentColor;
+}
+#expandLog {
+  color: var(--dim);
+  margin-left: auto;
+  min-height: 2.45em;
+}
+#expandLog:hover {
+  color: var(--sun);
+}
+#log.expanded #sizeLog {
+  display: none;
+}
+
+/* With the editor visible, share the space above Output between the
+   instrument and its readout. The strip stays just above the drawer. */
+@media (min-width: 971px) and (min-aspect-ratio: 6/5) {
+  body:not(.external) #bench:has(#log:not([hidden])) {
+    grid-template-columns: minmax(0, 56%) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-areas: none;
+    width: min(100%, 2440px);
+  }
+  body:not(.external) #eye:has(#log:not([hidden])) {
+    display: grid;
+    grid-template-columns: minmax(0, 54%) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto auto;
+    grid-template-areas: "view inspect" "strip strip" "log log";
+  }
+  body:not(.external) #eye:has(#log.expanded) {
+    grid-template-columns: min(38%, 25dvh) minmax(0, 1fr);
+  }
+  body:not(.external) #eye:has(#log:not([hidden])) #monitor {
+    display: contents;
+  }
+  #bench:has(#log:not([hidden])) #view {
+    grid-area: view;
+    height: 100%;
+    min-height: 0;
+    aspect-ratio: auto;
+    place-items: center;
+  }
+  #bench:has(#log:not([hidden])) #strip {
+    grid-area: strip;
+    padding-inline: calc(var(--edge) - 0.5em);
+    margin: 0;
+    border-top: 1px solid var(--rule);
+    border-bottom: 0;
+    gap: 0.1em;
+  }
+  #bench:has(#log:not([hidden])) #inspect {
+    grid-area: inspect;
+    min-height: 0;
+    overflow: auto;
+    justify-content: safe center;
+    padding-inline: var(--pad);
+    outline-offset: -3px;
+  }
+  #bench:has(#log:not([hidden])) #zoom {
+    display: inline-flex;
+  }
+  #bench #log {
+    grid-area: log;
+    height: min(var(--output-height, 50dvh), 840px);
+  }
+  #bench #log.expanded {
+    height: min(75dvh, 900px);
+  }
+  #log #print {
+    overscroll-behavior: contain;
+  }
+
+  /* In the external editor layout, keep the picture, call and transport
+     together on the left. Output takes the editor's place on the right. */
+  .external #bench:has(#log:not([hidden])) {
+    grid-template-columns: 55% minmax(0, 1fr);
+    grid-template-areas: "view mission" "view log" "inspect log" "inspect error" "strip foot";
+    grid-template-rows: minmax(4.5em, 1fr) minmax(0, auto) min(17dvh, 8em) auto auto;
+    height: min(100dvh, 1200px);
+  }
+  .external #bench:has(#log:not([hidden])) #monitor {
+    display: contents;
+  }
+  .external #bench:has(#log:not([hidden])) #inspect {
+    contain: size;
+  }
+  .external #bench:has(#log:not([hidden])) #mission {
+    overflow: auto;
+    align-self: stretch;
+  }
+  .external #bench #log {
+    max-height: 100%;
+    border-top: 1px solid var(--rule);
+  }
+}
+
+/* Keep Output reachable even when a wrapped call would otherwise cause
+   fitScene to make the strip narrower on each resize. */
+@media (min-width: 1101px) and (max-width: 2159px) and (min-aspect-ratio: 6/5) {
+  body:not(.external) #bench:has(#log[hidden]) {
+    grid-template-columns: minmax(min(33em, 46vw), min(58vw, 125dvh - var(--rail-height, 10em))) minmax(
+        0,
+        1fr
+      );
+  }
+}
+
+/* On a stacked bench the page can scroll between game and editor.
+   Never shrink the editor or the log to make the whole page fit. */
+@media (width < 971px), (aspect-ratio < 6/5) {
+  #bench:has(#log:not([hidden])) {
+    height: auto;
+    min-height: 100%;
+  }
+  #bench:has(#log:not([hidden])) #editor {
+    height: clamp(290px, 47dvh, 580px);
+  }
+  #bench:has(#log:not([hidden])) footer {
+    position: sticky;
+    bottom: 0;
+    background: var(--page);
+    z-index: 8;
+  }
+  #sizeLog {
+    display: none;
+  }
+}
+@media (max-width: 720px) {
+  #bench:has(#log:not([hidden])) footer {
+    position: fixed;
+  }
+  #expandLog {
+    min-height: 44px;
+  }
+}

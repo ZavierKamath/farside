@@ -5,9 +5,10 @@ const $ = (s) => document.querySelector(s),
 const esc = (s) => String(s).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 const prose = (s) => esc(s).replace(/`([^`]+)`/g, "<code>$1</code>");
 // Only the game text can supply structure. Escape everything before adding markup.
-function instructions(text) {
+function instructions(text, diagram = "") {
   let html = "",
-    steps = false;
+    steps = false,
+    headings = 0;
   for (const raw of text.split("\n")) {
     const line = raw.trim();
     if (!line) continue;
@@ -20,30 +21,25 @@ function instructions(text) {
     }
     if (steps) html += "</ol>";
     steps = false;
-    if (line.startsWith("## ")) html += `<h4>${prose(line.slice(3))}</h4>`;
-    else if (/`\w+\(.*\)` returns `/.test(line)) html += `<p class="example">${prose(line)}</p>`;
-    else html += `<p>${prose(line)}</p>`;
+    if (line.startsWith("## ")) {
+      if (++headings === 2) html += diagram;
+      html += `<h4>${prose(line.slice(3))}</h4>`;
+      continue;
+    }
+    const example = line.match(/^`(\w+\(.*\))` returns `([^`]+)`\.?\s*(.*)$/);
+    if (example) {
+      let [, call, answer, why] = example;
+      if (call.length > 68) call = call.replace(/\], \[/g, "],\n  [");
+      html += `<div class="example"><code>${esc(call)}</code> <span class="answer">returns <code>${esc(answer)}</code></span></div>`;
+      if (why) html += `<p>${prose(why)}</p>`;
+    } else html += `<p>${prose(line)}</p>`;
   }
   return html + (steps ? "</ol>" : "");
 }
 const icon = (d) => `<svg viewBox="0 0 24 24"><path d="${d}"/></svg>`;
 const dlg = $("dialog"),
-  editor = CodeMirror($("#editor"), {
-    lineNumbers: true,
-    lineWrapping: true,
-    indentUnit: 4,
-    tabSize: 4,
-    matchBrackets: true,
-    cursorBlinkRate: recording ? 0 : 530,
-    screenReaderLabel: "Code",
-    extraKeys: {
-      "Ctrl-Enter": run,
-      "Cmd-Enter": run,
-      "Ctrl-S": run,
-      "Cmd-S": run,
-      Tab: (cm) => cm.execCommand("insertSoftTab"),
-    },
-  });
+  editor = makeEditor($("#editor"));
+initWindows();
 let ui = { ...moonVoice.ui, ...voice.ui },
   syncTimer;
 let info,
@@ -117,6 +113,7 @@ const switchChapter = async () => {
       clearInterval(syncTimer);
       clearTimeout(saveTimer);
       dlg.close();
+      for (const name of panes.keys()) removePane(name);
       info = active = latest = null;
       docs = Object.create(null);
       external = previousWatch = watch = trusted = paused = ended = dirty = false;
@@ -188,14 +185,16 @@ function diskStatus() {
   const el = $("#saveState");
   el.textContent = conflict
     ? "Save conflict"
-    : active && editor.getValue() !== info.files[active]
+    : modified.size
       ? "Unsaved"
       : watch
         ? flightVoice.ui.watchOn
         : external
           ? flightVoice.ui.watchOff
           : ui.draftSaved;
-  el.title = info.path + "/" + active;
+  el.title = info.path + "/" + (currentEditor().state.file || info.main);
+  for (const [name, panel] of panes)
+    panel.el.querySelector("small").textContent = modified.has(name) ? "Unsaved" : "";
 }
 function resize() {
   document.body.classList.toggle("external", external && $("#story").hidden);
@@ -226,15 +225,16 @@ function fitFiles() {
 }
 $("#fileMenu").onchange = async (e) => {
   const name = e.currentTarget.value;
-  if (await flush()) openFile(name);
-  else $("#fileMenu").value = active;
-  editor.focus();
+  if (await flush()) selectFile(name);
+  else $("#fileMenu").value = active ?? "";
 };
 function jumpToCode(on) {
   const pane = $("main");
   if (on && !external) {
-    editor.focus();
-    editor.scrollIntoView(null, 40);
+    const cm = currentEditor();
+    bringToFront(cm);
+    cm.scrollIntoView(null, cm.getOption("cursorScrollMargin"));
+    if (cm !== editor) return;
   }
   pane.scrollTo({ top: on ? pane.scrollHeight : 0, behavior: reduce.matches ? "instant" : "smooth" });
 }
@@ -250,8 +250,7 @@ new ResizeObserver(() => {
     const pane = $("main"),
       pos = pane.scrollTop;
     fitFiles();
-    editor.refresh();
-    editor.scrollIntoView(null, 25);
+    fitEditor(editor);
     if (compact.matches) pane.scrollTop = pos > 45 ? pane.scrollHeight : 0;
   }
 }).observe($("#editor"));
@@ -274,11 +273,15 @@ for (const [id, path] of Object.entries({
   project: "M3 5H10L12 8H21V19H3Z",
   replay: "M4 10A8 8 0 1 1 5 17 M4 4V10H10",
   add: "M5 12H19M12 5V19",
+  popFile: "M12 5H4V20H19V12M14 3H21V10M21 3L11 13",
+  dockAll: "M3 5H21V19H3Z M13 5V19 M6 12H10 M8 10L10 12L8 14",
+  wrap: "M3 6H21M3 11H17A3 3 0 0 1 17 17H11M14 14L11 17L14 20M3 17H6",
   close: "M6 6L18 18M18 6L6 18",
   closeLog: "M6 6L18 18M18 6L6 18",
 })) {
   const b = $("#" + id);
   b.innerHTML = icon(path) + (["project", "rules", "hint"].includes(id) ? b.textContent : "");
+  if (id === "popFile") b.innerHTML += "<span>Pop out</span>";
 }
 document.addEventListener(
   "click",
@@ -318,6 +321,7 @@ function modal(title, html) {
   dlg.scrollTop = 0;
 }
 function showError(text) {
+  if (!text && $("#error").hidden) return;
   delete $("#error").dataset.full;
   delete $("#error").dataset.short;
   $("#error").textContent = text;
@@ -384,7 +388,9 @@ const stage = () => info.level,
   mission = () => (info.practice ? voice.practice[stage()] : voice.levels[stage()]);
 const tests = (idx) => (info.practice && idx === stage() ? [book.practice[idx]] : book.sets[idx]);
 function pos() {
-  const p = editor.getCursor();
+  const cm = currentEditor(),
+    p = cm.getCursor();
+  vimMode = cm.state.modeName;
   $("#mode").dataset.vim = String(vim);
   $("#mode").textContent = vim
     ? vimMode[0].toUpperCase() + vimMode.slice(1)
@@ -394,20 +400,18 @@ function pos() {
 function toggleVim(on) {
   vim = on;
   vimMode = "normal";
-  editor.setOption("keyMap", on ? "vim" : "default");
+  for (const cm of editors()) {
+    cm.state.modeName = "normal";
+    cm.setOption("keyMap", on ? "vim" : "default");
+  }
   $("#vim").setAttribute("aria-checked", String(vim));
   prefs.set("vim", on ? "yes" : "no");
   pos();
 }
 $("#vim").onclick = () => {
   toggleVim(!vim);
-  editor.focus();
+  bringToFront(currentEditor());
 };
-editor.on("vim-mode-change", (s) => {
-  vimMode = s.mode;
-  pos();
-});
-editor.on("cursorActivity", pos);
 function focusControls() {
   if (!$("#next").hidden) {
     $("#next").focus();
@@ -423,37 +427,39 @@ addEventListener(
     if (e.key !== "F6" || dlg.open || $("#bench").hidden || external) return;
     e.preventDefault();
     e.stopPropagation();
-    if (editor.hasFocus()) focusControls();
+    if (currentEditor().hasFocus()) focusControls();
     else jumpToCode(true);
   },
   true,
 );
-// A visual continuation isn't a new statement. Give soft wraps a hanging indent.
-editor.on("renderLine", (cm, line, element) => {
-  if (!cm.getOption("lineWrapping")) return;
-  const columns = Math.min(10, CodeMirror.countColumn(line.text, null, cm.getOption("tabSize")) + 2);
-  const indent = columns * cm.defaultCharWidth();
-  element.style.textIndent = `-${indent}px`;
-  element.style.paddingLeft = `${indent + 4}px`;
-});
 CodeMirror.commands.save = run;
+function selectFile(name) {
+  const panel = panes.get(name);
+  if (!panel) openFile(name);
+  bringToFront(panel?.cm ?? editor);
+  if (panel) $("#fileMenu").value = active ?? "";
+}
 function tabs() {
   const root = $("#tabs");
   root.replaceChildren();
   for (const name of [info.main, ...Object.keys(info.files).filter((n) => n !== info.main)]) {
     const b = document.createElement("button");
     b.textContent = name;
-    b.className = name === active ? "current" : "";
+    b.className = name === active ? "current" : panes.has(name) ? "detached" : "";
+    b.title = panes.has(name) ? `Show ${name} in its window` : name;
     b.setAttribute("aria-current", String(name === active));
     b.onclick = async () => {
-      if (await flush()) openFile(name);
-      editor.focus();
+      if (await flush()) selectFile(name);
     };
     root.append(b);
   }
   const menu = $("#fileMenu");
   menu.replaceChildren(...Array.from(root.children, (b) => new Option(b.textContent, b.textContent)));
-  menu.value = active;
+  if (!active) menu.add(new Option("Open windows", ""), 0);
+  if (!active) menu.options[0].disabled = true;
+  for (const option of menu.options) if (panes.has(option.value)) option.textContent += " ↗";
+  menu.value = active ?? "";
+  editorBar();
   fitFiles();
   const tab = root.querySelector(".current");
   if (tab)
@@ -461,28 +467,30 @@ function tabs() {
       tab.offsetLeft - root.offsetLeft - Math.max(0, (root.clientWidth - tab.offsetWidth) / 2);
 }
 function openFile(name, jump = false) {
-  if (vim && vimMode !== "normal") CodeMirror.Vim.handleKey(editor, "<Esc>");
-  active = name;
-  docs[name] ??= new CodeMirror.Doc(info.files[name] || "", book.languages[lang].mode);
-  editor.swapDoc(docs[name]);
+  const panel = panes.get(name);
+  if (!panel) {
+    active = name;
+    lastEditor = editor;
+    attach(editor, name);
+  }
+  const cm = panel?.cm ?? editor;
   tabs();
-  editor.refresh();
+  fitEditor(cm);
   if (jump) {
-    const lines = editor.getValue().split("\n"),
+    const lines = cm.getValue().split("\n"),
       found = lines.findIndex((s) => new RegExp("\\b" + book.hooks[stage()] + "\\s*\\(").test(s));
-    editor.setCursor(Math.max(0, found), 0);
-    editor.scrollIntoView(null, 90);
+    cm.setCursor(Math.max(0, found), 0);
+    cm.scrollIntoView(null, 90);
     requestAnimationFrame(() => {
-      if (active === name && !external) editor.scrollIntoView(null, 65);
+      if (cm.state.file === name && !external) cm.scrollIntoView(null, 65);
     });
   }
   pos();
 }
 function loadLevel(state) {
-  info = state;
-  dirty = false;
+  reconcile(state);
+  dirty = !!modified.size;
   conflict = false;
-  docs = Object.create(null);
   latest = null;
   diversion = true;
   branchIndex = null;
@@ -506,6 +514,13 @@ function loadLevel(state) {
   $("#bench").hidden = false;
   resize();
   openFile(info.main, true);
+  if (panes.has(info.main) && !external) {
+    const pane = panes.get(info.main);
+    pane.el.hidden = false;
+    raise(pane);
+    lastEditor = pane.cm;
+    fitEditor(pane.cm);
+  }
   hud();
   paint();
 }
@@ -622,8 +637,8 @@ function hud() {
   $("#message").className = !dirty && r ? (r.pass ? "pass" : "fail") : "";
   $("#cases").textContent =
     info.practice && idx === l
-      ? (r?.pass ? "✓ " : "") + ui.practice
-      : r?.pass
+      ? (r?.pass && !dirty ? "✓ " : "") + ui.practice
+      : r?.pass && !dirty
         ? `✓ ${r.checked} calls`
         : r
           ? r.case == null
@@ -673,7 +688,7 @@ function output(log) {
     icon("m4 6 6 6-6 6m9 0h7") +
     ui.output +
     (text && tail.length <= 10 ? ` <small>${esc(tail)}</small>` : "");
-  $("#output").title = tail || ui.output;
+  $("#output").title = "F8 · Show or hide Output" + (tail ? `\n${tail}` : "");
 }
 function logOpen(open) {
   const drawer = $("#log");
@@ -682,6 +697,7 @@ function logOpen(open) {
   if (!err.hidden && err.dataset.full) err.textContent = open ? err.dataset.short : err.dataset.full;
   reflow(() => {
     drawer.hidden = !open;
+    repositionPanes();
     $("#output").setAttribute("aria-expanded", String(open));
     fitScene();
   });
@@ -696,78 +712,107 @@ function retainLog() {
   }
   if ($("#print").textContent !== ui.printEmpty) $("#log strong").textContent = ui.output + " · Last run";
 }
-editor.on("change", () => {
-  if (!info) return;
+const modified = new Set();
+function edited(cm) {
+  if (!info || !cm.state.file) return;
+  modified.add(cm.state.file);
   if (!dirty) retainLog();
   dirty = true;
   clearTimeout(saveTimer);
   saveTimer = setTimeout(flush, 420);
   showError("");
   hud();
-});
-function askConflict() {
+}
+// Preserve independent scroll, selections and undo when another file changes.
+function reconcile(state) {
+  info = state;
+  for (const [name, doc] of Object.entries(docs)) {
+    if (modified.has(name) || doc.getValue() === state.files[name]) continue;
+    const cm = doc.getEditor();
+    delete docs[name];
+    if (!(name in state.files)) {
+      removePane(name);
+      continue;
+    }
+    if (!cm) continue;
+    const { left, top } = cm.getScrollInfo();
+    attach(cm, name);
+    cm.setCursor(doc.getCursor(), null, { scroll: false });
+    cm.scrollTo(left, top);
+  }
+  if (!active || !(active in state.files))
+    openFile(Object.keys(state.files).find((n) => !panes.has(n)) ?? null);
+  else tabs();
+}
+async function askConflict() {
   conflict = true;
   hud();
-  modal(
-    ui.diskTitle,
-    `<p>${esc(ui.diskConflict.replace("{file}", active))}</p><div class="row"><button id="disk">${ui.keepDisk}</button><button id="local">${ui.keepHere}</button></div>`,
-  );
-  $("#disk").onclick = async () => {
+  try {
     const state = await api("load");
+    const collisions = [...modified].filter(
+      (n) => state.files[n] !== info.files[n] && docs[n].getValue() !== state.files[n],
+    );
+    function resolve(keep) {
+      if (!keep) modified.delete(collisions[0]);
+      collisions.shift();
+      if (collisions.length) return choose();
+      conflict = false;
+      dlg.close();
+      reconcile(state);
+      retainLog();
+      dirty = true;
+      hud();
+      return flush();
+    }
+    function choose() {
+      modal(
+        ui.diskTitle,
+        `<p>${esc(ui.diskConflict.replace("{file}", collisions[0]))}</p><div class="row"><button id="disk">${ui.keepDisk}</button><button id="local">${ui.keepHere}</button></div>`,
+      );
+      $("#disk").onclick = () => resolve(false);
+      $("#local").onclick = () => resolve(true);
+    }
+    if (collisions.length) choose();
+    else resolve(true);
+  } catch (e) {
     conflict = false;
-    dlg.close();
-    loadLevel(state);
-  };
-  $("#local").onclick = async () => {
-    const state = await api("load");
-    const text = editor.getValue(),
-      name = active;
-    dlg.close();
-    loadLevel(state);
-    openFile(name);
-    editor.setValue(text);
-    await flush();
-  };
+    report(e);
+  }
 }
 async function flush() {
   clearTimeout(saveTimer);
-  if (saving) await saving;
+  if (saving) return saving;
   if (conflict) return false;
-  if (!info || editor.getValue() === info.files[active]) return true;
-  const name = active,
-    text = editor.getValue();
-  saving = api("save", { name, text })
-    .then((state) => {
-      info = state;
-      diskStatus();
-      return true;
-    })
+  if (!info || !modified.size) return true;
+  // The server revisions cover the whole project. Drain edits in order,
+  // including keystrokes that arrived while a previous save was in flight.
+  saving = (async () => {
+    while (modified.size) {
+      const name = modified.values().next().value;
+      const text = docs[name].getValue();
+      if (text !== info.files[name]) info = await api("save", { name, text });
+      if (docs[name].getValue() === text) modified.delete(name);
+    }
+    diskStatus();
+    return true;
+  })()
     .catch((e) => {
       if (e.status === 409) askConflict();
       else report(e);
       return false;
-    });
-  const saved = await saving;
-  saving = null;
-  return saved;
+    })
+    .finally(() => (saving = null));
+  return saving;
 }
 async function sync() {
-  if (
-    !info ||
-    busy ||
-    saving ||
-    conflict ||
-    dlg.open ||
-    $("#bench").hidden ||
-    editor.getValue() !== info.files[active]
-  )
+  if (!info || busy || saving || conflict || changing || dlg.open || $("#bench").hidden || modified.size)
     return;
   const rev = info.rev,
     id = ++requestId;
   try {
     const state = await api("sync", { level: stage() });
     if (!state.rev || id !== requestId || busy || saving || info.rev !== rev) return;
-    if (editor.getValue() !== info.files[active]) {
+    if (modified.size) {
       askConflict();
       return;
     }
@@ -776,15 +821,7 @@ async function sync() {
     } else {
       // An external save is an edit, not a new observation. Keep the selected
       // call, live telescope and Output drawer in place while the code runs.
-      const here = editor.getCursor();
-      for (const name of Object.keys(docs)) {
-        if (state.files[name] !== info.files[name]) delete docs[name];
-      }
-      info = state;
-      if (active in state.files) {
-        openFile(active);
-        editor.setCursor(here);
-      } else openFile(info.main, true);
+      reconcile(state);
       retainLog();
       dirty = true;
       showError("");
@@ -807,7 +844,7 @@ async function run() {
     if (!(await flush())) return;
     const rev = info.rev,
       result = await api(info.practice ? "practice" : "run", { case: selected });
-    if (rev !== info.rev || editor.getValue() !== info.files[active]) return;
+    if (rev !== info.rev || modified.size) return;
     output(result.focus?.log ?? result.log);
     animate($("#inspect"), [
       { opacity: 0.42, transform: "translateY(3px)" },
@@ -844,10 +881,16 @@ async function run() {
     epoch = t;
     paint();
     note(result.pass ? [293.66, 440, 659.25] : [220, 164.81]);
-    if (compact.matches && !editor.hasFocus()) jumpToCode(false);
-    else if (!external && !dlg.open && !$("#log").contains(document.activeElement)) {
-      editor.focus();
-      editor.scrollIntoView(null, 40);
+    const cm = currentEditor();
+    if (compact.matches && !cm.hasFocus()) jumpToCode(false);
+    else if (
+      !external &&
+      !dlg.open &&
+      !$("#log").contains(document.activeElement) &&
+      cm.getWrapperElement().offsetHeight
+    ) {
+      cm.focus();
+      cm.scrollIntoView(null, cm.getOption("cursorScrollMargin"));
     }
   } catch (e) {
     if (e.status === 409) askConflict();
@@ -858,15 +901,31 @@ async function run() {
   }
 }
 $("#run").onclick = run;
-async function move(level) {
-  if (busy || !(await flush())) return;
-  dlg.close();
+// Opening a job can append a new function to the main file. Don't let a
+// late keystroke race that write or a sync replace the arriving project.
+async function changeJob(op, data) {
+  if (busy || changing || conflict) return false;
+  busy = true;
+  requestId++;
   try {
-    loadLevel(await api("move", { level }));
-    note([392, 440]);
+    if (!(await flush())) return false;
+    $("#bench").inert = $("#windows").inert = true;
+    dlg.close();
+    const state = await api(op, data);
+    loadLevel(state);
+    return true;
   } catch (e) {
-    report(e);
+    if (e.status === 409) askConflict();
+    else report(e);
+    return false;
+  } finally {
+    $("#bench").inert = $("#windows").inert = false;
+    busy = false;
+    hud();
   }
+}
+async function move(level) {
+  if (await changeJob("move", { level })) note([392, 440]);
 }
 function ending(scene) {
   ended = scene;
@@ -887,25 +946,14 @@ function ending(scene) {
     line.replaceChildren(arrival + "\n", reveal);
   }
   $("#other").hidden = scene !== "dawn";
-  $("#begin").textContent = scene === "dawn" ? "Back to the jobs" : flight ? "The flight recorder →" : "Dawn →";
+  $("#begin").textContent =
+    scene === "dawn" ? "Back to the jobs" : flight ? "The flight recorder →" : "Dawn →";
   epoch = t;
   if (scene === "dawn") note([392, 440, 587, 659]);
   paint();
 }
 async function full() {
-  if (busy || !(await flush())) return;
-  busy = true;
-  hud();
-  try {
-    const state = await api("full");
-    busy = false;
-    loadLevel(state);
-    if (trusted) await run();
-  } catch (e) {
-    busy = false;
-    hud();
-    report(e);
-  }
+  if ((await changeJob("full")) && trusted) await run();
 }
 $("#skip").onclick = full;
 $("#next").onclick = async () => {
@@ -929,7 +977,11 @@ $("#chapters").onclick = () => {
   for (const b of dlg.querySelectorAll(".level[data-i]")) b.onclick = () => move(+b.dataset.i);
 };
 $("#rules").onclick = () => {
-  modal(mission().title, instructions(mission().rules) + `<p class="nudge">${prose(mission().nudge)}</p>`);
+  const diagram = ruleFigure(flight, stage(), info.practice);
+  modal(
+    mission().title,
+    instructions(mission().rules, diagram) + `<p class="nudge">${prose(mission().nudge)}</p>`,
+  );
   const button = $("#jumpExample");
   const first = $("article .example");
   if (!first || dlg.scrollHeight <= dlg.clientHeight) return;
@@ -1048,12 +1100,13 @@ $("#project").onclick = () => {
     $("#restore").onclick = async () => {
       const last = Math.max(...info.wins),
         saved = await api("read_win", { level: last });
-      if (!(active in saved.files))
+      const target = currentEditor(),
+        name = target.state.file;
+      if (!(name in saved.files))
         return modal(
           ui.restore,
-          `<p>${esc(active)} didn't exist yet when you solved job ${last + 1}, ${esc(voice.levels[last].title)}. There is no saved version to restore.</p>`,
+          `<p>${esc(name)} didn't exist yet when you solved job ${last + 1}, ${esc(voice.levels[last].title)}. There is no saved version to restore.</p>`,
         );
-      const name = active;
       const old = saved.files[name];
       modal(
         ui.restore,
@@ -1061,8 +1114,8 @@ $("#project").onclick = () => {
       );
       $("#apply").onclick = () => {
         dlg.close();
-        editor.replaceRange(old, { line: 0, ch: 0 }, { line: editor.lineCount(), ch: 0 });
-        editor.focus();
+        target.replaceRange(old, { line: 0, ch: 0 }, { line: target.lineCount(), ch: 0 });
+        bringToFront(target);
       };
     };
 };
@@ -1100,8 +1153,9 @@ async function switchEditor(startRun = false) {
       { opacity: 0.3, transform: "translateX(12px)" },
       { opacity: 1, transform: "none" },
     ]);
-    editor.focus();
-    editor.scrollIntoView(null, 48);
+    repositionPanes();
+    bringToFront(currentEditor());
+    currentEditor().scrollIntoView(null, 48);
   }
 }
 $("#codeBack").onclick = () => switchEditor();
@@ -1173,7 +1227,7 @@ dlg.onclose = () => {
     $("article").replaceChildren();
     paint();
   }
-  if (conflict) askConflict();
+  if (conflict && !dlg.open) askConflict();
 };
 dlg.onclick = (e) => {
   const r = dlg.getBoundingClientRect();
@@ -1392,7 +1446,7 @@ async function start() {
 }
 $("#begin").onclick = start;
 addEventListener("beforeunload", (e) => {
-  if (info && editor.getValue() !== info.files[active]) {
+  if (info && modified.size) {
     e.preventDefault();
     e.returnValue = true;
   }
@@ -1404,11 +1458,16 @@ addEventListener("keydown", (e) => {
     switchEditor();
     return;
   }
+  if (e.key === "F8" && !$("#bench").hidden) {
+    e.preventDefault();
+    logOpen($("#log").hidden);
+    return;
+  }
   if (e.key === "Enter" && !$("#story").hidden && !e.target.matches("select,button")) {
     e.preventDefault();
     start();
-  } else if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && !editor.hasFocus()) run();
-  else if (e.key === "Escape" && !(vim && editor.hasFocus())) logOpen(false);
+  } else if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && !currentEditor().hasFocus()) run();
+  else if (e.key === "Escape" && !(vim && currentEditor().hasFocus())) logOpen(false);
 });
 const ready = (async () => {
   if (recording) document.body.classList.add("recording");

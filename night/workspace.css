@@ -1,0 +1,204 @@
+/* A file keeps the same type and editing surface wherever it lives. */
+.source {
+  min-width: 0;
+  min-height: 0;
+}
+.source .CodeMirror-scroll {
+  overscroll-behavior: contain;
+}
+.source .CodeMirror-scrollbar-filler {
+  background: var(--night);
+}
+.source .CodeMirror-vscrollbar,
+.source .CodeMirror-hscrollbar {
+  z-index: 7;
+}
+.source .CodeMirror:not(.CodeMirror-wrap) .CodeMirror-sizer {
+  margin-right: 5em;
+}
+.source .CodeMirror-wrap pre.CodeMirror-line {
+  overflow-wrap: anywhere;
+}
+.source .CodeMirror-linenumber {
+  font-variant-numeric: tabular-nums;
+}
+#tabs button.detached::after {
+  content: "↗";
+  color: var(--dim);
+  font-family: Text, sans-serif;
+}
+#bar :is(#wrap, #popFile, #dockAll) {
+  padding-inline: 0.35em;
+  min-width: 2.15em;
+}
+#popFile span {
+  display: none;
+}
+@container (min-width: 465px) {
+  #bar:not(:has(#tabs button:nth-child(3))) #popFile span {
+    display: inline;
+  }
+}
+@container (max-width: 510px) {
+  #bar:has(#tabs button:nth-child(4)) #vim i {
+    display: none;
+  }
+  #bar:has(#tabs button:nth-child(4)) #vim {
+    font-size: 14px;
+    margin-left: 3px;
+  }
+  #bar:has(#tabs button:nth-child(4)) #vim[aria-checked="true"] {
+    background: #293d39;
+    color: var(--good);
+  }
+  #bar:has(#tabs button:nth-child(4)) #tabs button {
+    padding-inline: 0.31em;
+  }
+}
+#wrap[aria-pressed="true"] {
+  color: var(--gold);
+}
+#wrap[aria-pressed="false"] {
+  color: var(--dim);
+}
+#fileMenu {
+  min-width: 0;
+}
+#emptyDesk {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  text-align: center;
+  height: 100%;
+  color: var(--dim);
+  padding-inline: 1em;
+}
+#emptyDesk button {
+  color: var(--gold);
+}
+#editor.vacant .CodeMirror,
+.external #windows,
+body:has(#bench[hidden]) #windows {
+  display: none;
+}
+.fileWindow {
+  display: flex;
+  flex-direction: column;
+  position: fixed;
+  overflow: hidden;
+  border-radius: 9px;
+  border: 1px solid #515159;
+  background: var(--night);
+  box-shadow:
+    0 14px 58px #04050c80,
+    0 1px 6px #04040a48;
+  --pad: 14px;
+}
+.fileWindow:focus-within {
+  border-color: #89858a;
+}
+.fileWindow.maximized {
+  border-radius: 0;
+}
+.fileWindow .source {
+  flex: 1;
+}
+.fileWindow .CodeMirror {
+  font: clamp(15px, 1.15vw, 22px) / 1.45 var(--mono);
+}
+.windowBar {
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid var(--rule);
+  height: var(--row);
+  background: var(--page);
+  user-select: none;
+  padding-right: 4px;
+}
+.windowBar button {
+  padding-inline: 0.55em;
+}
+.windowBar .handle {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.56em;
+  height: 100%;
+  padding-inline: 0.8em;
+  cursor: move;
+  touch-action: none;
+  flex: 1;
+  font: 0.92em var(--mono);
+}
+.windowBar .handle:focus-visible {
+  outline-offset: -3px;
+}
+.windowBar .handle span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.windowBar .handle svg,
+.windowBar small {
+  color: var(--dim);
+}
+.windowBar small {
+  font-size: 0.85em;
+}
+.fileWindow .grip {
+  position: absolute;
+  width: 21px;
+  height: 21px;
+  right: 0;
+  bottom: 0;
+  touch-action: none;
+  z-index: 9;
+  cursor: nwse-resize;
+  background: linear-gradient(
+    135deg,
+    transparent 49%,
+    #939298 50% 54%,
+    var(--night) 55% 65%,
+    #939298 66% 70%,
+    var(--night) 71%
+  );
+}
+.fileWindow.maximized .grip {
+  display: none;
+}
+@container (max-width: 610px) {
+  #bar #tabs button {
+    padding-inline: 0.45em;
+    font-size: 14px;
+  }
+  #bar :is(#wrap, #popFile, #dockAll) {
+    min-width: 30px;
+    padding-inline: 0.25em;
+  }
+}
+@media (max-width: 720px) {
+  .windowBar,
+  .windowBar button,
+  #bar :is(#wrap, #popFile, #dockAll) {
+    min-height: 44px;
+  }
+  .fileWindow .CodeMirror {
+    font-size: 14px;
+  }
+  .windowBar small {
+    display: none;
+  }
+  .windowBar .handle {
+    padding-inline: 0.4em;
+  }
+  #bar {
+    padding-inline: 6px;
+    gap: 2px;
+  }
+  #bar #vim {
+    padding-inline: 0.2em;
+  }
+  #bar #fileMenu {
+    padding-inline: 0.32em;
+  }
+}
