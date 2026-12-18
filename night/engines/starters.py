@@ -9,7 +9,23 @@ HOOKS = (
     ("period", "dips",                         "v",     "v"),
     ("plan",   "slots budget",                 "mi",    "v"),
     ("watch",  "base frames dips slots budget", "vmvmi", "v"),
+    ("trim", "lane command wind", "iiv", "i"),
+    ("forecast", "n fronts", "im", "v"),
+    ("route", "start wind gates", "imv", "v"),
+    ("shutter", "offsets limit", "vi", "v"),
+    ("basin", "image", "m", "v"),
+    ("survey", "start wind light fuel", "immi", "v"),
+    ("pilot", "start wind light fuel gust", "immiv", "v"),
 )
+FLIGHT = 7
+
+# A standalone flight gets its own imports. When inheriting a Moon snapshot
+# the project already has a preamble, so only append the new function.
+FLIGHT_HEADERS = {
+    'c': '#include <stdio.h>\n#include "night.h"\n',
+    'cpp': '#include <iostream>\n#include <vector>\nusing std::vector;\n',
+    'go': 'package main\n',
+}
 
 _FIRST = {
     "py": """def clean(readings):
@@ -128,6 +144,7 @@ def starter(lang: str, i: int) -> str:
     template, declaration, types, empty, zeros, period = _STYLE[lang]
     types = dict(zip("ivm", types))
     args = ", ".join(declaration.format(p, types.get(k)) for p, k in zip(params.split(), kinds))
-    body = {"align": "0", "track": zeros, "period": period}.get(name, empty)
+    body = {"align": "0", "track": zeros, "period": period,
+            "trim": "lane + command", "shutter": zeros}.get(name, empty)
     gap = "\n\n" if lang == "py" else "\n"
     return gap + template.format(name=name, args=args, ret=types.get(result), body=body) + "\n"

@@ -681,6 +681,17 @@ article .ok {
 #call {
   font-size: 20px;
 }
+#other {color:#fff2da;text-decoration:underline;text-underline-offset:6px;text-decoration-color:#ffde9b80;margin-left:14px;text-shadow:0 2px 6px #130d27}
+.flight {--page:#1b1821;--night:#131118;--sun:#ffd07a;--gold:#ffdaa6;--good:#8fe5d6}
+.flight #story:not(.end) #intro {top:122px;left:932px;right:auto;width:932px}
+.flight #story:not(.end) #line {max-width:813px}
+.flight #eye {background:#110f19}
+.flight #strip {gap:22px}
+.flight #output small {max-width:130px}
+.flight #gust,.flight #replay {color:#ffdfa2}
+.flight #message {font-size:23px}
+.flight #story.end .shade {background:linear-gradient(0deg,#090618ee,transparent 33%)}
+.flight #story.end #line {max-width:1400px}
 [hidden] {
   display: none !important;
 }

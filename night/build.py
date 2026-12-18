@@ -37,9 +37,12 @@ def build():
     )
     images = {
         f.stem: data(f, "image/webp")
-        for f in [*sorted(film.glob("moon-*.webp")), *sorted((src / "art").glob("*.webp"))]
+        for f in [*sorted(film.glob("moon-*.webp")), *sorted(film.glob('winds-*.webp')), *sorted((src / "art").glob("*.webp")), *sorted((src/'flight/art').glob('*.webp'))]
     }
-    js = ["const voice=" + (src / "voice.json").read_text(), "const images=" + json.dumps(images)]
+    js = ['const moonVoice=' + (src/'voice.json').read_text(),
+          'const flightVoice=' + (src/'flight/voice.json').read_text(),
+          'const flight=location.search==="?chapter=2", voice=flight?flightVoice:moonVoice',
+          'const images=' + json.dumps(images)]
     libs = [
         "lib/codemirror",
         "addon/mode/simple",
@@ -53,7 +56,7 @@ def build():
     js += [(cm / (name + ".js")).read_text() for name in libs]
     js += [
         path.read_text()
-        for path in [*sorted((src / "art").glob("*.js")), src / "sky.js", src / "app.js"]
+        for path in [*sorted((src / "art").glob("*.js")), *sorted((src/'flight/art').glob('*.js')), film/'winds.js', src/'flight/scene.js', src / "sky.js", src / "app.js"]
     ]
     page = (
         (src / "index.html")
@@ -76,6 +79,8 @@ def build():
             (src / "engines").glob("*.py")
         ):
             add(f.relative_to(src).as_posix(), f.read_bytes())
+        for name in ['__init__', 'cases', 'judge']:
+            add(f'flight/{name}.py', (src/f'flight/{name}.py').read_bytes())
         add("LICENSES.txt", "\n".join(licenses))
     print(out, out.stat().st_size)
 

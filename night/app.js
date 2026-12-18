@@ -1,5 +1,5 @@
 const $ = (s) => document.querySelector(s),
-  ui = voice.ui,
+  ui = moonVoice.ui,
   art = {},
   token = location.hash.slice(1),
   recording = window.FILM === true;
@@ -57,7 +57,15 @@ const prefs = {
     } catch {}
   },
 };
-let external = false;
+let external = false, diversion = true;
+const switchChapter = async () => {
+  if (busy || !(await flush())) return;
+  location.search = flight ? '' : '?chapter=2';
+};
+$('#other').onclick = switchChapter;
+$('#other').textContent = flight ? '← The Long Night' : 'Above the Lake →';
+$('#replay').onclick = () => { if(paused) togglePause(); epoch=t; paint() };
+$('#gust').onclick = () => { diversion=!diversion; hud(); $('#replay').click() };
 function resize() {
   const split = external && $("#story").hidden;
   document.body.classList.toggle("external", split);
@@ -73,7 +81,7 @@ async function api(op, data = {}) {
   const res = await fetch("/play", {
     method: "POST",
     headers: { "X-Far-Side": token, "Content-Type": "application/json" },
-    body: JSON.stringify({ op, lang, rev: info?.rev, ...data }),
+    body: JSON.stringify({ op, lang, chapter:flight?2:1, rev: info?.rev, ...data }),
   });
   const r = await res.json();
   if (!res.ok) throw Object.assign(Error(r.error), { status: res.status });
@@ -194,6 +202,7 @@ function loadLevel(state) {
   conflict = false;
   docs = Object.create(null);
   latest = null;
+  diversion = true;
   selected = 0;
   epoch = t;
   output("");
@@ -229,7 +238,7 @@ function hud() {
       ? ""
       : r.pass
         ? " → " + answer
-        : ` · Got ${answer} · ${idx >= 5 ? "One best plan" : "Expected"} ${JSON.stringify(test.expected)}`;
+        : ` · Got ${answer} · ${'score' in test ? "One best plan" : "Expected"} ${JSON.stringify(test.expected)}`;
   const call = `${title}(${args.join(", ")})`;
   $("#call").textContent = summary((call.length + got.length > 69 ? title + "(…)" : call) + got);
   let msg = l === 0 && info.practice ? ui.firstRun : mission().nudge;
@@ -243,7 +252,7 @@ function hud() {
           : mission().fail;
   if (r?.prior && idx === l) msg = mission().fail;
   if (r?.detail) msg = r.detail;
-  if (l === 0 && info.practice && [8, 9].includes(r?.answer)) msg = ui.divideByFive;
+  if (!flight && l === 0 && info.practice && [8, 9].includes(r?.answer)) msg = ui.divideByFive;
   if (r?.error) msg = ui.crash;
   $("#message").textContent = dirty ? ui.pending : msg.replaceAll("`", "");
   $("#message").className = !dirty && r ? (r.pass ? "pass" : "fail") : "";
@@ -258,6 +267,9 @@ function hud() {
             : `Call ${r.case + 1} / ${tests(idx).length}`
           : ui.tests;
   $("#cases").className = r?.pass && !dirty ? "pass" : "";
+  $('#replay').hidden = !(flight && r && !r.error);
+  $('#gust').hidden = !r?.flight?.recovery?.length;
+  $('#gust').textContent = diversion ? 'No gust' : 'With gust';
   $("#next").hidden = !r?.pass || dirty || busy;
   $("#skip").hidden = !info.practice || !!r?.pass;
   $("#skip").textContent = ui.practiceSkip;
@@ -396,6 +408,7 @@ async function run() {
       return;
     }
     latest = result;
+    diversion = true;
     info.wins = result.wins;
     if (result.level === stage() && result.case != null) selected = result.focus?.case ?? result.case;
     if (paused) togglePause();
@@ -432,7 +445,8 @@ function ending(scene) {
   $("#language").hidden = true;
   $("h2").textContent = "";
   $("#line").textContent = scene === "dawn" ? voice.ending : voice.discovery;
-  $("#begin").textContent = scene === "dawn" ? "Observations" : "Dawn →";
+  $('#other').hidden = scene !== 'dawn';
+  $("#begin").textContent = scene === "dawn" ? (flight?'Flights':'Observations') : flight?'The photograph →':"Dawn →";
   epoch = t;
   if (scene === "dawn") note([392, 440, 587, 659]);
   paint();
@@ -460,9 +474,10 @@ $("#chapters").onclick = () => {
         (l, i) =>
           `<button class="level" data-i="${i}" ${i && !info.wins.includes(i - 1) ? "disabled" : ""}>${i + 1}. ${l.title}<small>${info.wins.includes(i) ? "✓" : ""}</small></button>`,
       )
-      .join(""),
+      .join("") + `<button id="switchChapter" class="level">${$('#other').textContent}</button>`,
   );
-  for (const b of dlg.querySelectorAll(".level")) b.onclick = () => move(+b.dataset.i);
+  $('#switchChapter').onclick=switchChapter;
+  for (const b of dlg.querySelectorAll(".level[data-i]")) b.onclick = () => move(+b.dataset.i);
 };
 $("#rules").onclick = () =>
   modal(
@@ -501,10 +516,10 @@ function inspect() {
       : "";
     if (current && r.detail) out += `<p>${esc(r.detail)}</p>`;
     if (current || idx < stage())
-      out += `<p>${"score" in test ? "One best plan" : ui.expected} <code>${JSON.stringify(test.expected)}</code>${"score" in test ? ` · Value ${test.score}` : ""}</p>`;
+      out += `<p>${"score" in test ? "One best plan" : ui.expected} <code>${JSON.stringify(test.expected)}</code>${"score" in test ? ` · ${flight ? idx===2?'Pulses':'Light' : 'Value'} ${test.score}` : ""}</p>`;
     if (current && shown.log) out += `<p>Printed</p><pre>${esc(shown.log)}</pre>`;
     if (current && r.trace?.length)
-      out += `<details><summary>How your code made this input</summary>${r.trace.map(({ name, count, sample }) => `<p><code>${name}</code> ran ${count} times. First result:</p><pre>${name}(${esc(JSON.stringify(sample.args[0]))}) → ${esc(JSON.stringify(sample.expected))}</pre>`).join("")}</details>`;
+      out += `<details><summary>How your code made this input</summary>${r.trace.map(({ name, count, sample }) => `<p><code>${name}</code> ran ${count} times. First result:</p><pre>${name}(${esc(sample.args.map(v=>JSON.stringify(v)).join(', '))}) → ${esc(JSON.stringify(sample.expected))}</pre>`).join("")}</details>`;
     $("#result").innerHTML = out;
     $("#again").textContent = idx === stage() ? ui.rerun : voice.levels[idx].title + " →";
     $("#copy").onclick = async () => {
@@ -529,7 +544,7 @@ $("#cases").onclick = $("#inspect").onclick = $("#sky").onclick = inspect;
 $("#project").onclick = () => {
   modal(
     ui.diskTitle,
-    `<p>Open this folder in any editor. Save your changes, then press Run here. Telescope only hides the editor and runs your project on each external save.</p><pre>${esc(info.path)}</pre><div class="row"><button id="copyPath">Copy path</button><button id="external">${external ? "Show editor" : "Telescope only"}</button><button id="watch">${watch ? "Stop running on save" : "Run on external save"}</button></div><p>${ui.printTip} ${ui.progressSaved}</p><div class="row"><button id="switch">Change language</button>${info.wins.length ? '<button id="restore">Restore working file</button>' : ""}</div>`,
+    `<p>Open this folder in any editor. Save your changes, then press Run here. ${flight?'Flight':'Telescope'} only hides the editor and runs your project on each external save.</p>${info.inherited?'<p>This is a copy of your working Moon project. Your flight camera still uses clean.</p>':''}<pre>${esc(info.path)}</pre><div class="row"><button id="copyPath">Copy path</button><button id="external">${external ? "Show editor" : flight?'Flight only':"Telescope only"}</button><button id="watch">${watch ? "Stop running on save" : "Run on external save"}</button></div><p>${ui.printTip} ${ui.progressSaved}</p><div class="row"><button id="switch">Change language</button>${info.wins.length ? '<button id="restore">Restore working file</button>' : ""}</div>`,
   );
   $("#copyPath").onclick = async () => {
     await navigator.clipboard.writeText(info.path);
@@ -600,9 +615,9 @@ $("#add").onclick = () => {
       hud();
       $("#message").textContent =
         stage() === 1 && lang === "py" && /^[a-zA-Z_]\w*\.py$/.test(name)
-          ? ui.importClean.replaceAll("{module}", name.slice(0, -3))
+          ? (flight ? ui.importClean.replaceAll('clean','trim') : ui.importClean).replaceAll("{module}", name.slice(0, -3))
           : stage() === 1
-            ? `Move clean into ${name}, then import it from ${info.main}.`
+            ? `Move ${book.hooks[0]} into ${name}, then import it from ${info.main}.`
             : `Write a helper in ${name}, then import it in ${info.main}.`;
     } catch (e) {
       $("#fileerror").textContent = e.message;
@@ -624,6 +639,12 @@ dlg.onclick = (e) => {
 function paint() {
   if (!$("#story").hidden) {
     const c = $("#movie").getContext("2d");
+    if(flight){
+      if(!ended)drawArrival(c,t,art);
+      else if(ended==='discovery')drawPhotograph(c,t-epoch,art);
+      else drawSend(c,t-epoch,art);
+      return;
+    }
     if (ended === "dawn") {
       drawDawn(c, t - epoch, art);
       return;
@@ -642,6 +663,7 @@ function paint() {
     return;
   }
   const r = latest;
+  if(flight){drawFlight($('#sky').getContext('2d'),t,t-epoch,r?.level??stage(),r?.problem??tests(stage())[selected],r,diversion,art);return}
   optics(
     $("#sky").getContext("2d"),
     t,
@@ -719,6 +741,9 @@ addEventListener("keydown", (e) => {
 });
 const ready = (async () => {
   if (recording) document.body.classList.add("recording");
+  document.title = `Far Side · ${voice.title}`;
+  document.body.classList.toggle('flight',flight);
+  if(flight)$('#sky').setAttribute('aria-label','Flight replay and inputs');
   book = await api("catalog");
   await Promise.all([
     ...Object.entries(images).map(([name, url]) => {

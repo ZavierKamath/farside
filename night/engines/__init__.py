@@ -30,7 +30,7 @@ import tempfile
 import time
 
 from . import compiled, interpreted
-from .starters import HOOKS, starter
+from .starters import FLIGHT, HOOKS, starter
 
 __all__ = ["LANGUAGES", "starter", "run", "session"]
 
@@ -197,7 +197,8 @@ class _Session:
     single run (`single`) builds dispatch only for the hooks it calls, so a
     project may define just those."""
 
-    def __init__(self, lang, files, level, single=False):
+    def __init__(self, lang, files, level, single=False, inherited=False):
+        self.inherited = inherited
         self.lang, self.files, self.level, self.single = lang, files, level, single
         self.temp = self.root = self.command = None
         self.broken = None  # A project or build failure, returned by every batch.
@@ -231,7 +232,10 @@ class _Session:
             if self.single:
                 names = {name for name, _ in calls}
             else:
-                names = {hook[0] for hook in HOOKS[:self.level + 1]}
+                first = FLIGHT if self.level >= FLIGHT else 0
+                names = {hook[0] for hook in HOOKS[first:self.level + 1]}
+                if self.inherited:
+                    names.add('clean')
             build, self.command = compiled.prepare(
                 self.lang, self.root, LANGUAGES[self.lang]["main"], self.files, names)
             self.build_log, error, _ = _execute(build, self.root, COMPILE_SECONDS, "Build")
@@ -291,10 +295,10 @@ class _Session:
 
 
 @contextmanager
-def session(lang: str, files: dict[str, str], opened: int):
+def session(lang: str, files: dict[str, str], opened: int, *, inherited=False):
     """Yield batch(calls) -> result for hooks 0..opened. Every one of those
     hooks must exist in the project. See the module docstring."""
-    state = _Session(lang, files, opened)
+    state = _Session(lang, files, opened, inherited=inherited)
     try:
         yield state
     finally:

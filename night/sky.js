@@ -12,9 +12,27 @@ const optics = (() => {
     ease = (x) => clamp(x) ** 2 * (3 - 2 * clamp(x)),
     fract = (x) => x - Math.floor(x),
     noise = (x) => fract(sin(x * 32.72 + 14) * 79423.8);
-  // A physical scan retraces its path. Both ends have zero velocity, and
-  // every linked part (arm, wheels, piston, tube) gets the same position.
-  const sweep = (seconds, oneWay) => (1 - cos((seconds * PI) / oneWay)) / 2;
+  // The second pass checks a different part of the row. Run past a
+  // reading, trim back, wait for the glare to clear, then finish the pull.
+  const readings = domeTrack([
+    [0.57, 0], [0.93, 0.31, 1.15], [1.34, 0.55], [1.67, 0.55],
+    [1.91, 0.49], [2.24, 0.49], [2.65, 0.87, 0.88], [3.04, 1],
+    [4.15, 1], [4.53, 0.72, -1.06], [5.17, 0.23, -0.19], [5.42, 0.21],
+    [6.06, 0.21], [6.35, 0.04, -0.32], [6.67, 0],
+    [7.62, 0], [8.01, 0.36, 1.32], [8.53, 0.82, 0.17], [8.78, 0.84],
+    [9.43, 0.84], [9.8, 1], [11.19, 1], [11.6, 0.64, -1.21],
+    [12.08, 0.29, -0.27], [12.77, 0.06, -0.4], [13.15, 0],
+  ]);
+  // Read every pixel/frame in order on the long outward pass.
+  const traverse = domeTrack([
+    [0.57, 0], [1.06, 0.1, 0.31], [1.78, 0.23], [2.26, 0.23],
+    [2.84, 0.39, 0.34], [3.77, 0.56, 0.04], [4.13, 0.57, 0.02],
+    [4.71, 0.72, 0.36], [5.42, 0.91, 0.1], [6.41, 1],
+    [7.62, 1], [8.18, 0.78, -0.59], [8.99, 0.47, -0.06], [9.32, 0.46],
+    [9.75, 0.49], [11.18, 0.49], [11.65, 0.31, -0.56], [12.44, 0.04, -0.12], [13.2, 0],
+  ]);
+  const exposure = domeTrack([[0.24, 0], [0.88, 0.09, 0.22], [4.66, 0.94, 0.2], [5.2, 1]]);
+  const rewind = domeTrack([[6.6, 0], [7.15, 0.3, 0.84], [7.96, 0.87, 0.4], [8.72, 1]]);
   let c;
   function point(x, y, r, col) {
     c.fillStyle = col;
@@ -135,11 +153,11 @@ const optics = (() => {
     }
     c.globalAlpha = 1;
   }
-  function plot(i, t, age, test, a, ok) {
+  function plot(i, t, age, test, a, ok, beat) {
     const args = test.args,
       color = ok ? mint : gold,
       lock = ok ? ease(age * 0.68) : 0,
-      phase = sweep(age, 6.5);
+      phase = traverse(beat);
     const seq = Array.isArray(a) ? a : [],
       num = Number.isFinite(a) ? a : 0;
     let aim = 0.5;
@@ -148,7 +166,7 @@ const optics = (() => {
       const values = grouped ? [...args[0]].sort((a, b) => a - b) : args[0],
         Y = (b) => 609 - 68 * log(max(1, min(290, b))),
         brightness = Y(num),
-        u = sweep(age, 3.4);
+        u = readings(beat);
       const groups = [...new Set(values)]
         .map((lo) => values.filter((v) => v >= lo && v <= lo + 2))
         .sort((a, b) => b.length - a.length);
@@ -470,8 +488,8 @@ const optics = (() => {
       // Read the schedule in order, hold the result, then slew directly
       // home. Don't replay the exposures in reverse on the return trip.
       const elapsed = age % 9;
-      const progress = ease(elapsed / 5.2);
-      const home = ease((elapsed - 6.6) / 2.4);
+      const progress = exposure(elapsed);
+      const home = rewind(elapsed);
       const cursor = progress * (1 - home);
       const approach = (time, lead) => {
         const at = (time - first) / duration;
@@ -589,7 +607,11 @@ const optics = (() => {
       }
     }
     const lock = ok ? ease(age * 0.74) : 0;
-    const aim = wide ? 0.52 + 0.05 * sin(t * 0.67) : plot(i, t, age, test, a, ok);
+    // A pair of short readings or one long traverse share the same acting
+    // beats. The title shot starts on the wall clock, before a test exists.
+    const period = !wide && [1, 3, 4].includes(i) ? 13 : 13.6;
+    const beat = ((wide ? t : age) % period) * (13.6 / period);
+    const aim = wide ? 0.47 + 0.1 * readings(beat) : plot(i, t, age, test, a, ok, beat);
     if (wide && i < 6) spark(879, 315, 6 + sin(t * 1.3), gold);
     c.drawImage(art["moon-ridge"], 0, 520, 1200, 440);
     for (const [x, y] of [
@@ -603,7 +625,7 @@ const optics = (() => {
       glow(x, y, 39, "#ff7726");
     }
     c.globalAlpha = 1;
-    drawDome(c, t, aim, lock, art);
+    drawDome(c, t, aim, lock, art, beat, ok ? age : 0);
     if (!wide && (i > 0 || (ok && !test.practice))) {
       const land = i === 0 ? ease((age - 0.25) * 1.05) : 1;
       const turn = i === 4 && ok ? ease((age - 0.2) * 0.7) : i > 4 ? 1 : 0;

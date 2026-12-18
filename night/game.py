@@ -10,6 +10,7 @@ from random import Random
 from threading import Lock
 
 from engines import LANGUAGES, session, starter
+from engines.starters import FLIGHT, FLIGHT_HEADERS
 from observations import HOOKS, PRACTICE, SETS, scan, verdict
 
 
@@ -36,10 +37,15 @@ def valid_path(name):
 
 
 class Project:
-    def __init__(self, home, lang):
+    def __init__(self, home, lang, flight=False):
         self.lang = lang
+        self.flight = flight
         self.main = LANGUAGES[lang]["main"]
-        self.root = Path(home).expanduser().resolve() / lang
+        home = Path(home).expanduser().resolve()
+        folder = home / 'flight' if flight else home
+        if folder.is_symlink():
+            raise ValueError('Project folders cannot be links.')
+        self.root = folder / lang
         self.meta = self.root / ".night"
         self.progress = self.meta / "progress.json"
         self.lock = Lock()
@@ -50,8 +56,29 @@ class Project:
             self.state.update(json.loads(self.progress.read_text()))
         else:
             if not (self.root / self.main).exists():
-                atomic(self.root / self.main, starter(lang, 0))
+                if flight:
+                    self.launch(home)
+                else:
+                    atomic(self.root / self.main, starter(lang, 0))
             self.save()
+
+    def launch(self, home):
+        # Never edit the observatory or pick up unfinished experiments. Start
+        # with a private copy of the final working snapshot, if one exists.
+        old = home / self.lang / '.night' / '6.json'
+        files = {}
+        if old.is_file() and old.resolve() == old and not self.snapshot() and self.lang != 'custom':
+            files = json.loads(old.read_text())
+            if self.main not in files or not all(valid_path(name) and (self.root / name).resolve() == self.root / name and not (self.root / name).exists() for name in files):
+                raise ValueError('Flight project conflicts with an existing file.')
+            self.state['inherited'] = True
+        source = files.pop(self.main, FLIGHT_HEADERS.get(self.lang, ''))
+        for name, text in files.items():
+            atomic(self.root / name, text)
+        atomic(self.root / self.main, (source.rstrip() + starter(self.lang, FLIGHT)).lstrip('\n'))
+
+    def stub(self, level):
+        return starter(self.lang, level + (FLIGHT if self.flight else 0))
 
     def save(self):
         atomic(self.progress, json.dumps(self.state))
@@ -87,7 +114,7 @@ class Project:
     def info(self, files=None):
         files = self.snapshot() if files is None else files
         i = self.state["level"]
-        practice = i in PRACTICE and i not in self.state["started"] + self.state["wins"]
+        practice = (self.flight or i in PRACTICE) and i not in self.state["started"] + self.state["wins"]
         return dict(
             self.state,
             path=str(self.root),
@@ -141,7 +168,7 @@ class Project:
                 if target > self.state["opened"]:
                     if self.main not in files:
                         raise ValueError(f"Restore {self.main} before continuing.")
-                    segment = starter(self.lang, target)
+                    segment = self.stub(target)
                     if not files[self.main].endswith(segment):
                         atomic(
                             self.root / self.main,
@@ -156,7 +183,12 @@ class Project:
                     self.save()
             elif op in ("run", "practice"):
                 practice = op == "practice"
-                answer = observe(
+                checker = observe
+                if self.flight:
+                    from functools import partial
+                    from flight.judge import fly
+                    checker = partial(fly, inherited=self.state.get('inherited', False))
+                answer = checker(
                     self.lang,
                     files,
                     self.state["opened"],
@@ -176,7 +208,7 @@ class Project:
                 last = max(self.state["wins"])
                 old = json.loads(self.snapshot_win(last).read_text())
                 for i in range(last + 1, self.state["opened"] + 1):
-                    old[self.main] += starter(self.lang, i)
+                    old[self.main] += self.stub(i)
                 return {"files": old}
             else:
                 raise ValueError("Unknown action")

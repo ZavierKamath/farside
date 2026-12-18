@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Far Side: run a trusted, local telescope project in your browser."""
+"""Far Side: run your telescope or flight computer locally."""
 
 import argparse
 import json
@@ -12,6 +12,7 @@ from pathlib import Path
 
 from engines import LANGUAGES
 from game import Conflict, Project
+from flight import cases as balloon
 from observations import ARGS, HOOKS, PRACTICE, SETS
 
 
@@ -21,7 +22,7 @@ def asset(name):
     return (Path(__file__).parent / name).read_bytes()
 
 
-def make_server(home, port=0):
+def make_server(home, port=0, chapter=1):
     key = secrets.token_urlsafe(32)
     page = asset("game.html")
     projects = {}
@@ -30,6 +31,9 @@ def make_server(home, port=0):
     catalog = dict(
         languages=LANGUAGES, home=str(home), hooks=HOOKS, args=ARGS, sets=SETS, practice=PRACTICE
     )
+
+    flight_catalog = dict(languages=LANGUAGES, home=str(Path(home) / 'flight'), hooks=balloon.HOOKS,
+                          args=balloon.ARGS, sets=balloon.SETS, practice=balloon.PRACTICE)
 
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, *_):
@@ -57,7 +61,7 @@ def make_server(home, port=0):
                 pass
 
         def do_GET(self):
-            if self.path != "/" or self.headers.get("Host") != host:
+            if self.path not in ('/', '/?chapter=2') or self.headers.get("Host") != host:
                 return self.respond(404, {})
             self.respond(200, page)
 
@@ -75,23 +79,26 @@ def make_server(home, port=0):
                     raise ValueError("Invalid request size")
                 q = json.loads(self.rfile.read(length))
                 op = q["op"]
+                flight = q.get('chapter') == 2
                 if op == "catalog":
-                    return self.respond(200, catalog)
+                    return self.respond(200, flight_catalog if flight else catalog)
                 lang = q["lang"]
                 if lang not in LANGUAGES:
                     raise ValueError("Unknown language")
+                project_id = (lang, flight)
                 with gate:
-                    if lang not in projects:
-                        projects[lang] = Project(home, lang)
+                    if project_id not in projects:
+                        projects[project_id] = Project(home, lang, flight)
+                    project = projects[project_id]
                 if op in ("run", "practice"):
                     if not active.acquire(blocking=False):
                         raise ValueError("A run is already in progress.")
                     try:
-                        result = projects[lang].act(q)
+                        result = project.act(q)
                     finally:
                         active.release()
                 else:
-                    result = projects[lang].act(q)
+                    result = project.act(q)
                 self.respond(200, result)
             except Conflict as e:
                 self.respond(409, {"error": str(e)})
@@ -100,7 +107,7 @@ def make_server(home, port=0):
 
     server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
     host = "127.0.0.1:" + str(server.server_port)
-    return server, "http://" + host + "/#" + key
+    return server, 'http://' + host + ('/?chapter=2#' if chapter == 2 else '/#') + key
 
 
 def main():
@@ -111,6 +118,7 @@ def main():
         default=Path.home() / "FarSide" / "Observatory",
         help="parent of language workspaces",
     )
+    p.add_argument('--chapter', type=int, choices=(1,2), default=1, help='1: The Long Night, 2: Above the Lake')
     p.add_argument("--port", type=int, default=0)
     p.add_argument("--no-browser", action="store_true")
     p.add_argument("--check", choices=LANGUAGES, help="run your current observation from the terminal")
@@ -122,7 +130,7 @@ def main():
             print(f"{name:<12} {info['name']:<15} {'ready' if info['available'] else info['requires']}")
         return
     if args.check:
-        project = Project(home, args.check)
+        project = Project(home, args.check, args.chapter == 2)
         info = project.info()
         out = project.act({"op": "run", "rev": info["rev"]})
         if out.get("log"):
@@ -131,13 +139,16 @@ def main():
             print(out["error"], file=sys.stderr)
             sys.exit(1)
         test = out["problem"]
-        print(f"{HOOKS[out['level']]}{tuple(test['args'])} → {out['answer']}")
+        names = balloon.HOOKS if args.chapter == 2 else HOOKS
+        print(f"{names[out['level']]}{tuple(test['args'])} → {out['answer']}")
         if not out["pass"]:
             print("One valid answer:", test["expected"])
             sys.exit(1)
         print(out["checked"], "checks passed.")
         return
-    server, url = make_server(home, args.port)
+    server, url = make_server(home, args.port, args.chapter)
+    if args.chapter == 2:
+        home = home / 'flight'
     print(
         f"Far Side\n{url}\nProjects: {home}\nRun only code you trust. Ctrl+C stops the game.", flush=True
     )

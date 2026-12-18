@@ -1,9 +1,62 @@
+// Keys are [seconds, position, optional velocity per second]. A breakdown
+// can carry speed through a pose. Matching stopped keys give a true hold.
+function domeTrack(keys) {
+  return time => {
+    if (time <= keys[0][0]) return keys[0][1];
+    for (let i = 1; i < keys.length; i++) {
+      if (time > keys[i][0]) continue;
+      const [a, from, out = 0] = keys[i - 1], [b, to, into = 0] = keys[i];
+      const u = (time - a) / (b - a), v = 1 - u;
+      return from + (to - from) * u * u * (1 + 2 * v)
+        + (b - a) * u * v * (v * out - u * into);
+    }
+    return keys.at(-1)[1];
+  };
+}
+
+// Two readings. Check the dial, follow the glint, lean in for a second
+// look. The eyes arrive first. The scarf takes the weight a few frames later.
+const domeGaze = domeTrack([
+  [.23, 0], [.31, 1], [.83, 1], [.91, -.35], [1.78, -.35], [1.86, -.06],
+  [3.88, -.06], [3.96, -.8], [5.07, -.8], [5.14, -.5], [6.08, -.5], [6.18, 0],
+  [7.3, 0], [7.38, .32], [8.52, .32], [8.61, -.28], [10.74, -.28],
+  [10.83, .92], [11.26, .92], [11.35, -.6], [12.96, -.6], [13.05, 0],
+]);
+const domeNod = domeTrack([
+  [.35, 0], [.54, .083, .28], [.67, .098], [.9, .089], [1.16, -.041, -.16],
+  [1.29, -.05], [1.74, -.033], [2.8, -.025], [3.6, -.022],
+  [4.04, -.022], [4.39, -.075, -.045], [4.91, -.083], [5.54, -.055],
+  [6.29, -.055], [6.69, 0], [7.46, 0], [7.87, .027], [8.74, .027],
+  [9.04, -.022, -.055], [9.76, -.032], [10.85, -.032], [11.09, .066],
+  [11.39, .061], [11.62, -.057, -.12], [11.76, -.064], [12.37, -.052],
+  [13.12, -.052], [13.55, 0],
+]);
+const domeLean = domeTrack([
+  [.44, 0], [.82, -1.2], [1.16, 2.3, 7], [1.62, 3.6], [2.27, 3],
+  [3.87, 3], [4.16, 3.65], [4.72, -1, -3], [5.27, -1.6], [6.91, 0],
+  [7.48, 0], [7.7, -1], [8.16, 4.6, 5], [8.52, 5.4], [9.8, 4.9],
+  [11.07, 4.9], [11.53, 2.6, -8], [12.02, -.9], [13.42, 0],
+]);
+const domeBlink = domeTrack([
+  [3.79, 0], [3.86, 1], [3.9, 1], [3.99, .16, -4], [4.08, 0],
+  [10.68, 0], [10.74, 1], [10.77, 1], [10.91, 0],
+]);
+// Respiration continues across a new run. Let the shoulders stay down
+// between breaths, with very little of their travel reaching the chin.
+const domeBreath = domeTrack([
+  [0, 0], [.62, .9, .9], [1.08, 1.12], [1.47, 1.05, -.57], [3.08, 0],
+  [3.65, 0], [4.55, .72], [6.74, .03], [7.93, .03], [8.92, 1.28, .46],
+  [9.3, 1.35], [9.94, 1.09, -.91], [11.83, 0], [12.42, 0],
+  [13.16, .84], [13.47, .77, -.51], [15.26, 0],
+]);
+const domeFocus = domeTrack([[.42, 0], [.51, 1], [.79, 1], [1.35, .78]]);
+const domeLift = domeTrack([[.37, 0], [.48, -.08], [.78, .94, 2], [.93, 1.09], [1.62, .86]]);
+const domeSmile = domeTrack([[.81, 0], [1.11, .85, 1.3], [1.45, 1]]);
+
 // The motor, piston and cable all follow the same altitude shaft. No frame history.
-function drawDome(c, t, aim, lock, art) {
+function drawDome(c, t, aim, lock, art, beat, resolvedAge) {
   const angle = -.8 + .54 * aim;
   const sx = Math.cos(angle), sy = Math.sin(angle);
-  const breath = Math.sin(2.1 * t) + .25 * Math.sin(4.2 * t);
-  const lift = lock * (1 + 1.5 * (1 - lock));
   const amber = '#ffac5d', dark = '#090819';
   function part(name, x, y, size = 1) {
     const img = art['dome-' + name];
@@ -93,55 +146,69 @@ function drawDome(c, t, aim, lock, art) {
   glow(-30, -36, 33, .35);
   c.restore();
 
-  // Zavier lifts his chin and breaks into a smile as the image resolves.
+  // On a hit the gaze leaves the dial, then the chin lifts, then he smiles.
+  const lift = domeLift(resolvedAge), smile = domeSmile(resolvedAge);
+  const focus = domeFocus(resolvedAge);
+  const gaze = domeGaze(beat) * (1 - focus) - .7 * focus;
+  const shoulderRise = domeBreath(t % 15.8) + 2.6 * smile;
+  const lean = domeLean(beat) * (1 - .67 * lock) + 2.2 * smile;
+  const nod = domeNod(beat) * (1 - .8 * lock) - .109 * lift;
+  const turn = (aim - .5) * .44;
   c.save();
   c.translate(15, 0);
-  wheel(582, 930, aim * 2.43, .88);
+  wheel(582, 930, turn, .88);
   glow(592, 885, 68, .31 + .26 * lock);
-  const rise = 1.45 * breath - 4.5 * lift;
   c.save();
-  c.translate(421 + 4 * lift, 822 + rise);
-  c.rotate(.016 * Math.sin(t * 1.5) + .038 * (aim - .5) - .109 * lift);
+  c.translate(421 + lean + 2 * lift, 822 - .41 * shoulderRise - 3.4 * lift);
+  c.rotate(nod);
   c.translate(-421, -822);
   part('head', 330, 670);
 
-  // Brief blink. The catchlight and gaze stay under the upper lid.
-  const lid = Math.max(0, 1 - Math.abs(((t + .14) % 5.3) - 3.6) * 9);
-  const blink = lid * lid * (3 - 2 * lid);
+  // The lid passes over the pupil without squashing the catchlight.
+  const blink = domeBlink(beat);
+  const upper = -6 - 1.4 * lift + .8 * gaze;
+  const lid = upper + (5 - upper) * blink;
   c.save();
   c.translate(472, 772);
-  c.scale(1, (1 - blink) * (.89 + .21 * lift));
   c.beginPath();
   c.moveTo(-6, 1);
-  c.quadraticCurveTo(0, -6, 6, -3);
-  c.quadraticCurveTo(5, 5, -6, 1);
+  c.quadraticCurveTo(2, lid, 6, -3);
+  c.quadraticCurveTo(2, 5, -6, 1);
   c.fillStyle = '#f3a458';
   c.fill();
-  disk(2.1, -.75, 3.52, dark);
-  disk(3.25, -1.7 + aim - lift, 1.15, '#fff6cb');
+  c.clip();
+  const eyeX = 2.3 - 1.55 * gaze, eyeY = -.75 + 1.8 * gaze;
+  disk(eyeX, eyeY, 3.52, dark);
+  disk(eyeX + .85, eyeY - .44, 1.15, '#fff6cb');
   c.restore();
   c.beginPath();
   c.moveTo(465, 773);
-  c.quadraticCurveTo(472, 765 + 9 * blink, 479, 769 + blink * 3);
+  c.quadraticCurveTo(474, 772 + lid, 479, 769);
   c.strokeStyle = '#301021';
   c.lineWidth = 1.8;
   c.stroke();
   c.beginPath();
   c.moveTo(482, 797);
-  c.quadraticCurveTo(476, 799, 475 - 6 * lift, 796 - 3 * lift);
+  c.quadraticCurveTo(476, 799, 475 - 6 * smile, 796 - 3 * smile);
   c.strokeStyle = '#541527';
   c.stroke();
   glow(485, 783, 49, .08 + .21 * lock);
   c.restore();
 
   c.save();
-  c.translate(0, rise * .71);
+  c.translate(400, 960);
+  c.rotate(lean / 138);
+  c.scale(1, 1 + shoulderRise / 138);
+  c.translate(-400, -960);
   part('coat', 272, 798);
   c.restore();
-  // The fingertips stay on the wheel as his shoulder drops.
-  c.translate(582 + (aim - .5) * 11, 930);
-  c.rotate(.105 * (aim - .5) - .019 * lift);
-  c.translate(-582, -930);
+  // The knuckle at (582,887) rides one point on the rim. Pivot the
+  // sleeve there so the shoulder can still rise underneath the scarf.
+  const gripX = 582 + 43 * Math.sin(turn), gripY = 930 - 43 * Math.cos(turn);
+  c.translate(gripX, gripY);
+  c.rotate(Math.atan2(gripY - 862 + shoulderRise, gripX - 400 - lean)
+    - Math.atan2(25, 182));
+  c.translate(-582, -887);
   part('arm', 335, 840);
   c.restore();
 
