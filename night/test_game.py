@@ -64,6 +64,27 @@ class Astronomy(unittest.TestCase):
         self.assertIn("integers", explain(6, SETS[6][0], [3.2]))
         self.assertIn("0 is a fixed star", explain(3, PRACTICE[3], [0, 0]))
 
+    def test_explanations_name_the_cause(self):
+        # Each message quotes the returned value and the concrete numbers behind the rule.
+        practice = explain(0, PRACTICE[0], 56)
+        for text in ("clean returned 56", "240 and 90", "62 / 5 = 12.4", "rounds to 12"):
+            self.assertIn(text, practice)
+        self.assertIn("average 10.67", explain(0, dict(args=[[10, 11, 11]], expected=11), 10))
+        stars = SETS[1][0]["expected"]
+        self.assertIn(f"x = {stars[0]}", explain(1, SETS[1][0], stars[1:]))
+        self.assertIn("x = 999", explain(1, SETS[1][0], stars + [999]))
+        self.assertIn("left to right", explain(1, SETS[1][0], stars[::-1]))
+        self.assertIn("[x, step]", explain(3, PRACTICE[3], [1]))
+        self.assertIn("0 to 4", explain(4, PRACTICE[4], [9, 5]))
+        self.assertIn("larger gap", explain(4, dict(args=[[0, 4, 8, 12, 16, 20]], expected=[0, 4]), [0, 2]))
+        self.assertIn("time order", explain(5, PRACTICE[5], [1, 0]))
+        self.assertIn("over the budget of 4", explain(5, PRACTICE[5], [0, 1, 2]))
+        self.assertIn("worth 5", explain(5, PRACTICE[5], [0]))
+        for level, test in PRACTICE.items():
+            for answer in (None, 7, [], [99]):
+                with self.subTest(level=level, answer=answer):
+                    self.assertTrue(explain(level, test, answer))
+
     def test_chain(self):
         files = project(6)
         result = observe("py", files, 6, 6, 0)

@@ -85,7 +85,12 @@ class Flight:
                 if i < 0:
                     raise Fault(
                         dict(
-                            error=f"clean({case['args'][0]}) → {actual}. Expected {case['expected']}. Check the calibration copied from the Moon.",
+                            error=(
+                                f"clean({case['args'][0]}) returned {actual}, but should return {case['expected']}. "
+                                f"The flight camera reads the ground scan through the clean function that came over "
+                                f"with your code from The Long Night. It should ignore the one flare, "
+                                f"{max(case['args'][0])}, and average the rest. Fix clean in this project."
+                            ),
                             log=log,
                         )
                     )
@@ -185,7 +190,8 @@ class Flight:
                 _, log = self.calls([job])
                 fault = self.miss(*job, actual, log)
                 fault["detail"] = (
-                    f"Gust at {branch['worst']}. Recovery starts at column {k}. "
+                    f"Gust at {branch['worst']}: this call is your survey flying the rest of the flight after that gust. "
+                    f"Its column 0 is column {k} of the full flight. "
                     + fault["detail"]
                 )
                 # The failed survey is the useful replay: its columns count from zero.

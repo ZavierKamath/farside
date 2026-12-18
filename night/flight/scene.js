@@ -44,9 +44,14 @@ const drawFlight = (() => {
     }
     return poses.at(-1)[1];
   }
-  function text(c, x, y, msg, col = paper, size = 23, align = "center") {
+  function text(c, x, y, msg, col = paper, size = 23, align = "center", maxWidth) {
     const scale = c.canvas.clientWidth > 0 && c.canvas.clientWidth < 650 ? 1.14 : 1;
-    c.font = `${Math.min(36, Math.round(size * scale))}px Code`;
+    const px = Math.min(36, Math.round(size * scale));
+    c.font = `${px}px Code`;
+    if (maxWidth) {
+      const width = c.measureText(msg).width;
+      if (width > maxWidth) c.font = `${Math.floor((px * maxWidth) / width)}px Code`;
+    }
     c.textAlign = align;
     c.lineWidth = 6;
     c.lineJoin = "round";
@@ -334,7 +339,7 @@ const drawFlight = (() => {
       p.restore();
       show(c);
       label(
-        `${["Burn", "Coast", "Vent"][cmd + 1]} from ${lane}`,
+        `${["Burn", "Coast", "Vent"][cmd + 1]} from lane ${lane}`,
         arrived
           ? `Returned ${Number.isInteger(answer) ? answer : "?"}   ·   expected ${test.expected}`
           : `${wind.length} lanes`,
@@ -352,7 +357,11 @@ const drawFlight = (() => {
         c,
         64,
         896,
-        w == null ? "Outside the sky" : w === 9 ? "Storm in this lane" : `Wind at ${entry}   ${signed(w)}`,
+        w == null
+          ? "Outside the sky"
+          : w === 9
+            ? "Storm in this lane"
+            : `Wind in lane ${entry}   ${signed(w)}`,
         amber,
         29,
         "left",
@@ -394,7 +403,7 @@ const drawFlight = (() => {
         }
       }
       show(c);
-      label("Ground scan", has ? `${seq.length} pixels` : "Dark returns");
+      label("Ground scan", has ? `Returned ${seq.length} cells` : "Find the biggest inner dark region");
       if (real) {
         const projected = has && result.pass && now >= 1.83;
         for (let j = 0; j < w; j++) text(c, x + dw * (j + 0.5), 91, j, amber, 23);
@@ -460,9 +469,9 @@ const drawFlight = (() => {
         845,
         real
           ? has && result.pass && now >= 1.83
-            ? "Column 4 · lane 1  →  pixel 22  →  +3 light"
-            : "Only dark pixels have numbers."
-          : "Dark pixels connect along an edge.",
+            ? "Column 4 · lane 1  →  cell 22  →  +3 light"
+            : "Each dark cell shows its flat index."
+          : "Dark cells that share a side form one region.",
         paper,
         28,
         "left",
@@ -471,7 +480,9 @@ const drawFlight = (() => {
         c,
         60,
         903,
-        has ? `Marked ${seq.length}   ·   expected ${test.expected.length}` : `${w} across   ×   ${h} down`,
+        has
+          ? `You returned ${seq.length} cells   ·   expected ${test.expected.length}`
+          : `${w} across   ×   ${h} down`,
         has ? grade : amber,
         28,
         "left",
@@ -521,7 +532,9 @@ const drawFlight = (() => {
       show(c);
       label(
         "Wind along one lane",
-        has ? `Column ${j}   ·   ${seq[j] ?? "–"}` : `${fronts} front${fronts === 1 ? "" : "s"}`,
+        has
+          ? `Column ${j}   ·   wind ${seq[j] > 0 ? "+" + seq[j] : (seq[j] ?? "–")}`
+          : `${fronts} front${fronts === 1 ? "" : "s"}`,
       );
       line(
         c,
@@ -614,7 +627,10 @@ const drawFlight = (() => {
       if (shot) light(413, 162, 210, "#fffac0", flash);
       p.restore();
       show(c);
-      label(seq.length === 2 ? `Shutter  ${seq[0]} to ${seq[1]}` : "Camera tilt", `Spread limit  ${args[1]}`);
+      label(
+        seq.length === 2 ? `You returned beats ${seq[0]} to ${seq[1]}` : "Camera tilt",
+        `Limit: max − min ≤ ${args[1]}`,
+      );
       if (valid) {
         const [a, b] = seq;
         c.fillStyle = "#6deada25";
@@ -646,7 +662,7 @@ const drawFlight = (() => {
         2,
       );
     }
-    if (count < m) text(c, 1144, 656, `First ${count} / ${m}`, paper, 20, "right");
+    if (count < m) text(c, 1144, 656, `Showing ${count} of ${m}`, paper, 20, "right");
   }
   draw.drift = drift;
   return draw;

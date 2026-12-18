@@ -324,6 +324,10 @@ def clean(r):
         self.assertIn("ValueError: oops", result["error"])
         self.assertIn("main.py", result["error"])
         self.assertIn("before returning", self.python("raise SystemExit")["error"])
+        quiet = self.python("import sys\nsys.exit(4)")["error"]
+        self.assertIn("status 4", quiet)
+        self.assertIn("printed nothing", quiet)
+        self.assertTrue(result["error"].endswith(result["log"].strip()))
         self.assertIn("main.py", run("py", {}, CALLS[:1], 0)["error"])
 
     def test_logs(self):
@@ -392,6 +396,7 @@ with open(sys.argv[2], "w") as out:
         self.assertEqual(run("custom", {"main.py": starter("custom", 0)}, CALLS[:1], 0)["answers"], [56])
         invalid = run("custom", {"run.sh": 'echo invalid > "$2"'}, CALLS[:1], 0)
         self.assertIn("invalid result", invalid["error"])
+        self.assertIn("invalid result: invalid.", invalid["error"])
 
 
 if __name__ == "__main__":

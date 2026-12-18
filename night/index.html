@@ -7,16 +7,16 @@
 <main>
 <section id="bench" hidden>
  <div id="eye">
-  <div id="view"><canvas id="sky" width="1200" height="960" tabindex="0" role="button" aria-label="Live telescope. Enter to inspect."></canvas><div id="pocket" hidden><div id="legend"></div><div id="action"></div><div id="columns" role="group" aria-label="Review column"></div></div></div>
+  <div id="view"><canvas id="sky" width="1200" height="960" tabindex="0" role="button" aria-label="Telescope view. Press Enter to see the call behind it."></canvas><div id="pocket" hidden><div id="legend"></div><div id="action"></div><div id="columns" role="group" aria-label="Review column"></div></div></div>
   <div id="monitor">
    <div id="strip">
-    <button id="chapters" title="Chapters and jobs" aria-haspopup="dialog"></button>
-    <button id="cases" aria-haspopup="dialog">Calls</button>
-    <button id="output" aria-controls="log" aria-expanded="false">Output</button>
+    <button id="chapters" title="Pick a job or switch chapter" aria-haspopup="dialog"></button>
+    <button id="cases" title="Test calls for this job: arguments, what your code returned and what was expected" aria-haspopup="dialog">Calls</button>
+    <button id="output" title="Show what your code printed on the last run" aria-controls="log" aria-expanded="false">Output</button>
     <div class="space"></div>
-    <div id="transport"><button id="zoom" title="Enlarge the view" aria-label="Enlarge the view"></button><button id="gust" hidden>No gust</button><button id="replay" title="Replay" aria-label="Replay" hidden></button><button id="sound" aria-label="Sound"></button><button id="pause" aria-label="Pause"></button></div>
+    <div id="transport"><button id="zoom" title="Enlarge the view" aria-label="Enlarge the view"></button><button id="gust" hidden>No gust</button><button id="replay" title="Replay the last run from the start" aria-label="Replay from the start" hidden></button><button id="sound" aria-label="Sound"></button><button id="pause" aria-label="Pause"></button></div>
    </div>
-   <button id="inspect" title="Inspect arguments and results" aria-haspopup="dialog"><code id="call"></code><span id="message" role="status"></span></button>
+   <button id="inspect" title="Show this call's arguments, your result and the expected result" aria-haspopup="dialog"><code id="call"></code><span id="message" role="status"></span></button>
   </div>
   <pre id="arguments" aria-label="Call arguments" tabindex="0"></pre>
   <section id="log" hidden><div><strong>Output</strong><button id="closeLog" aria-label="Close output">×</button></div><pre id="print" tabindex="0"></pre></section>
@@ -25,16 +25,16 @@
   <section id="mission">
    <div id="heading"><h1></h1><button id="codeBack" aria-controls="editor"></button></div>
    <p id="brief"></p>
-   <nav><button id="rules">Rules</button><button id="hint">Hint</button><button id="skip" hidden>Skip practice</button><div class="space"></div><button id="project">Project</button></nav>
+   <nav><button id="rules" title="Full rules for this job, with a worked example">Rules &amp; example</button><button id="hint">Hint</button><button id="skip" title="Go straight to the full job without solving the warm-up" hidden>Skip the warm-up</button><div class="space"></div><button id="project" title="Project folder: edit in your own editor, run on save, change language or restore a file">Project</button></nav>
   </section>
-  <div id="bar"><div id="tabs" aria-label="Project files"></div><select id="fileMenu" aria-label="Project files" hidden></select><button id="add" title="New file" aria-label="New file">+</button><div class="space"></div><button id="vim" role="switch" aria-label="Vim" aria-checked="false">Vim<i></i></button></div>
-  <div id="editor" title="F6 · Move between code and controls"></div><pre id="error" role="alert" tabindex="0" hidden></pre>
-  <footer><button id="jump" aria-label="Jump to code">Code</button><span id="mode"></span><button id="leaveCode" title="F6 · Move between code and controls" aria-label="Leave editor with F6">F6</button><span id="pos"></span><span id="saveState"></span><div class="space"></div><button id="run" class="primary">Run <small>Ctrl + Enter</small></button><button id="next" class="primary" hidden>Next →</button></footer>
+  <div id="bar"><div id="tabs" aria-label="Project files"></div><select id="fileMenu" aria-label="Project files" hidden></select><button id="add" title="Add a new file to your project" aria-label="New file">+</button><div class="space"></div><button id="vim" role="switch" title="Vim key bindings in the editor" aria-label="Vim key bindings" aria-checked="false">Vim<i></i></button></div>
+  <div id="editor" title="F6 · Move between the code and the controls"></div><pre id="error" role="alert" tabindex="0" hidden></pre>
+  <footer><button id="jump" aria-label="Jump to code">Code</button><span id="mode"></span><button id="leaveCode" title="F6 · Move between the code and the controls" aria-label="F6 · Leave the editor">F6</button><span id="pos"></span><span id="saveState"></span><div class="space"></div><button id="run" class="primary" title="Save, then run your code on this job's calls">Run <small>Ctrl + Enter</small></button><button id="next" class="primary" hidden>Next →</button></footer>
  </section>
 </section>
 <section id="story" aria-busy="true"><canvas id="movie" width="1920" height="1080"></canvas><div class="shade"></div>
  <div id="intro"><h2></h2><p id="line"></p><div id="start"><select id="language" aria-label="Language"></select><button id="begin" class="primary">Begin →</button><button id="other"></button></div></div>
 </section>
 </main>
-<dialog aria-labelledby="modalTitle"><header><h3 id="modalTitle"></h3><button id="close" aria-label="Close">×</button></header><article></article></dialog>
+<dialog aria-labelledby="modalTitle"><header><h3 id="modalTitle"></h3><button id="jumpExample" hidden>Example ↓</button><button id="close" aria-label="Close">×</button></header><article></article></dialog>
 <script>/*js*/</script></body></html>

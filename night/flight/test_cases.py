@@ -213,6 +213,19 @@ class FlightCases(unittest.TestCase):
         self.assertIn("8 − (4) = 4", explain(3, SETS[3][0], [0, 4]))
         self.assertIn("2 × 5 + 2 = 12", explain(4, PRACTICE[4], [6, 7]))
         self.assertIn("1 + 2 + 3 = 6", explain(5, PRACTICE[5], [0, 0, 0]))
+        # Commands, lanes and wind are spelled out in words, with the numbers.
+        trim = explain(0, SETS[0][0], 0)
+        for text in ("trim returned 0", "should return 2", "burn, up one lane", "2 lanes down"):
+            self.assertIn(text, trim)
+        self.assertIn("A failed move returns -1", explain(0, SETS[0][1], 0))
+        self.assertIn("No front covers column 3", explain(1, SETS[1][1], [0, 0, 0, 1]))
+        self.assertIn("1 total,", explain(1, SETS[1][0], [1]))
+        self.assertIn("one of that length starts earlier, at beat 1", explain(3, SETS[3][0], [5, 8]))
+        self.assertIn("Return each index once", explain(4, PRACTICE[4], [7, 6]))
+        self.assertIn("plus 1 that", explain(4, SETS[4][0], [16] + SETS[4][0]["expected"]))
+        self.assertIn("gates[1] = 0", explain(2, PRACTICE[2], [0, 0, 0]))
+        self.assertIn("4 commands, but the flight has only 3", explain(2, PRACTICE[2], PRACTICE[2]["expected"] + [0]))
+        self.assertIn("pulse number 2", explain(5, PRACTICE[5], [-1, 0, 1]))
 
     def test_shape(self):
         for level, case in PRACTICE.items():

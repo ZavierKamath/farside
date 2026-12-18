@@ -4,6 +4,28 @@ const $ = (s) => document.querySelector(s),
   recording = window.FILM === true;
 const esc = (s) => String(s).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 const prose = (s) => esc(s).replace(/`([^`]+)`/g, "<code>$1</code>");
+// Only the game text can supply structure. Escape everything before adding markup.
+function instructions(text) {
+  let html = "",
+    steps = false;
+  for (const raw of text.split("\n")) {
+    const line = raw.trim();
+    if (!line) continue;
+    const item = line.match(/^(\d+)\. (.+)$/);
+    if (item) {
+      if (!steps) html += "<ol>";
+      html += `<li value="${item[1]}">${prose(item[2])}</li>`;
+      steps = true;
+      continue;
+    }
+    if (steps) html += "</ol>";
+    steps = false;
+    if (line.startsWith("## ")) html += `<h4>${prose(line.slice(3))}</h4>`;
+    else if (/`\w+\(.*\)` returns `/.test(line)) html += `<p class="example">${prose(line)}</p>`;
+    else html += `<p>${prose(line)}</p>`;
+  }
+  return html + (steps ? "</ol>" : "");
+}
 const icon = (d) => `<svg viewBox="0 0 24 24"><path d="${d}"/></svg>`;
 const dlg = $("dialog"),
   editor = CodeMirror($("#editor"), {
@@ -73,10 +95,11 @@ function chapterTitle() {
   $("#sky").setAttribute(
     "aria-label",
     flight
-      ? "Flight replay. Left and right to review a column, Space to pause or play, Enter to inspect."
-      : "Live telescope. Enter to inspect.",
+      ? "Flight replay. Left and Right arrows review one column, Space pauses or plays, Enter shows the call behind it."
+      : "Telescope view. Press Enter to see the call behind it.",
   );
   $("#other").textContent = flight ? "← The Long Night" : "Above the Lake →";
+  $("#other").title = flight ? "Switch to chapter 1, The Long Night" : "Switch to chapter 2, Above the Lake";
   $("h2").textContent = voice.title;
   $("#line").textContent = voice.opening;
 }
@@ -164,7 +187,7 @@ function diskStatus() {
   if (!info) return;
   const el = $("#saveState");
   el.textContent = conflict
-    ? "Conflict"
+    ? "Save conflict"
     : active && editor.getValue() !== info.files[active]
       ? "Unsaved"
       : watch
@@ -179,8 +202,9 @@ function resize() {
   const button = $("#codeBack"),
     label = external ? "Show editor" : "Hide editor";
   button.title =
-    (external ? label : flightVoice.ui.watchTip.replace("flight", flight ? "flight" : "telescope")) +
-    " · Ctrl + Shift + E";
+    (external
+      ? "Bring back the built-in editor. Run on save goes back to how it was before."
+      : flightVoice.ui.watchTip.replace("flight", flight ? "flight" : "telescope")) + " · Ctrl + Shift + E";
   button.setAttribute("aria-label", label);
   button.setAttribute("aria-expanded", String(!external));
   button.innerHTML =
@@ -288,6 +312,8 @@ function modal(title, html) {
   if ($("#magnified")) $("#view").append($("#sky"));
   $("h3").textContent = title;
   $("article").innerHTML = html;
+  $("#jumpExample").hidden = true;
+  dlg.onscroll = null;
   dlg.showModal();
   dlg.scrollTop = 0;
 }
@@ -526,6 +552,18 @@ function describeCall(test, names, idx) {
     })
     .join("\n");
 }
+// Score jobs accept any plan that reaches the best score. Name that score
+// with its unit, so a returned plan is never read as the expected one.
+function bestScore(idx, test) {
+  const score = test.score;
+  if (!flight)
+    return idx === 6 && !test.practice
+      ? `Most value kept after the flare: ${score}`
+      : `Best possible value: ${score}`;
+  if (idx === 2) return `Fewest pulses possible: ${score}`;
+  if (idx === 6 && !test.practice) return `Most light guaranteed: ${score}`;
+  return `Most light possible: ${score}`;
+}
 function hud() {
   if (!info) return;
   const l = stage(),
@@ -544,7 +582,7 @@ function hud() {
       : r.pass
         ? " → " + answer
         : "score" in test
-          ? ` · Got ${answer}`
+          ? ` · ${bestScore(idx, test)} · You returned ${answer}`
           : ` · Got ${answer} · Expected ${JSON.stringify(test.expected)}`;
   const call = `${title}(${args.join(", ")})`;
   const signature = call.length + got.length > 78 ? title + "(…)" : call;
@@ -564,15 +602,14 @@ function hud() {
       : r.level !== l
         ? ui.earlierBroken.replace("{name}", title)
         : r.prior
-          ? `${ui.failedCase} · ${title} · ${ui.expected} ${summary(JSON.stringify(test.expected))}`
+          ? `${ui.failedCase} · ${title} · ${"score" in test ? bestScore(idx, test) : `${ui.expected} ${summary(JSON.stringify(test.expected))}`}`
           : mission().fail;
   if (r?.prior && idx === l) msg = mission().fail;
-  if (r?.detail) msg = r.detail;
-  if (!flight && l === 0 && info.practice && [8, 9].includes(r?.answer)) msg = ui.divideByFive;
+  if (r?.detail) msg = r.level !== l && r.case != null ? `${msg} ${r.detail}` : r.detail;
   if (flight && r?.focus) msg = ui.otherCall.replace("{n}", r.case + 1);
   if (branchIndex !== null && diversion && r?.flight?.branches) {
     const branch = r.flight.branches[branchIndex];
-    msg = `Gust at ${branch.worst} · ${branch.score} light. ${r.problem.score} guaranteed.`;
+    msg = `Replaying a gust at column ${branch.worst}: your plan still collects ${branch.score} light. The best plan collects at least ${r.problem.score} light, wherever the gust comes.`;
   }
   if (r?.preview)
     msg = ui.badSensor
@@ -590,14 +627,22 @@ function hud() {
         ? `✓ ${r.checked} calls`
         : r
           ? r.case == null
-            ? "Sensor call"
+            ? "Input call"
             : `Call ${r.case + 1} / ${tests(idx).length}`
           : ui.tests;
+  $("#cases").title =
+    r?.case === null && r?.problem
+      ? "A call your code made while building this job's real input. Open it to see the arguments and your result."
+      : "Test calls for this job: arguments, what your code returned and what was expected";
   $("#cases").className = r?.pass && !dirty ? "pass" : "";
   $("#replay").hidden = !(flight && r && !r.error);
   $("#gust").hidden = !(r?.flight?.recovery?.length || r?.flight?.ordinary);
-  $("#gust").textContent = diversion ? "Fly calm" : "Fly gust";
-  $("#gust").title = diversion ? "Replay in calm air" : "Replay the worst gust";
+  $("#gust").textContent = diversion ? "No gust" : "With gust";
+  $("#gust").title = diversion
+    ? "Replay your plan with no gust. The wind still blows."
+    : branchIndex === null
+      ? "Replay your plan with the gust that costs it the most light"
+      : "Replay your plan with the gust you picked";
   $("#next").hidden = !r?.pass || dirty || busy;
   const destination = $("#next").hidden ? "Controls" : info.practice ? "Continue" : l === 6 ? "Look" : "Next";
   $("#leaveCode").dataset.destination = destination;
@@ -606,6 +651,11 @@ function hud() {
   $("#skip").hidden = !info.practice || !!r?.pass;
   $("#skip").textContent = ui.practiceSkip;
   $("#next").textContent = info.practice ? "Continue →" : l === 6 ? "Look →" : "Next →";
+  $("#next").title = info.practice
+    ? "Leave the warm-up and run the full job"
+    : l === 6
+      ? "Finish the chapter and see what tonight's work found"
+      : `Go to job ${l + 2}: ${voice.levels[l + 1].title}`;
   $("#run").disabled = busy || conflict;
   $("#run").setAttribute("aria-busy", String(busy));
   $("#run").innerHTML = busy
@@ -741,7 +791,7 @@ async function sync() {
       hud();
     }
     if (watch && trusted) await run();
-    else $("#message").textContent = `${ui.draftSaved}. ${ui.introTip}`;
+    else $("#message").textContent = "Loaded the file you saved outside the game. Press Run to test it.";
   } catch (e) {
     report(e);
   }
@@ -827,10 +877,17 @@ function ending(scene) {
   $("#story").className = "end " + scene;
   $("#language").hidden = true;
   $("h2").textContent = "";
-  $("#line").textContent = scene === "dawn" ? voice.ending : voice.discovery;
+  const line = $("#line");
+  line.textContent = scene === "dawn" ? voice.ending : voice.discovery;
+  if (flight && scene === "discovery") {
+    // Explain the time jump immediately. Reveal the lake with the shutter.
+    const [arrival, photograph] = voice.discovery.split("\n");
+    const reveal = document.createElement("span");
+    reveal.textContent = photograph;
+    line.replaceChildren(arrival + "\n", reveal);
+  }
   $("#other").hidden = scene !== "dawn";
-  $("#begin").textContent =
-    scene === "dawn" ? (flight ? "Flights" : "Observations") : flight ? "The photograph →" : "Dawn →";
+  $("#begin").textContent = scene === "dawn" ? "Back to the jobs" : flight ? "The flight recorder →" : "Dawn →";
   epoch = t;
   if (scene === "dawn") note([392, 440, 587, 659]);
   paint();
@@ -859,26 +916,38 @@ $("#next").onclick = async () => {
 $("#chapters").onclick = () => {
   modal(
     voice.title,
-    voice.levels
-      .map(
-        (l, i) =>
-          `<button class="level" aria-current="${i === stage() ? "step" : "false"}" data-i="${i}" ${i && !info.wins.includes(i - 1) ? "disabled" : ""}>${i + 1}. ${l.title}<small>${info.wins.includes(i) ? "✓" : ""}</small></button>`,
-      )
-      .join("") + `<button id="switchChapter" class="level">${$("#other").textContent}</button>`,
+    `<p>Jobs open in order: solve one to open the next. ✓ marks a solved job.</p>` +
+      voice.levels
+        .map(
+          (l, i) =>
+            `<button class="level" aria-current="${i === stage() ? "step" : "false"}" data-i="${i}" ${i && !info.wins.includes(i - 1) ? `disabled title="Solve job ${i} first"` : ""}>${i + 1}. ${l.title}<small>${info.wins.includes(i) ? "✓" : ""}</small></button>`,
+        )
+        .join("") +
+      `<button id="switchChapter" class="level" title="${$("#other").title}">${$("#other").textContent}</button>`,
   );
   $("#switchChapter").onclick = switchChapter;
   for (const b of dlg.querySelectorAll(".level[data-i]")) b.onclick = () => move(+b.dataset.i);
 };
-$("#rules").onclick = () =>
-  modal(
-    mission().title,
-    mission()
-      .rules.split("\n")
-      .map((p) => (p.startsWith("Example:") ? `<p class="example">${prose(p)}</p>` : `<p>${prose(p)}</p>`))
-      .join("") + `<p>${prose(mission().nudge)}</p>`,
-  );
+$("#rules").onclick = () => {
+  modal(mission().title, instructions(mission().rules) + `<p class="nudge">${prose(mission().nudge)}</p>`);
+  const button = $("#jumpExample");
+  const first = $("article .example");
+  if (!first || dlg.scrollHeight <= dlg.clientHeight) return;
+  button.hidden = false;
+  const target = first.previousElementSibling?.matches("h4") ? first.previousElementSibling : first;
+  const offset = () => target.getBoundingClientRect().top - $("header").getBoundingClientRect().bottom;
+  const atExample = () => offset() <= 16 || dlg.scrollTop + dlg.clientHeight >= dlg.scrollHeight - 1;
+  button.onclick = () => {
+    dlg.scrollTop = atExample() ? 0 : dlg.scrollTop + offset() - 12;
+    dlg.onscroll();
+  };
+  dlg.onscroll = () => {
+    button.textContent = atExample() ? "Rules ↑" : "Example ↓";
+  };
+  dlg.onscroll();
+};
 $("#hint").onclick = () =>
-  modal(ui.hint, `<p>${prose(latest || info.wins.includes(stage()) ? mission().hint : ui.hintLocked)}</p>`);
+  modal(ui.hint, instructions(latest || info.wins.includes(stage()) ? mission().hint : ui.hintLocked));
 function inspect() {
   const r = latest,
     idx = r?.level ?? stage(),
@@ -892,7 +961,7 @@ function inspect() {
   const s = $("#sample");
   s.value = n;
   if (sensor) {
-    s.options[0].textContent = "Sensor call";
+    s.options[0].textContent = "Call that built this input";
     s.disabled = true;
   }
   function update() {
@@ -902,20 +971,20 @@ function inspect() {
       names = book.args[idx].split(" ");
     $("#input").textContent = test.args.map((v, j) => names[j] + " = " + JSON.stringify(v)).join("\n");
     let out = current
-      ? `<p class="${r.pass ? "ok" : "bad"}">${r.error ? ui.crash : `${ui.got} <code>${esc(JSON.stringify(shown.answer))}</code>`}</p>`
+      ? `<p class="${r.pass ? "ok" : "bad"}">${r.error ? ui.crash : `${"score" in test ? "You returned" : ui.got} <code>${esc(JSON.stringify(shown.answer))}</code>`}</p>`
       : "";
     if (current && r.detail) out += `<p>${esc(r.detail)}</p>`;
     if (current || idx < stage()) {
       if ("score" in test)
-        out += `<p>${flight ? (idx === 2 ? "Fewest pulses" : "Best light") : "Best value"}: ${test.score}</p><button id="bestPlan" aria-expanded="false">Show one best plan</button><pre id="reference" hidden>${JSON.stringify(test.expected)}</pre>`;
+        out += `<p>${bestScore(idx, test)}. Any valid plan with this score passes. You can compare yours with one possible answer below.</p><button id="bestPlan" aria-expanded="false">Show one best plan</button><pre id="reference" hidden>${JSON.stringify(test.expected)}</pre>`;
       else out += `<p>${ui.expected} <code>${JSON.stringify(test.expected)}</code></p>`;
     }
-    if (current && shown.log) out += `<p>Printed</p><pre>${esc(shown.log)}</pre>`;
+    if (current && shown.log) out += `<p>Printed by your code</p><pre>${esc(shown.log)}</pre>`;
     if (current && shown.flight?.branches?.length) {
-      out += `<p>Replay a gust · column and light collected</p><div id="branches" class="row">${shown.flight.branches.map(({ worst, score }, i) => `<button data-index="${i}">${worst} → ${score}</button>`).join("")}</div>`;
+      out += `<p>Replay your plan with a gust at one column. Each button shows the column, then the light your plan still collects.</p><div id="branches" class="row">${shown.flight.branches.map(({ worst, score }, i) => `<button data-index="${i}" aria-label="Gust at column ${worst}, ${score} light">${worst} → ${score} light</button>`).join("")}</div>`;
     }
     if (current && r.trace?.length && !shown.focus?.case)
-      out += `<details><summary>How your code made this input</summary>${r.trace.map(({ name, count, sample }) => `<p><code>${name}</code> ran ${count} times. First result:</p><pre>${name}(${esc(sample.args.map((v) => JSON.stringify(v)).join(", "))}) → ${esc(JSON.stringify(sample.expected))}</pre>`).join("")}</details>`;
+      out += `<details><summary>How your code made this input</summary>${r.trace.map(({ name, count, sample }) => `<p><code>${name}</code> ran ${count} times. Its first call:</p><pre>${name}(${esc(sample.args.map((v) => JSON.stringify(v)).join(", "))}) → ${esc(JSON.stringify(sample.expected))}</pre>`).join("")}</details>`;
     $("#result").innerHTML = out;
     for (const btn of dlg.querySelectorAll("#branches button"))
       btn.onclick = () => {
@@ -932,7 +1001,7 @@ function inspect() {
         $("#bestPlan").setAttribute("aria-expanded", String(!reference.hidden));
         $("#bestPlan").textContent = reference.hidden ? "Show one best plan" : "Hide plan";
       };
-    $("#again").textContent = idx === stage() ? ui.rerun : voice.levels[idx].title + " →";
+    $("#again").textContent = idx === stage() ? ui.rerun : `Go to ${voice.levels[idx].title} →`;
     $("#copy").onclick = async () => {
       await navigator.clipboard.writeText(
         book.hooks[idx] + "(" + test.args.map((v) => JSON.stringify(v)).join(", ") + ")",
@@ -955,7 +1024,7 @@ $("#cases").onclick = $("#inspect").onclick = $("#sky").onclick = inspect;
 $("#project").onclick = () => {
   modal(
     ui.diskTitle,
-    `<p>Open this folder in any editor. Save your changes, then press Run here. ${flight ? "Flight" : "Telescope"} only hides the editor and runs your project on each external save.</p>${info.inherited ? "<p>This is a copy of your working Moon project. Your flight camera still uses clean.</p>" : ""}<pre>${esc(info.path)}</pre><div class="row"><button id="copyPath">Copy path</button><button id="external" class="primary">${external ? "Show editor" : flight ? "Flight only" : "Telescope only"}</button><button id="watch">${watch ? "Stop running on save" : "Run on external save"}</button></div><p>${ui.printTip} ${ui.progressSaved}</p><div class="row"><button id="switch">Change language</button>${info.wins.length ? '<button id="restore">Restore working file</button>' : ""}</div>`,
+    `<p>Your code is ordinary files in this folder. You can edit them here, or open the folder in any editor you like.</p><p>When you edit outside the game, save the file, then press Run here. Or turn on <strong>Run on save</strong>, and each save runs your code by itself.</p><p><strong>${flight ? "Flight only" : "Telescope only"}</strong> hides the editor on this page, gives the ${flight ? "flight" : "telescope"} more room, runs your code now and turns on Run on save. <strong>Show editor</strong> (Ctrl + Shift + E) brings the editor back.</p>${info.inherited ? "<p>This project started as a copy of your finished code from The Long Night. That project itself is unchanged. The flight camera still calls your <code>clean</code> from it to read the ground scan, so keep <code>clean</code> working.</p>" : ""}<pre>${esc(info.path)}</pre><div class="row"><button id="copyPath">Copy path</button><button id="external" class="primary">${external ? "Show editor" : flight ? "Flight only" : "Telescope only"}</button><button id="watch">${watch ? "Stop running on save" : "Run on save"}</button></div><p>${ui.printTip} ${ui.progressSaved}</p><div class="row"><button id="switch" title="Back to the title screen to pick a language. Your code is saved first.">Change language</button>${info.wins.length ? '<button id="restore" title="Replace the open file with the version from your last solved job">Restore this file</button>' : ""}</div>`,
   );
   $("#copyPath").onclick = async () => {
     await navigator.clipboard.writeText(info.path);
@@ -980,12 +1049,15 @@ $("#project").onclick = () => {
       const last = Math.max(...info.wins),
         saved = await api("read_win", { level: last });
       if (!(active in saved.files))
-        return modal(ui.restore, "<p>This file did not exist at the last solve.</p>");
+        return modal(
+          ui.restore,
+          `<p>${esc(active)} didn't exist yet when you solved job ${last + 1}, ${esc(voice.levels[last].title)}. There is no saved version to restore.</p>`,
+        );
       const name = active;
       const old = saved.files[name];
       modal(
         ui.restore,
-        `<p>${esc(name)} · Replace this file? You can undo this in the editor.</p><pre>${esc(old)}</pre><button id="apply" class="primary">${ui.restore}</button>`,
+        `<p>Replace everything in <code>${esc(name)}</code> with the version below? It was saved when you solved job ${last + 1}, ${esc(voice.levels[last].title)}. You can undo this in the editor.</p><pre>${esc(old)}</pre><button id="apply" class="primary">${ui.restore}</button>`,
       );
       $("#apply").onclick = () => {
         dlg.close();
@@ -1036,7 +1108,7 @@ $("#codeBack").onclick = () => switchEditor();
 $("#add").onclick = () => {
   modal(
     "New file",
-    `<p>Use a normal import to share code with <code>${esc(info.main)}</code>.</p><input aria-label="File name" id="filename" placeholder="optics.${info.main.split(".").at(-1)}"><p class="bad" id="fileerror"></p><button class="primary" id="create">Create</button>`,
+    `<p>Add an empty file to your project folder. To use its code, import it from <code>${esc(info.main)}</code> the usual way for your language.</p><input aria-label="File name" id="filename" placeholder="optics.${info.main.split(".").at(-1)}"><p class="bad" id="fileerror"></p><button class="primary" id="create">Create file</button>`,
   );
   const input = $("#filename");
   input.focus();
@@ -1072,7 +1144,7 @@ $("#zoom").innerHTML = icon("M3 10V4H9 M15 4H21V10 M21 14V20H15 M9 20H3V14");
 $("#zoom").onclick = () => {
   modal(
     voice.title,
-    '<div id="magnified"></div><div id="pan"><button aria-label="Pan left">←</button>Drag to explore<button aria-label="Pan right">→</button></div>',
+    '<div id="magnified"></div><div id="pan"><button aria-label="Pan left">←</button>Drag or use the arrows to look around<button aria-label="Pan right">→</button></div>',
   );
   const port = $("#magnified"),
     sky = $("#sky");
@@ -1156,7 +1228,9 @@ function paint() {
       if (!ended) drawArrival(c, t, art);
       else if (ended === "discovery") drawPhotograph(c, t - epoch, art);
       else drawSend(c, t - epoch, art);
-      $("#line").style.opacity = ended === "discovery" ? Math.max(0, Math.min(1, (t - epoch - 7.85) * 2)) : 1;
+      if (ended === "discovery") {
+        $("#line span").style.opacity = Math.max(0, Math.min(1, (t - epoch - 7.85) * 2));
+      }
       return;
     }
     if (ended === "dawn") {

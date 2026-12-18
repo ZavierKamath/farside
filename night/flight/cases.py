@@ -1,5 +1,6 @@
 """Reproducible flight tests, reference plans and playback of the submitted commands."""
 
+import json
 from collections import deque
 from functools import cache
 from itertools import accumulate, chain
@@ -410,19 +411,41 @@ def practice_cases():
 PRACTICE = practice_cases()
 
 
+def _shown(value, limit=80):
+    """Compact JSON for a player's value, cut short when it is long."""
+    try:
+        text = json.dumps(value, separators=(", ", ": "))
+    except (TypeError, ValueError):
+        text = repr(value)
+    return text if len(text) <= limit else text[: limit - 1] + "…"
+
+
+VERBS = {-1: "burn, up one lane", 0: "coast", 1: "vent, down one lane"}
+
+
 def _step(lane, cmd, row):
+    """Spell out one trim: the command first, then the wind in the entered lane."""
+    sky = f"outside the sky, which has lanes 0 to {len(row) - 1}"
     entered = lane + cmd
-    step = f"Lane {lane} {cmd:+d} = {entered}."
+    step = (
+        f"Command 0 means coast, so the balloon starts the wind step in lane {lane}"
+        if not cmd
+        else f"Command {cmd:+d} ({VERBS[cmd]}) moves the balloon from lane {lane} to lane {entered}"
+    )
     if not 0 <= entered < len(row):
-        return f"{step} Outside lanes 0–{len(row) - 1} before wind."
+        return f"{step}, {sky}."
     push = row[entered]
     if push == 9:
-        return f"{step} Lane {entered} has a storm (9)."
+        return f"{step}. The wind value there is 9, which marks a storm."
     end = entered + push
-    step += f" Wind gives {entered} {push:+d} = {end}."
-    if not 0 <= end < len(row):
-        return f"{step} Outside lanes 0–{len(row) - 1}."
-    return step
+    if not push:
+        return f"{step}. There is no wind there, so the balloon stays in lane {end}."
+    way = "down" if push > 0 else "up"
+    step += (
+        f". The wind there pushes it {abs(push)} lane{'s' * (abs(push) != 1)} {way}, "
+        f"to lane {end} ({entered} {push:+d} = {end})"
+    )
+    return f"{step}, {sky}." if not 0 <= end < len(row) else f"{step}."
 
 
 def _blocked(wind, start, lane, fuel, settling):
@@ -461,41 +484,59 @@ def _evaluate(level, case, answer):
                 path=path, crash=None, score=total, worst=None, recovery=[], commands=[]
             )
         result["path"] = path[: i + 1]
-        return result, f"Column {i}. {message}"
+        return result, f"Column {i}: {message}"
 
     if not isinstance(answer, list):
-        return result, f"Return a list of {n} commands."
+        return result, f"{HOOKS[level]} returned {_shown(answer)}. Return a list of {n} commands, one per column, each -1, 0 or 1."
     lane = start
     spent = 0
     total = 0
     for i, row in enumerate(wind):
         if i == len(answer):
             result["reason"] = "Missing command"
-            return fail(i, f"Missing command. Got {i} for {n} columns.")
+            return fail(
+                i,
+                f"no command. Your list has {i} command{'s' * (i != 1)}, but the flight has {n} columns, "
+                f"numbered 0 to {n - 1}. Return one command for each column.",
+            )
         cmd = answer[i]
         if type(cmd) is not int or cmd not in (-1, 0, 1):
             result["reason"] = "Invalid command"
-            return fail(i, "Commands must be integers −1, 0 or 1.")
+            return fail(
+                i,
+                f"your command is {_shown(cmd)}. Each command must be the integer -1 (burn, up one lane), "
+                f"0 (coast) or 1 (vent, down one lane).",
+            )
         spent += abs(cmd)
         if level != 2 and cmd:
             if i and answer[i - 1]:
                 result["reason"] = "Must coast"
                 return fail(
-                    i, f"Pulse at {i - 1}. Use 0 here to let the camera settle."
+                    i,
+                    f"your command is {cmd:+d}, right after a pulse at column {i - 1}. "
+                    f"After any pulse (a nonzero command) the next command must be 0, so the camera can settle.",
                 )
             if spent > rest[1]:
                 result["reason"] = "No fuel"
-                return fail(i, f"Pulse {spent} exceeds the {rest[1]} fuel available.")
+                return fail(
+                    i,
+                    f"this is pulse number {spent}, but there is only {rest[1]} fuel. "
+                    f"Each pulse (a nonzero command) uses 1 fuel, so use at most {rest[1]}.",
+                )
         end = trim(lane, cmd, row)
         if end < 0:
-            return fail(i, _step(lane, cmd, row))
+            return fail(
+                i,
+                f"{_step(lane, cmd, row)} The balloon is lost. Every column's move must stay in the sky and out of storms.",
+            )
         path.append(end)
         if level == 2:
             gate = rest[0][i]
             if gate not in (-1, end):
                 result["reason"] = f"Missed gate in lane {gate}"
                 return fail(
-                    i, f"{_step(lane, cmd, row)} Gate requires lane {gate} after wind."
+                    i,
+                    f"{_step(lane, cmd, row)} Gate requires lane {gate} after the wind at this column (gates[{i}] = {gate}).",
                 )
         else:
             total += rest[0][i][end]
@@ -503,11 +544,16 @@ def _evaluate(level, case, answer):
     if len(answer) > n:
         return (
             result,
-            f"Got {len(answer)} commands for {n} columns. Last index is {n - 1}.",
+            f"Your list has {len(answer)} commands, but the flight has only {n} columns, numbered 0 to {n - 1}. "
+            f"Return exactly {n} commands.",
         )
     if level == 2:
         result["score"] = spent
-        return result, f"Used {spent} pulses. Minimum is {case['score']}."
+        return (
+            result,
+            f"Your route survives and passes every gate, but it uses {spent} pulse{'s' * (spent != 1)} (nonzero commands). "
+            f"It can be done with {case['score']}.",
+        )
     if level == 5:
         result["score"] = total
         terms = (
@@ -516,7 +562,8 @@ def _evaluate(level, case, answer):
         collected = f"{terms} = {total}" if terms else str(total)
         return (
             result,
-            f"Collected {collected} light using {spent} of {rest[1]} fuel. Best is {case['score']}.",
+            f"Your plan survives and collects {collected} light: the light of the lane it ends in at each column. "
+            f"It uses {spent} of {rest[1]} fuel. The best plan collects {case['score']}.",
         )
 
     # The submitted plan is fixed until a gust occurs. Optimize only its suffix.
@@ -536,7 +583,10 @@ def _evaluate(level, case, answer):
                     diverted=answer[: i + 1],
                 )
                 return fail(
-                    i, f"Gust sends lane {end} {push:+d} = {drift} outside the sky."
+                    i,
+                    f"your plan ends this column in lane {end}. Gust at {i} (gust[{i}] = {push:+d}) would push it to "
+                    f"lane {end} {push:+d} = {drift}, outside the sky, which has lanes 0 to {len(wind[i]) - 1}. "
+                    f"A gust may come at any column where gust isn't 0, so every one must leave the balloon in the sky.",
                 )
             backup = recover(i + 1, drift, fuel, bool(cmd))
             if backup is None:
@@ -546,21 +596,32 @@ def _evaluate(level, case, answer):
                     diversion=path[:i] + [drift] + tail,
                     diverted=answer[: i + 1] + cmds + [0],
                 )
-                reason = f"Gust at {i} sends lane {end} {push:+d} = {drift} with {fuel} fuel."
+                reason = (
+                    f"no way through after a gust. Gust at {i} (gust[{i}] = {push:+d}) would push the balloon "
+                    f"from lane {end} to lane {drift}, with {fuel} fuel left."
+                )
                 if cmd:
-                    reason += f" Must coast at {i + 1}."
-                return fail(crash, f"{reason} No recovery gets through column {crash}.")
+                    reason += f" Must coast at {i + 1}, because column {i} was a pulse."
+                return fail(
+                    crash,
+                    f"{reason} From there, every possible sequence of commands is lost by column {crash}. "
+                    f"End column {i} in a lane that leaves room for that push.",
+                )
             value = prefix + light[i][drift] + backup[0]
             if worst is None or value < worst[0]:
                 worst = value, i, drift, prefix, backup
         prefix += light[i][end]
 
     result["score"] = total
-    message = f"No gust gives {total} light."
+    message = f"Your plan survives every possible gust. With no gust it collects {total} light."
     if worst:
         value, i, drift, before, (tail, commands) = worst
+        sum_ = f"{before} + {light[i][drift]} + {tail} = {value}"
         message += (
-            f" Gust at {i} gives {before} + {light[i][drift]} + {tail} = {value}."
+            f" Gust at {i}, the worst one, pushes it to lane {drift}: {before} light before column {i}, "
+            f"{light[i][drift]} at column {i} and {tail} from the best recovery after it, so {sum_}."
+            if value < total
+            else f" Even the worst gust, at column {i}, collects {sum_}."
         )
         if value < total:
             result.update(score=value, worst=i, commands=answer[: i + 1] + commands)
@@ -568,7 +629,11 @@ def _evaluate(level, case, answer):
             for row, cmd in zip(wind[i + 1 :], commands):
                 recovery.append(trim(recovery[-1], cmd, row))
             result["recovery"] = recovery
-    return result, f"{message} Guaranteed {result['score']}. Best is {case['score']}."
+    return (
+        result,
+        f"{message} A plan is worth its worst ending, so yours guarantees {result['score']}. "
+        f"The best plan guarantees {case['score']}.",
+    )
 
 
 def simulate(level, case, answer):
@@ -590,62 +655,105 @@ def verdict(case, answer):
 
 
 def explain(level, case, answer):
+    """One short paragraph: what the code returned, what the rule expects and
+    why. Plans report scores only, never a reference plan."""
     args = case["args"]
+    name = HOOKS[level]
     if level in (2, 5, 6):
         return _evaluate(level, case, answer)[1]
     if level == 0:
         if type(answer) is not int:
-            return "Return one integer lane or -1."
-        return _step(*args) + (" Return -1." if case["expected"] == -1 else "")
+            return f"trim returned {_shown(answer)}. Return one integer: the lane the balloon ends in, or -1 if the move fails."
+        tail = " A failed move returns -1." if case["expected"] == -1 else ""
+        return f"trim returned {answer}, but it should return {case['expected']}. {_step(*args)}{tail}"
     if not isinstance(answer, list) or any(type(v) is not int for v in answer):
-        return "Return a list of integers."
+        return f"{name} returned {_shown(answer)}. Return a list of integers."
     expected = case["expected"]
     if level == 1:
         n, fronts = args
         if len(answer) != n:
-            return f"Got {len(answer)} wind offsets. Need one for each of {n} columns."
+            return f"forecast returned {len(answer)} total{'s' * (len(answer) != 1)}, but n = {n}, so it needs one for each column, 0 to {n - 1}."
         for i, (got, need) in enumerate(zip(answer, expected)):
             if got != need:
                 pushes = [x for a, b, x in fronts if a <= i <= b]
-                if len(pushes) > 6:
-                    terms = f"{len(pushes)} pushes"
+                total = sum(pushes)
+                if not pushes:
+                    why = f"No front covers column {i}, so its total is 0"
+                elif len(pushes) > 6:
+                    why = f"{len(pushes)} fronts cover column {i}, adding up to {total}"
                 else:
-                    terms = " ".join(f"{x:+d}" for x in pushes) or "0"
-                return f"Column {i}. {terms} = {sum(pushes)}. Clamp once to get {need}. Got {got}."
+                    terms = " ".join(f"{x:+d}" for x in pushes)
+                    why = f"The fronts covering column {i} add {terms} = {total}"
+                clamp = (
+                    f", which clamps to {need}: clamp once, after adding every front, to keep it from -2 to 2."
+                    if total != need
+                    else "."
+                )
+                return f"Column {i}: you returned {got}, but it should be {need}. {why}{clamp}"
         return ""
     if level == 3:
         offsets, limit = args
         if len(answer) != 2 or not 0 <= answer[0] <= answer[1] < len(offsets):
-            return f"Return [first, last] with 0 ≤ first ≤ last < {len(offsets)}."
+            return (
+                f"shutter returned {_shown(answer)}. Return [first, last], the first and last beat of the stretch, "
+                f"with 0 ≤ first ≤ last < {len(offsets)}."
+            )
         a, b = answer
         segment = offsets[a : b + 1]
         low, high = min(segment), max(segment)
         if high - low > limit:
-            return f"From {a} to {b}, the spread is {high} − ({low}) = {high - low}. Limit is {limit}."
+            return (
+                f"Your stretch [{a}, {b}] isn't steady. Its highest tilt minus its lowest is "
+                f"{high} − ({low}) = {high - low}, more than the limit of {limit}."
+            )
         first, last = expected
         if b - a == last - first:
-            return f"Both spans have {b - a + 1} readings. The earlier one starts at {first}."
-        return f"Your span has {b} − {a} + 1 = {b - a + 1} readings. Best has {last - first + 1}."
+            return (
+                f"Your stretch [{a}, {b}] is steady and as long as the best, {b - a + 1} beats, "
+                f"but one of that length starts earlier, at beat {first}. On a tie, return the earlier one."
+            )
+        return (
+            f"Your stretch [{a}, {b}] is steady but only {b} − {a} + 1 = {b - a + 1} beats long. "
+            f"The longest steady stretch has {last - first + 1}."
+        )
 
     image = args[0]
     h, w = len(image), len(image[0])
     for j, index in enumerate(answer):
         if not 0 <= index < h * w:
-            return f"Index {index} is outside the {h} × {w} scan."
+            return (
+                f"Index {index} is outside the image. With {h} rows and {w} columns, "
+                f"indices run from 0 to {h * w - 1} (row × {w} + column)."
+            )
         if j and index <= answer[j - 1]:
-            return "Return each index once, in increasing order."
+            return f"Your list has {index} after {answer[j - 1]}. Return each index once, in increasing order."
         r, c = divmod(index, w)
         if not image[r][c]:
-            return f"Index {index} = {r} × {w} + {c}. That cell is bright."
+            return (
+                f"Index {index} = {r} × {w} + {c} is row {r}, column {c}. "
+                f"That cell is 0, which is bright. Return only dark cells, the 1s."
+            )
         if r in (0, h - 1) or c in (0, w - 1):
-            return f"Row {r}, column {c} touches an edge. Exclude that whole region."
+            return (
+                f"Row {r}, column {c} (index {index}) is on the edge of the image, so its region may go on past it. "
+                f"Exclude that whole region."
+            )
     if not expected:
-        return "No dark region is enclosed. Return []."
+        return "Every dark region here touches the edge, so none counts. Return []."
     if len(answer) == len(expected) and answer[0] > expected[0]:
-        return f"The first enclosed region of size {len(expected)} starts at index {expected[0]}."
+        return (
+            f"Your {len(answer)} cells match the size of the biggest enclosed region, "
+            f"but the first region of that size starts at a smaller index, {expected[0]}. On a tie, return that one."
+        )
     included = set(answer)
     missing = next((i for i in expected if i not in included), None)
     if missing is not None:
         r, c = divmod(missing, w)
-        return f"Missing row {r}, column {c}. Its index is {r} × {w} + {c} = {missing}."
-    return f"Got {len(answer)} cells. The largest enclosed region has {len(expected)}."
+        return (
+            f"Missing row {r}, column {c}. Its index is {r} × {w} + {c} = {missing}. "
+            f"It belongs to the biggest enclosed region, which has {len(expected)} cells."
+        )
+    return (
+        f"Your list has all {len(expected)} cells of the biggest enclosed region, "
+        f"plus {len(answer) - len(expected)} that aren't part of it. Return just that one region."
+    )

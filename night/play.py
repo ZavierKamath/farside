@@ -121,7 +121,7 @@ def main():
     p.add_argument('--chapter', type=int, choices=(1,2), default=1, help='1: The Long Night, 2: Above the Lake')
     p.add_argument("--port", type=int, default=0)
     p.add_argument("--no-browser", action="store_true")
-    p.add_argument("--check", choices=LANGUAGES, help="run your current observation from the terminal")
+    p.add_argument("--check", choices=LANGUAGES, help="test your code on the current full job, including earlier jobs")
     p.add_argument("--languages", action="store_true", help="check for compilers and interpreters")
     args = p.parse_args()
     home = args.home.expanduser().resolve()
@@ -133,16 +133,37 @@ def main():
         project = Project(home, args.check, args.chapter == 2)
         info = project.info()
         out = project.act({"op": "run", "rev": info["rev"]})
-        if out.get("log"):
-            print(out["log"])
+        names = balloon.HOOKS if args.chapter == 2 else HOOKS
+        log = out.get("log") or ""
+        # A run error already ends with the output tail. Print it once.
+        if log and not (out.get("error") and out["error"].endswith(log.strip())):
+            print(log, flush=True)
         if out.get("error"):
             print(out["error"], file=sys.stderr)
+            if out.get("problem") and out.get("level") is not None:
+                call = json.dumps(out["problem"]["args"])[1:-1]
+                call = call if len(call) <= 300 else call[:299] + "…"
+                print(f"The error came from this call: {names[out['level']]}({call})", file=sys.stderr)
             sys.exit(1)
         test = out["problem"]
-        names = balloon.HOOKS if args.chapter == 2 else HOOKS
-        print(f"{names[out['level']]}{tuple(test['args'])} → {out['answer']}")
+        call = json.dumps(test["args"])[1:-1]
+        print(f"{names[out['level']]}({call}) → {out['answer']}")
         if not out["pass"]:
-            print("One valid answer:", test["expected"])
+            if out["level"] != info["level"]:
+                print(f"Your {names[out['level']]} passed before and fails now. "
+                      "Each run checks earlier jobs too. Fix this call first.")
+            if out.get("detail"):
+                print(out["detail"])
+            if out.get("preview"):
+                print(f"The flight still ran on that reading and lost {out['loss']} light.")
+            if "score" in test:
+                # As in the game, don't give away a plan when the player runs a check.
+                units = {"route": "Fewest pulses", "pilot": "Most light guaranteed",
+                         "survey": "Most light", "watch": "Most value after a flare"}
+                label = units.get(names[out["level"]], "Best value")
+                print(f"{label}: {test['score']}")
+            else:
+                print("Expected:", test["expected"])
             sys.exit(1)
         print(out["checked"], "checks passed.")
         return

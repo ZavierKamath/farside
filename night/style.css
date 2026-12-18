@@ -494,6 +494,7 @@ h1 {
   color: var(--gold);
 }
 #brief {
+  white-space: pre-line;
   font-size: clamp(17px, 1.37vw, 26px);
   line-height: 1.36;
   color: #e1deda;
@@ -746,13 +747,46 @@ footer {
 #result p + pre {
   margin-top: 0.45em;
 }
+article h4 {
+  margin: 1.25em 0 0;
+  font-size: 1.1em;
+  line-height: 1.25;
+  color: #fff2df;
+  font-weight: 600;
+}
+article h4:first-child {
+  margin-top: 0;
+}
+article h4 + *,
+article li + li {
+  margin-top: 0.45em;
+}
+article ol {
+  padding-left: 1.5em;
+  margin-bottom: 0;
+  color: #e4e0dc;
+}
+article li {
+  padding-left: 0.3em;
+}
+article li::marker {
+  color: var(--gold);
+  font-weight: 600;
+}
 article p.example {
-  padding: 0.95em 1.15em;
+  padding: 0.78em 1em;
   background: var(--night);
   border-left: 2px solid var(--gold);
 }
-article p.example + p {
-  color: var(--dim);
+article p.example code:first-child {
+  color: #f5efe4;
+}
+article .nudge {
+  padding-top: 0.9em;
+  border-top: 1px solid var(--rule);
+}
+#result > p + p {
+  margin-top: 0.6em;
 }
 #run:has(+ #next:not([hidden])) small {
   display: none;
@@ -823,11 +857,12 @@ h2 {
   color: #fff3dc;
 }
 #line {
-  font-size: clamp(21px, min(2vw, 3.6dvh), 46px);
-  line-height: 1.29;
+  font-size: clamp(20px, min(1.75vw, 3.1dvh), 38px);
+  line-height: 1.35;
+  white-space: pre-line;
   text-wrap: pretty;
   margin: 0.65em 0 1em;
-  max-width: 23em;
+  max-width: 27em;
 }
 #start {
   gap: 0.75em;
@@ -848,7 +883,7 @@ h2 {
   padding: 1.4em 4vw;
 }
 #story.end .shade {
-  background: linear-gradient(0deg, #060513ed, transparent 38%);
+  background: linear-gradient(0deg, #060513f5, #060513a8 20%, transparent 48%);
 }
 .end #line {
   margin: 0 auto 0.65em;
@@ -896,9 +931,18 @@ h3 {
 header #close {
   margin-right: -0.6em;
 }
+#jumpExample {
+  margin-left: auto;
+  color: var(--gold);
+  font-size: 0.9em;
+  min-width: 6.5em;
+  justify-content: center;
+  min-height: 44px;
+}
 article {
   padding: 1.15em 1.5em 1.45em;
   line-height: 1.47;
+  overflow-wrap: anywhere;
 }
 article > * + * {
   margin-top: 0.91em;
@@ -1461,7 +1505,7 @@ article summary + p {
   }
   #story:not(.end) .shade,
   .flight #story:not(.end) .shade {
-    background: linear-gradient(0deg, #090913 20%, #090913cf 42%, transparent 74%);
+    background: linear-gradient(0deg, #090913 20%, #090913db 46%, #09091380 66%, transparent 80%);
   }
   #story:not(.end) #movie {
     height: 66%;

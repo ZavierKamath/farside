@@ -45,6 +45,13 @@ COMPILED = ("c", "cpp", "rust", "go", "java")
 # zero-based index of the call that failed, reported as result["failed_index"].
 # Native runners don't qualify: a crash in C or C++ loses buffered output.
 FAILED_INDEX = ("py", "js", "ts")
+# What a fatal signal usually means in the player's own code.
+SIGNAL_HINTS = {
+    "SIGSEGV": " That is a memory error, often an index past the end of an array or a null pointer.",
+    "SIGBUS": " That is a memory error, often an index past the end of an array or a null pointer.",
+    "SIGFPE": " That is an arithmetic error, often an integer division by zero.",
+    "SIGABRT": " The program aborted itself, often from a failed assertion, panic or uncaught exception.",
+}
 
 
 def _version(*cmd):
@@ -144,11 +151,16 @@ def _execute(command, root, seconds, phase):
                     clipped |= len(chunk) > room
                 status = process.wait(timeout=max(0, deadline - time.monotonic()))
                 if status:
-                    error = f"{phase} exited with status {status}." if status > 0 else (
-                        f"{phase} stopped by {signal.Signals(-status).name}.")
+                    if status > 0:
+                        error = f"{phase} exited with status {status}."
+                    else:
+                        name = signal.Signals(-status).name
+                        error = f"{phase} stopped by {name}." + SIGNAL_HINTS.get(name, "")
         except subprocess.TimeoutExpired:
             status = None
-            error = f"{phase} timed out after {seconds:g} seconds."
+            error = f"{phase} timed out after {seconds:g} seconds." + (
+                " Look for a loop that never ends, or work that grows too fast for the largest calls."
+                if phase == "Program" else "")
         finally:
             try:
                 os.killpg(process.pid, signal.SIGKILL)
@@ -158,21 +170,27 @@ def _execute(command, root, seconds, phase):
     if clipped:
         log += "\n[console output truncated]\n"
     if error and log.strip():
+        # Keep the original output last and intact. The browser finds it there.
+        error += (" The compiler's messages show what to fix." if phase == "Build"
+                  else " The program's output shows where it stopped.")
         error += "\n" + log.strip()[-4096:]
+    elif error and status and status > 0 and phase == "Program":
+        error += " It printed nothing first. Look for a call that exits the program early."
     return log, error, status
 
 
 def _read_answers(root, calls):
     path = root / ".night/answers"
     if not path.is_file() or path.is_symlink():
-        raise ValueError("The program ended before returning its answers.")
+        raise ValueError("The program ended before returning its answers. "
+                         "Look for code that exits early, such as a call to exit at the top level.")
     with path.open("rb") as f:
         data = f.read(ANSWER_LIMIT + 1)
     if len(data) > ANSWER_LIMIT:
         raise ValueError("Answers exceed 2 MB. Return only the requested numbers.")
     lines = data.splitlines()
     if len(lines) != len(calls):
-        raise ValueError(f"Expected {len(calls)} results, received {len(lines)}.")
+        raise ValueError(f"Expected {len(calls)} results, one per call, but received {len(lines)}.")
     answers = []
     for (name, _), line in zip(calls, lines):
         try:
@@ -180,7 +198,10 @@ def _read_answers(root, calls):
             _validate(answer, "i" if isinstance(answer, int) else "v")
             answers.append(answer)
         except (ValueError, RecursionError) as exc:
-            raise ValueError(f"{name} returned an invalid result. Use integers or arrays of integers.") from exc
+            text = line.decode("utf-8", "replace")
+            text = text if len(text) <= 80 else text[:79] + "…"
+            raise ValueError(f"{name} returned an invalid result: {text}. "
+                             "Use integers or arrays of integers that fit in 32 bits.") from exc
     return answers
 
 

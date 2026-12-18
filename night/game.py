@@ -215,84 +215,180 @@ class Project:
             return self.info()
 
 
+def shown(value, limit=80):
+    """Compact JSON for a player's value, cut short when it is long."""
+    try:
+        text = json.dumps(value, separators=(", ", ": "))
+    except (TypeError, ValueError):
+        text = repr(value)
+    return text if len(text) <= limit else text[: limit - 1] + "…"
+
+
 def explain(level, test, answer):
+    """One short paragraph: what the code returned, what the rule expects and
+    where to look next. Uses only the failing call, never a reference plan."""
+    name = HOOKS[level]
     if level >= 3 and (not isinstance(answer, list) or any(type(n) is not int for n in answer)):
-        return "Return a list of integers."
+        return f"{name} returned {shown(answer)}. Return a list of integers (whole numbers), as the rules describe."
     if level == 0:
-        if test.get("practice"):
-            return "The two red readings are flares. Leave 90 and 240 out of the average."
         ns = test["args"][0]
         groups = sorted(
             ([x for x in ns if lo <= x <= lo + 2] for lo in sorted(set(ns))), key=len, reverse=True
         )
         g = groups[0]
         avg = sum(g) / len(g)
+        expected = test["expected"]
+        got = f"clean returned {shown(answer)}, but {expected} was expected."
+        if test.get("practice"):
+            # The warm-up only asks to drop the obvious flares, then average.
+            flares = [x for x in ns if x >= 90]
+            kept = [x for x in ns if x < 90]
+            return (
+                f"{got} The readings {' and '.join(map(str, flares))} are flares, far brighter than the rest. "
+                f"Leave them out and average the other {len(kept)}: {sum(kept)} / {len(kept)} = {sum(kept) / len(kept):g}, "
+                f"which rounds to {expected}."
+            )
+        near = type(answer) is int and abs(answer - avg) < 1
+        if near and avg % 1 == 0.5:
+            return (
+                f"{got} The {len(g)} kept readings average exactly {avg:g}, halfway between two whole numbers. "
+                f"Round a half up, to {expected}. Some built-in round functions send halves to the even number instead."
+            )
+        if near:
+            return (
+                f"{got} The {len(g)} kept readings average {avg:.2f}. "
+                f"Round to the nearest whole number, {expected}."
+            )
         if len(groups) > 1 and len(groups[1]) == len(g):
-            return f"Two groups of {len(g)}. Start at {min(g)}, not {min(groups[1])}."
-        if avg % 1 == 0.5:
-            return f"The mean is {avg:g}. Round a half up to {test['expected']}."
-        return f"The {len(g)} readings in green run from {min(g)} to {max(g)}. Average just those."
-    if level == 1 and isinstance(answer, list):
-        missing = next((k for k in test["expected"] if k not in answer), None)
+            return (
+                f"{got} Two groups tie for biggest, {len(g)} readings each with highest minus lowest at most 2: "
+                f"one from {min(g)} to {max(g)} and one from {min(groups[1])} to {max(groups[1])}. "
+                f"Start at {min(g)}, the lower minimum, and average just that group."
+            )
+        half = f" Their mean is {avg:g}; round a half up, to {expected}." if avg % 1 == 0.5 else ""
+        return (
+            f"{got} The biggest group whose highest and lowest readings differ by at most 2 "
+            f"has {len(g)} readings, from {min(g)} to {max(g)}. Treat the rest as flares and average just those {len(g)}.{half}"
+        )
+    expected = test["expected"]
+    if level == 1:
+        if not isinstance(answer, list):
+            return f"stars returned {shown(answer)}. Return a list of x positions, left to right, or [] if there are no stars."
+        missing = next((k for k in expected if k not in answer), None)
         if missing is not None:
-            return f"Check x = {missing}. That star is missing from your list."
-    if level == 2 and isinstance(answer, int):
+            return (
+                f"Your list is missing the star whose brightest pixel is x = {missing}. "
+                f"A star is a run of side-by-side pixels that clean to 10 or more; "
+                f"run your clean on the pixels around x = {missing} and check where the run starts and ends."
+            )
+        extra = next((k for k in answer if k not in expected), None)
+        if extra is not None:
+            return (
+                f"Your list has x = {extra}, but no star peaks there. Report one x per star: "
+                f"the brightest pixel of its run, the leftmost one on a tie. Pixels that clean below 10 never count."
+            )
+        if len(answer) != len(expected):
+            return f"Your list repeats a position. Report each star once, {len(expected)} in all here."
+        return f"You found the right stars in the wrong order. Return their x positions left to right: {shown(expected)}."
+    if level == 2:
+        if type(answer) is not int:
+            return f"align returned {shown(answer)}. Return one integer: the shift d."
         base, shot = test["args"]
         hits = lambda delta: sum(x + delta in base for x in shot)
-        return f"Your shift lines up {hits(answer)} stars. A shift of {test['expected']} lines up {hits(test['expected'])}."
-    if level == 3 and isinstance(answer, list) and len(answer) == 2:
+        return (
+            f"With your shift d = {answer}, {hits(answer)} of the {len(shot)} shot positions plus d land on a base position. "
+            f"d = {expected} lines up {hits(expected)}, the most of any shift."
+        )
+    if level == 3:
         base, frames = test["args"]
+        if len(answer) != 2:
+            return f"track returned {shown(answer)}. Return exactly two numbers: [x, step]."
         x, v = answer
         if not v:
-            return "A step of 0 is a fixed star. Look at the points that move."
+            return (
+                f"You returned [{x}, 0]. A step of 0 is a fixed star: it sits still in every frame. "
+                f"The dot you want moves by the same nonzero step each frame, so after aligning, drop positions that land on a base star and look among what is left."
+            )
         hits = sum(
             x + j * v - d in frame and x + j * v not in base
             for j, (frame, d) in enumerate(zip(frames, test["shifts"]))
         )
-        return f"Your path meets a dot in {hits} of {len(frames)} frames."
-    if level == 4 and isinstance(answer, list) and len(answer) == 2:
+        return (
+            f"Your guess [x = {x}, step = {v}] predicts the dot at x + step × frame number, after aligning each frame to base. "
+            f"A leftover position sits there in only {hits} of the {len(frames)} frames; the real dot shows up in at least {len(frames) - 1}."
+        )
+    if level == 4:
+        if len(answer) != 2:
+            return f"period returned {shown(answer)}. Return exactly two numbers: [phase, gap]."
         phase, gap = answer
         if gap < 2:
-            return "The gap must be at least 2 ticks."
-        missed = [t for t in test["args"][0] if t % gap != phase]
-        if missed:
-            return f"Your beat misses these dips: {missed[:6]}."
-    if level < 5:
-        return ""
+            return f"You returned gap {gap}. The gap must be at least 2 ticks, with phase from 0 to gap − 1."
+        if not 0 <= phase < gap:
+            return f"You returned phase {phase} with gap {gap}. phase must be from 0 to gap − 1, here 0 to {gap - 1}."
+        dips = test["args"][0]
+        missed = [t for t in dips if t % gap != phase]
+        beat = f"With phase {phase} and gap {gap}, true dips fall at {phase}, {phase + gap}, {phase + 2 * gap}, and so on."
+        if test.get("practice") and missed:
+            return f"{beat} The dip at {missed[0]} doesn't fit. In this warm-up every listed dip is real."
+        if len(missed) > 1:
+            return (
+                f"{beat} {len(missed)} listed dips are off that beat, starting with {missed[:6]}. "
+                f"At most one listed dip is false, so look for another gap or phase."
+            )
+        fit = [t for t in dips if t % gap == phase]
+        unseen = (fit[-1] - fit[0]) // gap + 1 - len(fit) if fit else 0
+        if unseen > 1:
+            return (
+                f"{beat} That beat predicts {unseen} unseen dips between {fit[0]} and {fit[-1]}, "
+                f"but at most one true dip goes unseen. Look for a larger gap."
+            )
+        return f"{beat} Only {len(fit)} listed dips match. At least 6 must match. Check the gap and phase."
     slots, budget = test["args"][-2:]
     highest = total = spent = 0
     last = None
     if not isinstance(answer, list):
-        return "Return a list of slot indices."
+        return f"{name} returned {shown(answer)}. Return a list of slot indices, like [0, 2]."
     for j in answer:
         if j not in test["eligible"]:
             if not 0 <= j < len(slots):
-                return f"No slot {j}. Indices start at 0."
+                return f"No slot {j} exists. The {len(slots)} slots are numbered 0 to {len(slots) - 1}."
             t, x = slots[j][:2]
             phase, gap = test["period"]
             x0, step = test["track"]
             if t % gap != phase:
-                return f"Slot {j} opens at {t}. The star is not dim then."
-            return f"Slot {j} points at {x}. The planet is at {x0 + t * step}."
+                return (
+                    f"Slot {j} is at time {t}, but the star only dims at times where time % {gap} == {phase}, "
+                    f"from your period. {t} % {gap} is {t % gap}, so slot {j} isn't eligible."
+                )
+            return (
+                f"Slot {j} aims at x = {x} at time {t}, but track puts the star at "
+                f"{x0} + {step} × {t} = {x0 + t * step} then. An eligible slot aims within 2 of it."
+            )
         t, x, cost, value = slots[j]
         if last is not None:
             dt = t - slots[last][0]
             needed = 1 + abs(x - slots[last][1])
             if last >= j:
-                return f"Slot {j} is out of order."
+                return f"Slot {j} comes after slot {last} in your list. Return indices in time order, each once."
             if dt < needed:
-                return f"Slots {last} → {j}: need {needed} ticks, have {dt}."
+                return (
+                    f"Slot {last} (time {slots[last][0]}, x {slots[last][1]}) to slot {j} (time {t}, x {x}) leaves {dt} ticks, "
+                    f"but the telescope needs 1 + |{x} − {slots[last][1]}| = {needed} to reset and swing. Drop one of them."
+                )
         spent += cost
         last = j
         highest = max(highest, value)
         total += value
         if spent > budget:
-            return f"Slot {j} takes the cost to {spent}. Budget: {budget}."
+            return f"Adding slot {j} (cost {cost}) brings your total cost to {spent}, over the budget of {budget}."
     score = test["score"]
+    if level == 5 or test.get("practice"):
+        return f"Your plan fits the budget and timing and is worth {total} in value. The best plan is worth {score}."
+    if not answer:
+        return f"You picked no slots, so the plan keeps 0. The best plan keeps {score} after the flare."
     return (
-        f"Value {total}. Best: {score}."
-        if level == 5 or test.get("practice")
-        else f"After the flare: {total} − {highest} = {total - highest}. Best: {score}."
+        f"Your plan fits the budget and timing. Its shots are worth {total}, and the flare ruins the most valuable one, "
+        f"so it keeps {total} − {highest} = {total - highest}. The best plan keeps {score}."
     )
 
 

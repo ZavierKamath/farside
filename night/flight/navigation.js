@@ -32,7 +32,7 @@ function flightSheet(test, result, diversion) {
       const offset = blocked || storm || push == null ? 0 : push;
       const kick = branch && j === f.worst ? gust[j] : 0,
         end = path[j] ?? entry + offset + kick;
-      const reason = stop ? f.reason || (storm ? "Storm before wind" : "Outside sky") : "";
+      const reason = stop ? f.reason || (storm ? "Entered a storm lane" : "Left the sky") : "";
       const action = blocked ? 0.47 : cmd < 0 ? 0.69 : cmd > 0 ? 0.48 : offset ? 0.13 : 0.55;
       const crossing = offset ? 0.32 + 0.15 * Math.abs(offset) : cmd ? 0.16 : 0;
       const duration = scale * (action + crossing + (kick ? 0.56 : 0) + (stop ? 0.2 : 0));
@@ -358,8 +358,8 @@ function navigateFlight(kit, c, t, age, i, test, result, diversion, art) {
   rect(0, 289, 600, 191, grad);
   if (i === 2) {
     arrow(45, 338, -1, white);
-    bolt(208, 338);
-    gate(407, 338, aqua, 5);
+    bolt(145, 338);
+    gate(373, 338, aqua, 5);
   }
   show(c);
   for (let k = 0; k < lanes; k++) {
@@ -385,21 +385,23 @@ function navigateFlight(kit, c, t, age, i, test, result, diversion, art) {
     : branch
       ? here < result.flight.worst
         ? "Gust ahead"
-        : `Gust at ${result.flight.worst}`
+        : `Gust at column ${result.flight.worst}`
       : i === 6
         ? "No gust"
         : i === 5
           ? "Survey pass"
           : "Pass the gates";
   const right =
-    i === 2 ? `${spent} pulse${spent === 1 ? "" : "s"}` : `${total} light   ·   ${fuel - spent} fuel left`;
+    i === 2
+      ? `${spent} pulse${spent === 1 ? "" : "s"} used`
+      : `${total} light   ·   ${fuel - spent} fuel left`;
   text(c, 42, 52, title, failed ? hot : branch ? gold : white, 25, "left");
   text(c, 1156, 52, right, white, 25, "right");
-  let legend = "Storm on entry · Gate after wind";
+  let legend = "Storm: lost if you enter · Gate: checked after wind";
   if (i === 2) {
     text(c, 116, 683, "Wind", white, 22, "left");
-    text(c, 458, 683, "Storm on entry", white, 22, "left");
-    text(c, 844, 683, "Gate after wind", aqua, 22, "left");
+    text(c, 332, 683, "Storm: lost if you enter", white, 22, "left");
+    text(c, 776, 683, "Gate: checked after wind", aqua, 22, "left");
   } else {
     if (branch) {
       c.save();
@@ -414,7 +416,7 @@ function navigateFlight(kit, c, t, age, i, test, result, diversion, art) {
         3,
       );
       c.restore();
-      text(c, 115, 683, "Calm", gold, 22, "left");
+      text(c, 115, 683, "No gust", gold, 22, "left");
       line(
         c,
         [
@@ -425,31 +427,42 @@ function navigateFlight(kit, c, t, age, i, test, result, diversion, art) {
         3,
       );
       text(c, 294, 683, "With gust", aqua, 22, "left");
-    } else text(c, 45, 683, "Wind before landing", white, 22, "left");
+    } else text(c, 45, 683, "Each column: command, wind, then light", white, 22, "left", 515);
     const loss = result?.loss;
-    let note = "Light on landing";
+    let note = "Light counts where the column ends";
     if (ground)
       note = test.patch.length
-        ? `Gold includes +3  ·  ${test.patch.length}/7 cells`
-        : "Patch missed  ·  No bonus";
-    if (loss) note = `Reduced readings  ·  −${loss} on map`;
-    legend = (branch ? "Calm ╌  Gust ─   " : "") + note;
-    text(c, 1156, 683, note, loss || (ground && !test.patch.length) ? hot : gold, 22, "right");
+        ? `Gold: +3 dark-patch bonus  ·  ${test.patch.length}/7 cells found`
+        : "Dark patch not found  ·  no +3 bonus";
+    if (loss) note = `Wrong sensor readings  ·  −${loss} light on the map`;
+    legend = (branch ? "No gust ╌  With gust ─   " : "") + note;
+    text(
+      c,
+      1156,
+      683,
+      note,
+      loss || (ground && !test.patch.length) ? hot : gold,
+      22,
+      "right",
+      branch ? 690 : 565,
+    );
   }
   const label = (n) => (n > 0 ? "+" + n : String(n));
   let caption = "";
-  if (!b) caption = i === 2 ? "Fly through the blue gates." : "Collect light after the wind.";
+  if (!b)
+    caption =
+      i === 2 ? "Run your code to fly through the blue gates." : "Run your code to fly and collect light.";
   else if (b.blocked) caption = `Column ${here}   ·   ${b.reason}`;
   else {
     const action = ["Burn", "Coast", "Vent"][b.cmd + 1];
-    caption = `${here}   ${action}  ${b.lane} → ${b.entry}`;
+    caption = `Column ${here}   ${action}: lane ${b.lane} → ${b.entry}`;
     if (b.storm) caption += "   ·   Storm";
     else if (b.entry >= 0 && b.entry < lanes) caption += `   Wind ${label(b.offset)} → ${b.entry + b.offset}`;
     if (b.kick && dt >= b.act + b.air) caption += `   Gust ${label(b.kick)} → ${b.end}`;
     if (complete && !b.stop && i >= 5) caption += `   +${values[here][b.end]} light`;
-    if (i === 2 && values[here] >= 0) caption += `   Gate ${values[here]}`;
+    if (i === 2 && values[here] >= 0) caption += `   Gate: lane ${values[here]}`;
   }
-  text(c, 600, 766, caption, failed ? hot : white, min(31, 1840 / caption.length));
+  text(c, 600, 766, caption, failed ? hot : white, 31, "center", 1120);
   const cols = min(n, 10),
     from = clamp(here - 5, 0, n - cols),
     gap = 1020 / cols;
