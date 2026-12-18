@@ -43,6 +43,7 @@ These scores are visual craft and spacing / interaction and feedback / responsiv
 | `83fad0e` | 9.1 / 8.7 / 8.4 | 7 / 7 / 6 | The diagnostic cut off the expected value. The sticky footer hid the cursor. |
 | `78567ae` | 9.3 / 8.6 / 8.5 | 7.5 / 8.5 / 7 | A traceback could start below the footer after Ctrl+Enter. The 1024 layout left large black bands around the instrument. |
 | `48f4a1b` | 9.3 / 9.1 / 8.6 | 9 / 8 / 8 | The external editor could still lose a diagnostic behind the footer at 760 pixels. Enlarge opened on the left edge of the phone view, away from the crash. |
+| `de40766` | 9.4 / 9 / 9.2 | 8 / 8.5 / 8 | One reviewer approved. The other caught a missing colon off the edge of a 1024-pixel editor and unhelpful breaks in the wind and light tables. Editing cleared the last run's prints. |
 
 `python3 night/check_ui.py /tmp/ui-proof` captures both chapters with a temporary project. The script records each panel's position, computed type size and scroll extent alongside the screenshots. The viewports are 1920×1080, 1366×768, 1280×800, 1024×768, 880×1000, 680×900, 390×844 and 3440×1440. The narrow cases check the cursor and error panel against the top of the fixed Run bar. These are Chromium viewport tests, not hardware tests on eight devices.
 

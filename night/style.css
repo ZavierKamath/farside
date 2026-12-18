@@ -518,7 +518,15 @@ nav button:hover svg {
 #skip {
   color: #cfbb9d;
 }
+#arguments.matrix {
+  white-space: pre;
+  line-height: 1.5;
+  font-size: clamp(14px, 1.1vw, 20px);
+  padding-block: 1.1em;
+  tab-size: 2;
+}
 #bar {
+  container-type: inline-size;
   height: var(--row);
   flex: none;
   padding: 0 calc(var(--edge) - 0.56em) 0 calc(var(--edge) - 0.8em);
@@ -1820,6 +1828,28 @@ article summary + p {
   }
 }
 
+@media (min-width: 971px) and (max-width: 1320px) {
+  body:not(.external) #bench #leaveCode {
+    display: inline-flex;
+    order: -1;
+  }
+  footer:has(#next:not([hidden])) #pos {
+    display: none;
+  }
+}
+@container (max-width:550px) {
+  #tabs button {
+    padding-inline: 0.52em;
+    font-size: 14px;
+  }
+  #bar #vim {
+    padding-inline: 0.35em;
+  }
+  #bar #add {
+    padding-inline: 0.18em;
+    min-width: 32px;
+  }
+}
 @media (prefers-reduced-motion: no-preference) {
   @keyframes arrive {
     from {

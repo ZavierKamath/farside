@@ -92,6 +92,11 @@ def check(out):
                     if w <= 720:
                         ev("$('main').scrollTop=0")
                     snap(f"{name}-{w}")
+                    if name == "flight-open" and w == 1024:
+                        assert ev(
+                            "editor.getOption('lineWrapping') && !$('#tabs').hidden"
+                        )
+                        assert ev("$('#tabs').scrollWidth<=$('#tabs').clientWidth+1")
                     if name == "flight-open" and w in (390, 680):
                         click("#jump")
                         wait(500)
@@ -167,6 +172,20 @@ def check(out):
             run()
             click("#output")
             series("moon-output")
+            ev("editor.focus()")
+            p.keyboard.press("g")
+            p.keyboard.press("g")
+            p.keyboard.press("j")
+            p.keyboard.press("Shift+KeyA")
+            p.keyboard.insert_text("  # test")
+            assert ev("editor.getValue().includes('# test') && vimMode==='insert'")
+            snap("vim-edit")
+            assert "Last run" in p.inner_text("#log")
+            for key in ["Escape", "Shift+Semicolon", "w", "Enter"]:
+                p.keyboard.press(key)
+            p.wait_for_function("()=>!busy&&!dirty")
+            assert p.is_visible("#log")
+            snap("vim-save")
             click("#closeLog")
             click("#rules")
             snap("rules")

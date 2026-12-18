@@ -425,8 +425,12 @@ def render(args, take=Take, prepare=setup, chapter=1):
     i, proof = args
     with tempfile.TemporaryDirectory(prefix="observatory-") as home, sync_playwright() as pw:
         folder = prepare(home, i)
+        # zipimport reopens the archive during a run. A rebuild must not
+        # replace a reel's source halfway through an external save.
+        package = Path(home) / 'Far-Side.pyz'
+        shutil.copyfile(SRC.parent / 'Far-Side.pyz', package)
         proc = subprocess.Popen(
-            [sys.executable, str(SRC.parent / "Far-Side.pyz"), "--no-browser", "--home", home, "--chapter", str(chapter)],
+            [sys.executable, str(package), "--no-browser", "--home", home, "--chapter", str(chapter)],
             stdout=subprocess.PIPE,
             text=True,
         )

@@ -9,6 +9,7 @@ const icon = (d) => `<svg viewBox="0 0 24 24"><path d="${d}"/></svg>`;
 const dlg = $("dialog"),
   editor = CodeMirror($("#editor"), {
     lineNumbers: true,
+    lineWrapping: true,
     indentUnit: 4,
     tabSize: 4,
     matchBrackets: true,
@@ -126,10 +127,7 @@ function resize() {
   button.innerHTML =
     icon("M4 4H20V20H4Z M14 4V20 " + (external ? "M10 9L7 12L10 15" : "M7 9L10 12L7 15")) +
     `<span>${label}</span>`;
-  if (info) {
-    fitFiles();
-    editor.setOption("lineWrapping", !external && $("#editor").clientWidth < 450);
-  }
+  if (info) fitFiles();
   editor.refresh();
 }
 function fitFiles() {
@@ -168,6 +166,7 @@ new ResizeObserver(() => {
   if (!external && info) {
     const pane = $("main"),
       pos = pane.scrollTop;
+    fitFiles();
     editor.refresh();
     editor.scrollIntoView(null, 25);
     if (compact.matches) pane.scrollTop = pos > 45 ? pane.scrollHeight : 0;
@@ -232,6 +231,8 @@ function modal(title, html) {
   dlg.scrollTop = 0;
 }
 function showError(text) {
+  delete $("#error").dataset.full;
+  delete $("#error").dataset.short;
   $("#error").textContent = text;
   $("#error").hidden = !text;
   editor.refresh();
@@ -420,6 +421,46 @@ function loadLevel(state) {
 function summary(s) {
   return s.length < 70 ? s : s.slice(0, 67) + "…";
 }
+function describeCall(test, names, idx) {
+  if (flight && [2, 5, 6].includes(idx)) {
+    const [start, wind, values, fuel, gust] = test.args;
+    const columns = [
+      ["wind", wind],
+      [idx === 2 ? "gates" : "light", values],
+    ];
+    if (gust) columns.push(["gust", gust]);
+    // Read across a beat. Keep signed values in the same lane aligned.
+    const cells = columns.map(([name, data]) => {
+      let strings = data.map(String);
+      if (Array.isArray(data[0])) {
+        const widths = data[0].map((_, i) => Math.max(...data.map((row) => String(row[i]).length)));
+        strings = data.map((row) => "[" + row.map((v, i) => String(v).padStart(widths[i])).join(",") + "]");
+      }
+      const width = Math.max(name.length, ...strings.map((s) => s.length));
+      return [name, ...strings].map((s) => s.padEnd(width));
+    });
+    const first = `start = ${start}` + (fuel === undefined ? "" : `   fuel = ${fuel}`);
+    return (
+      first +
+      "\n\n" +
+      Array.from({ length: wind.length + 1 }, (_, j) =>
+        [j ? String(j - 1).padStart(2) : "  ", ...cells.map((c) => c[j])].join("  ").trimEnd(),
+      ).join("\n")
+    );
+  }
+  return test.args
+    .map((v, i) => {
+      if (Array.isArray(v?.[0]))
+        return (
+          names[i] +
+          " = [\n  " +
+          v.map((row) => JSON.stringify(row).replaceAll(",", ", ")).join(",\n  ") +
+          "\n]"
+        );
+      return `${names[i]} = ${JSON.stringify(v).replaceAll(",", ", ")}`;
+    })
+    .join("\n");
+}
 function hud() {
   if (!info) return;
   const l = stage(),
@@ -447,9 +488,8 @@ function hud() {
   const input = $("#arguments");
   if (input.test !== test) {
     input.test = test;
-    input.textContent = test.args
-      .map((v, i) => `${names[i]} = ${JSON.stringify(v).replaceAll(",", ", ")}`)
-      .join("\n");
+    input.textContent = describeCall(test, names, idx);
+    input.classList.toggle("matrix", flight && [2, 5, 6].includes(idx));
     input.scrollTop = 0;
   }
   let msg = l === 0 && info.practice ? ui.firstRun : mission().nudge;
@@ -507,6 +547,7 @@ function hud() {
 }
 function output(log) {
   const text = (log || "").trimEnd();
+  $("#log strong").textContent = ui.output;
   $("#print").textContent = text || ui.printEmpty;
   const tail = text.split("\n").at(-1);
   $("#output").innerHTML =
@@ -529,9 +570,16 @@ function logOpen(open) {
 }
 $("#output").onclick = () => logOpen($("#log").hidden);
 $("#closeLog").onclick = () => logOpen(false);
+function retainLog() {
+  if (!$("#error").hidden) {
+    const error = $("#error");
+    output(error.dataset.full || error.textContent);
+  }
+  if ($("#print").textContent !== ui.printEmpty) $("#log strong").textContent = ui.output + " · Last run";
+}
 editor.on("change", () => {
   if (!info) return;
-  if (!dirty) output("");
+  if (!dirty) retainLog();
   dirty = true;
   clearTimeout(saveTimer);
   saveTimer = setTimeout(flush, 420);
@@ -618,9 +666,9 @@ async function sync() {
         openFile(active);
         editor.setCursor(here);
       } else openFile(info.main, true);
+      retainLog();
       dirty = true;
       showError("");
-      if (!watch) output("");
       hud();
     }
     if (watch && trusted) await run();

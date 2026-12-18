@@ -38,6 +38,10 @@ Each of the seven jobs starts with a skippable warm-up. In the flight log, click
 
 You can start here. If you finished the Moon in the same language, the new flight project starts from a copy of your winning files. The camera uses your calibration. Your Moon project stays where it is. For Python, open `~/FarSide/Observatory/flight/py/main.py` or run `python3 Far-Side.pyz --chapter 2 --check py`.
 
+F6 moves focus between the code and the controls. In a narrow window, **Code** jumps to the editor and **Flight** jumps back. **Enlarge** centers the view on the balloon. Drag the view or use the arrows to pan.
+
+The local recording `above-the-lake.mp4` runs 8:28. It shows solutions and the ending. Jump to 1:11 for the first module, 3:47 for the ground scan and external Neovim session, or 5:55 for the final flight. The photograph starts at 8:05.
+
 ## Play The Far Lake prototype
 
 Open [the-far-lake.html](the-far-lake.html) in a browser. It works offline. Zavier is nine, lives on the Moon and has never seen a lake. Your telescope just picked up a faint dot beside a star.
@@ -88,7 +92,7 @@ The build uses the checked-in artwork and bundles the editor, fonts and licenses
 
 To record the film, run `python3 night/record.py`, `python3 night/music.py`, then `python3 night/finish.py`. Besides Chromium, install FFmpeg with libx264, tmux, Neovim, fontconfig and the Python packages playwright, Pillow, pyte, NumPy and SciPy. `python3 night/record.py --proof` tests the edits without encoding. Each reel uses a temporary project with the preceding observations solved. The recorder drives the real editors, renders at 24 fps and writes timing cues for the score. Reels and final renders stay out of Git.
 
-For the flight, run `(cd night && python3 -m flight.proof /tmp/flight-proof)` and `python3 night/check_ui.py /tmp/ui-proof`. `python3 night/check_motion.py` checks the telescope's animation joins. All three use temporary projects. Record Chapter 2 with `(cd night && python3 -m flight.record --jobs 3)`, `python3 night/flight/music.py`, then `python3 night/finish.py --flight`. The output is `above-the-lake.mp4`.
+For the flight, run `(cd night && python3 -m flight.proof /tmp/flight-proof)` and `python3 night/check_ui.py /tmp/ui-proof`. `python3 night/check_motion.py` checks the telescope's animation joins. `(cd night && python3 -m flight.check_motion)` checks the flight path and backward seeks. These checks use temporary projects. Record Chapter 2 with `(cd night && python3 -m flight.record --jobs 3)`, `python3 night/flight/music.py`, then `python3 night/finish.py --flight`. The output is `above-the-lake.mp4`.
 
 To rebuild The Far Lake, run `npm ci --prefix film` then `python3 film/build.py`. The artwork is included. The build bundles CodeMirror 5, its Vim keymap, Source Sans 3 and IBM Plex Mono with their licenses. `node film/cases.cjs --test` checks the starting drafts and solutions. `python3 film/check.py` plays offline through all three chapters and checks saving, Vim, timeouts and error recovery. The browser scripts need Python Playwright and `chromium` on the path.
 
