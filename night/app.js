@@ -82,32 +82,49 @@ let external = false,
   branchIndex = null;
 const compact = matchMedia("(max-width:720px)");
 function visibleResult() {
-  return flight && latest?.focus ? { ...latest, ...latest.focus } : latest;
+  return chapter > 1 && latest?.focus ? { ...latest, ...latest.focus } : latest;
 }
 let changing = false;
+const instrument = () => ["", "Telescope", "Flight", "Fleet", "Lake"][chapter];
+function chapterLinks() {
+  return volumes
+    .slice(1)
+    .map(
+      ({ title }, i) =>
+        `<button class="level" data-book="${i + 1}" ${i + 1 === chapter ? 'aria-current="page" disabled' : ""} ${i + 1 === (chapter === 1 ? 2 : chapter - 1) ? 'id="switchChapter"' : ""}>${i + 1}. ${esc(title)}</button>`,
+    )
+    .join("");
+}
+function bindChapters() {
+  for (const button of dlg.querySelectorAll("[data-book]"))
+    button.onclick = () => switchChapter(+button.dataset.book);
+}
 function chapterTitle() {
   document.title = `Far Side · ${voice.title}`;
-  document.body.classList.toggle("flight", flight);
+  document.body.classList.toggle("flight", flight || field);
+  document.body.dataset.chapter = chapter;
   $("#sky").setAttribute(
     "aria-label",
-    flight
-      ? "Flight rehearsal. Use the arrows to read the instruments or review a flight column. Space pauses or plays. Enter shows the call."
-      : "Telescope view. Press Enter to see the call behind it.",
+    field
+      ? "Use the arrow keys to inspect the machine. Space pauses and Enter opens the call."
+      : flight
+        ? "Flight rehearsal. Use the arrows to read the instruments or review a flight column. Space pauses or plays. Enter shows the call."
+        : "Telescope view. Press Enter to see the call behind it.",
   );
-  $("#other").textContent = flight ? "← The Long Night" : "Above the Lake →";
-  $("#other").title = flight ? "Switch to chapter 1, The Long Night" : "Switch to chapter 2, Above the Lake";
+  $("#other").textContent = "Chapters";
+  $("#other").title = "Choose a chapter";
   $("h2").textContent = voice.title;
   $("#line").textContent = voice.opening;
   workshop.chapter();
 }
-const switchChapter = async () => {
-  if (changing || busy || conflict) return;
+const switchChapter = async (target) => {
+  if (changing || busy || conflict || !volumes[target] || chapter === target) return;
   changing = true;
   try {
     if (!(await flush())) return;
     // Decode the artwork once. Keep the old chapter live until the new
     // catalog is ready; switching chapters must still require fresh trust.
-    const next = await api("catalog", { chapter: flight ? 1 : 2 });
+    const next = await api("catalog", { chapter: target });
     if (busy || !(await flush())) return;
     const change = () => {
       requestId++;
@@ -120,8 +137,10 @@ const switchChapter = async () => {
       external = previousWatch = watch = trusted = paused = ended = dirty = false;
       t = epoch = 0;
       book = next;
-      flight = !flight;
-      voice = flight ? flightVoice : moonVoice;
+      chapter = target;
+      flight = chapter === 2;
+      field = chapter > 2;
+      voice = volumes[chapter];
       ui = { ...moonVoice.ui, ...voice.ui };
       $("#bench").hidden = true;
       $("#log").hidden = true;
@@ -137,7 +156,11 @@ const switchChapter = async () => {
       pauseIcon();
       resize();
       paint();
-      history.replaceState(null, "", location.pathname + (flight ? "?chapter=2" : "") + location.hash);
+      history.replaceState(
+        null,
+        "",
+        location.pathname + (chapter > 1 ? `?chapter=${chapter}` : "") + location.hash,
+      );
       $("#begin").focus({ preventScroll: true });
     };
     if (document.startViewTransition && !recording && !reduce.matches)
@@ -149,8 +172,11 @@ const switchChapter = async () => {
     changing = false;
   }
 };
-$("#other").onclick = switchChapter;
-$("#other").textContent = flight ? "← The Long Night" : "Above the Lake →";
+$("#other").onclick = () => {
+  if (ended === "dawn" && chapter < 4) return switchChapter(chapter + 1);
+  modal("Chapters", chapterLinks());
+  bindChapters();
+};
 $("#replay").onclick = () => {
   if (paused) togglePause();
   epoch = t;
@@ -189,9 +215,9 @@ function diskStatus() {
     : modified.size
       ? "Unsaved"
       : watch
-        ? flightVoice.ui.watchOn
+        ? ui.watchOn || flightVoice.ui.watchOn
         : external
-          ? flightVoice.ui.watchOff
+          ? ui.watchOff || flightVoice.ui.watchOff
           : ui.draftSaved;
   el.title = info.path + "/" + (currentEditor().state.file || info.main);
   for (const [name, panel] of panes)
@@ -204,7 +230,9 @@ function resize() {
   button.title =
     (external
       ? "Bring back the built-in editor. Run on save goes back to how it was before."
-      : flightVoice.ui.watchTip.replace("flight", flight ? "flight" : "telescope")) + " · Ctrl + Shift + E";
+      : field
+        ? ui.watchTip
+        : flightVoice.ui.watchTip.replace("flight", instrument().toLowerCase())) + " · Ctrl + Shift + E";
   button.setAttribute("aria-label", label);
   button.setAttribute("aria-expanded", String(!external));
   button.innerHTML =
@@ -243,7 +271,7 @@ $("#jump").onclick = () => jumpToCode($("main").scrollTop < 45);
 $("main").onscroll = () => {
   const code = $("main").scrollTop < 45,
     btn = $("#jump");
-  btn.textContent = code ? "Code" : flight ? "Flight" : "Sky";
+  btn.textContent = code ? "Code" : chapter === 1 ? "Sky" : instrument();
   btn.setAttribute("aria-label", "Jump to " + btn.textContent);
 };
 new ResizeObserver(() => {
@@ -306,7 +334,7 @@ async function api(op, data = {}) {
   const res = await fetch("/play", {
     method: "POST",
     headers: { "X-Far-Side": token, "Content-Type": "application/json" },
-    body: JSON.stringify({ op, lang, chapter: flight ? 2 : 1, rev: info?.rev, ...data }),
+    body: JSON.stringify({ op, lang, chapter, rev: info?.rev, ...data }),
   });
   const r = await res.json();
   if (!res.ok) throw Object.assign(Error(r.error), { status: res.status });
@@ -572,6 +600,9 @@ function describeCall(test, names, idx) {
 // with its unit, so a returned plan is never read as the expected one.
 function bestScore(idx, test) {
   const score = test.score;
+  if (chapter === 3)
+    return idx === 6 ? `Target: tick ${score[0]}, ${score[1]} contacts` : `Target: ${score} contacts`;
+  if (chapter === 4) return `Target: ${score} squares`;
   if (!flight)
     return idx === 6 && !test.practice
       ? `Most value kept after the flare: ${score}`
@@ -598,7 +629,9 @@ function hud() {
       : r.pass
         ? " → " + answer
         : "score" in test
-          ? ` · ${bestScore(idx, test)} · You returned ${answer}`
+          ? field
+            ? ` → ${answer} · ${bestScore(idx, test)}`
+            : ` · ${bestScore(idx, test)} · You returned ${answer}`
           : ` · Got ${answer} · Expected ${JSON.stringify(test.expected)}`;
   const call = `${title}(${args.join(", ")})`;
   const signature = call.length + got.length > 78 ? title + "(…)" : call;
@@ -622,7 +655,11 @@ function hud() {
           : mission().fail;
   if (r?.prior && idx === l) msg = mission().fail;
   if (r?.detail) msg = r.level !== l && r.case != null ? `${msg} ${r.detail}` : r.detail;
-  if (flight && r?.focus) msg = ui.otherCall.replace("{n}", r.case + 1);
+  if (chapter > 1 && r?.focus)
+    msg = (ui.otherCall || "Showing call {n}. Select call 1 to see the original input.").replace(
+      "{n}",
+      r.case + 1,
+    );
   if (branchIndex !== null && diversion && r?.flight?.branches) {
     const branch = r.flight.branches[branchIndex];
     msg = `Replaying a gust at column ${branch.worst}: your plan still collects ${branch.score} light. The best plan collects at least ${r.problem.score} light, wherever the gust comes.`;
@@ -651,7 +688,7 @@ function hud() {
       ? "A call your code made while building this job's real input. Open it to see the arguments and your result."
       : "Test calls for this job: arguments, what your code returned and what was expected";
   $("#cases").className = r?.pass && !dirty ? "pass" : "";
-  $("#replay").hidden = !(flight && r && !r.error);
+  $("#replay").hidden = !(chapter > 1 && r && !r.error);
   $("#gust").hidden = !(r?.flight?.recovery?.length || r?.flight?.ordinary);
   $("#gust").textContent = diversion ? "No gust" : "With gust";
   $("#gust").title = diversion
@@ -660,17 +697,19 @@ function hud() {
       ? "Replay your plan with the gust that costs it the most light"
       : "Replay your plan with the gust you picked";
   $("#next").hidden = !r?.pass || dirty || busy;
+  const finish = chapter === 3 ? "See photo" : chapter === 4 ? "Open gate" : "Look";
   const destination = $("#next").hidden ? "Controls" : info.practice ? "Continue" : l === 6 ? "Look" : "Next";
   $("#leaveCode").dataset.destination = destination;
   $("#leaveCode").title = $("#editor").title = `F6 · ${destination}`;
   $("#leaveCode").setAttribute("aria-label", `F6 · ${destination}`);
   $("#skip").hidden = !info.practice || !!r?.pass;
   $("#skip").textContent = ui.practiceSkip;
-  $("#next").textContent = info.practice ? "Continue →" : l === 6 ? "Look →" : "Next →";
+  $("#next").textContent =
+    (info.practice ? "Continue" : l === 6 && !compact.matches ? finish : l === 6 ? "Look" : "Next") + " →";
   $("#next").title = info.practice
     ? "Leave the warm-up and run the full job"
     : l === 6
-      ? "Finish the chapter and see what tonight's work found"
+      ? "Finish the chapter and see the result"
       : `Go to job ${l + 2}: ${voice.levels[l + 1].title}`;
   $("#run").disabled = busy || conflict;
   $("#run").setAttribute("aria-busy", String(busy));
@@ -857,7 +896,7 @@ async function run() {
     dirty = false;
     if (result.error) {
       latest = result.problem ? result : null;
-      if (!flight && result.level === stage() && result.case != null) selected = result.case;
+      if (chapter === 1 && result.level === stage() && result.case != null) selected = result.case;
       const log = result.log?.trim();
       const error =
         log && result.error.endsWith(log)
@@ -878,7 +917,7 @@ async function run() {
     info.wins = result.wins;
     // An automatic failure opens its own inspector but does not pin that
     // edge case to the instrument. Only an explicit rerun pins a test flight.
-    if (!flight && result.level === stage() && result.case != null)
+    if (chapter === 1 && result.level === stage() && result.case != null)
       selected = result.focus?.case ?? result.case;
     if (paused) togglePause();
     epoch = t;
@@ -948,8 +987,11 @@ function ending(scene) {
     line.replaceChildren(arrival + "\n", reveal);
   }
   $("#other").hidden = scene !== "dawn";
+  $("#other").textContent = chapter < 4 ? `${volumes[chapter + 1].title} →` : "Chapters";
   $("#begin").textContent =
-    scene === "dawn" ? "Back to the jobs" : flight ? "The flight recorder →" : "Dawn →";
+    scene === "dawn"
+      ? "Back to the jobs"
+      : ["", "Dawn →", "The flight recorder →", "The projection room →", "The stone →"][chapter];
   epoch = t;
   if (scene === "dawn") note([392, 440, 587, 659]);
   paint();
@@ -973,13 +1015,16 @@ $("#chapters").onclick = () => {
             `<button class="level" aria-current="${i === stage() ? "step" : "false"}" data-i="${i}" ${i && !info.wins.includes(i - 1) ? `disabled title="Solve job ${i} first"` : ""}>${i + 1}. ${l.title}<small>${info.wins.includes(i) ? "✓" : ""}</small></button>`,
         )
         .join("") +
-      `<button id="switchChapter" class="level" title="${$("#other").title}">${$("#other").textContent}</button>`,
+      "<h4>Chapters</h4>" +
+      chapterLinks(),
   );
-  $("#switchChapter").onclick = switchChapter;
+  bindChapters();
   for (const b of dlg.querySelectorAll(".level[data-i]")) b.onclick = () => move(+b.dataset.i);
 };
 $("#rules").onclick = () => {
-  const diagram = ruleFigure(flight, stage(), info.practice);
+  const diagram = field
+    ? fieldFigure(chapter, stage(), info.practice)
+    : ruleFigure(flight, stage(), info.practice);
   modal(
     mission().title,
     instructions(mission().rules, diagram) + `<p class="nudge">${prose(mission().nudge)}</p>`,
@@ -1037,8 +1082,8 @@ function inspect() {
     if (current && shown.flight?.branches?.length) {
       out += `<p>Replay your plan with a gust at one column. Each button shows the column, then the light your plan still collects.</p><div id="branches" class="row">${shown.flight.branches.map(({ worst, score }, i) => `<button data-index="${i}" aria-label="Gust at column ${worst}, ${score} light">${worst} → ${score} light</button>`).join("")}</div>`;
     }
-    if (current && r.trace?.length && !shown.focus?.case)
-      out += `<details><summary>How your code made this input</summary>${r.trace.map(({ name, count, sample }) => `<p><code>${name}</code> ran ${count} times. Its first call:</p><pre>${name}(${esc(sample.args.map((v) => JSON.stringify(v)).join(", "))}) → ${esc(JSON.stringify(sample.expected))}</pre>`).join("")}</details>`;
+    if (current && r.trace?.length && !shown.case)
+      out += `<details><summary>How your code made this input</summary>${r.trace.map(({ name, count, sample, note }) => `<p><code>${name}</code> ran ${count} ${count === 1 ? "time" : "times"}. Its first call:</p><pre>${name}(${esc(sample.args.map((v) => JSON.stringify(v)).join(", "))}) → ${esc(JSON.stringify(sample.expected))}</pre>${note ? `<p>${esc(note)}</p>` : ""}`).join("")}</details>`;
     $("#result").innerHTML = out;
     for (const btn of dlg.querySelectorAll("#branches button"))
       btn.onclick = () => {
@@ -1078,7 +1123,7 @@ $("#cases").onclick = $("#inspect").onclick = $("#sky").onclick = inspect;
 $("#project").onclick = () => {
   modal(
     ui.diskTitle,
-    `<p>Your code is ordinary files in this folder. You can edit them here, or open the folder in any editor you like.</p><p>When you edit outside the game, save the file, then press Run here. Or turn on <strong>Run on save</strong>, and each save runs your code by itself.</p><p><strong>${flight ? "Flight only" : "Telescope only"}</strong> hides the editor on this page, gives the ${flight ? "flight" : "telescope"} more room, runs your code now and turns on Run on save. <strong>Show editor</strong> (Ctrl + Shift + E) brings the editor back.</p>${info.inherited ? "<p>This project started as a copy of your finished code from The Long Night. That project itself is unchanged. The flight camera still calls your <code>clean</code> from it to read the ground scan, so keep <code>clean</code> working.</p>" : ""}<pre>${esc(info.path)}</pre><div class="row"><button id="copyPath">Copy path</button><button id="external" class="primary">${external ? "Show editor" : flight ? "Flight only" : "Telescope only"}</button><button id="watch">${watch ? "Stop running on save" : "Run on save"}</button></div><p>${ui.printTip} ${ui.progressSaved}</p><div class="row"><button id="switch" title="Back to the title screen to pick a language. Your code is saved first.">Change language</button>${info.wins.length ? '<button id="restore" title="Replace the open file with the version from your last solved job">Restore this file</button>' : ""}</div>`,
+    `<p>Your code is ordinary files in this folder. You can edit them here, or open the folder in any editor you like.</p><p>When you edit outside the game, save the file, then press Run here. Or turn on <strong>Run on save</strong>, and each save runs your code by itself.</p><p><strong>${instrument()} only</strong> hides the editor on this page, gives the ${instrument().toLowerCase()} more room, runs your code now and turns on Run on save. <strong>Show editor</strong> (Ctrl + Shift + E) brings the editor back.</p>${info.inherited ? "<p>This project started as a copy of your finished code from The Long Night. That project itself is unchanged. The flight camera still calls your <code>clean</code> from it to read the ground scan, so keep <code>clean</code> working.</p>" : ""}<pre>${esc(info.path)}</pre><div class="row"><button id="copyPath">Copy path</button><button id="external" class="primary">${external ? "Show editor" : instrument() + " only"}</button><button id="watch">${watch ? "Stop running on save" : "Run on save"}</button></div><p>${ui.printTip} ${ui.progressSaved}</p><div class="row"><button id="switch" title="Back to the title screen to pick a language. Your code is saved first.">Change language</button>${info.wins.length ? '<button id="restore" title="Replace the open file with the version from your last solved job">Restore this file</button>' : ""}</div>`,
   );
   $("#copyPath").onclick = async () => {
     await navigator.clipboard.writeText(info.path);
@@ -1183,10 +1228,7 @@ $("#add").onclick = () => {
       hud();
       $("#message").textContent =
         stage() === 1 && lang === "py" && /^[a-zA-Z_]\w*\.py$/.test(name)
-          ? (flight ? ui.importClean.replaceAll("clean", "trim") : ui.importClean).replaceAll(
-              "{module}",
-              name.slice(0, -3),
-            )
+          ? ui.importClean.replaceAll("clean", book.hooks[0]).replaceAll("{module}", name.slice(0, -3))
           : stage() === 1
             ? `Move ${book.hooks[0]} into ${name}, then import it from ${info.main}.`
             : `Write a helper in ${name}, then import it in ${info.main}.`;
@@ -1280,6 +1322,16 @@ phone.addEventListener("change", () => {
 function paint() {
   if (!$("#story").hidden) {
     const c = $("#movie").getContext("2d");
+    if (field) {
+      const scene = ended === "dawn" ? "ending" : ended || "title";
+      const time = reduce.matches ? (ended ? 12 : 5) : t - epoch;
+      // The pressed plates have translucent edges. Never inherit ink from
+      // the last exposure (or from the previous chapter's last spread).
+      c.fillStyle = "#10182a";
+      c.fillRect(0, 0, c.canvas.width, c.canvas.height);
+      fieldStage.theatre()[scene](c, time, art);
+      return;
+    }
     if (flight) {
       if (!ended) drawArrival(c, t, art);
       else if (ended === "discovery") drawPhotograph(c, t - epoch, art);
@@ -1304,6 +1356,10 @@ function paint() {
     r = { ...r, flight: { ...r.flight, ...r.flight.branches[branchIndex] } };
   if (latest?.preview) r = { ...r, loss: latest.loss };
   if (!diversion && r?.flight?.ordinary) r = { ...r, flight: r.flight.ordinary };
+  if (field) {
+    fieldStage.draw(r, workshop.flightSky(r));
+    return;
+  }
   if (flight) {
     const panorama = workshop.flightSky(r);
     drawFlight(

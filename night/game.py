@@ -10,8 +10,10 @@ from random import Random
 from threading import Lock
 
 from engines import LANGUAGES, session, starter
-from engines.starters import FLIGHT, FLIGHT_HEADERS
+from engines.starters import FLIGHT, FLIGHT_HEADERS, JOBS
 from observations import HOOKS, PRACTICE, SETS, scan, verdict
+
+CHAPTER_DIRS = {1: '', 2: 'flight', 3: 'relay', 4: 'lake'}
 
 
 class Conflict(Exception):
@@ -37,12 +39,13 @@ def valid_path(name):
 
 
 class Project:
-    def __init__(self, home, lang, flight=False):
+    def __init__(self, home, lang, flight=False, *, chapter=None):
         self.lang = lang
-        self.flight = flight
+        self.chapter = chapter if chapter is not None else (2 if flight else 1)
+        self.flight = self.chapter == 2
         self.main = LANGUAGES[lang]["main"]
         home = Path(home).expanduser().resolve()
-        folder = home / 'flight' if flight else home
+        folder = home / CHAPTER_DIRS[self.chapter]
         if folder.is_symlink():
             raise ValueError('Project folders cannot be links.')
         self.root = folder / lang
@@ -56,10 +59,11 @@ class Project:
             self.state.update(json.loads(self.progress.read_text()))
         else:
             if not (self.root / self.main).exists():
-                if flight:
+                if self.flight:
                     self.launch(home)
                 else:
-                    atomic(self.root / self.main, starter(lang, 0))
+                    preamble = FLIGHT_HEADERS.get(lang, '') if self.chapter > 1 else ''
+                    atomic(self.root / self.main, preamble + self.stub(0).lstrip('\n'))
             self.save()
 
     def launch(self, home):
@@ -78,7 +82,7 @@ class Project:
         atomic(self.root / self.main, (source.rstrip() + starter(self.lang, FLIGHT)).lstrip('\n'))
 
     def stub(self, level):
-        return starter(self.lang, level + (FLIGHT if self.flight else 0))
+        return starter(self.lang, level + JOBS * (self.chapter - 1))
 
     def save(self):
         atomic(self.progress, json.dumps(self.state))
@@ -114,7 +118,7 @@ class Project:
     def info(self, files=None):
         files = self.snapshot() if files is None else files
         i = self.state["level"]
-        practice = (self.flight or i in PRACTICE) and i not in self.state["started"] + self.state["wins"]
+        practice = (self.chapter != 1 or i in PRACTICE) and i not in self.state["started"] + self.state["wins"]
         return dict(
             self.state,
             path=str(self.root),
@@ -188,6 +192,10 @@ class Project:
                     from functools import partial
                     from flight.judge import fly
                     checker = partial(fly, inherited=self.state.get('inherited', False))
+                elif self.chapter == 3:
+                    from relay.judge import play as checker
+                elif self.chapter == 4:
+                    from lake.judge import play as checker
                 answer = checker(
                     self.lang,
                     files,

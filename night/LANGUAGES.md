@@ -1,10 +1,12 @@
-# Writing telescope and flight code
+# Writing code for Far Side
 
 Run `python3 night/play.py --languages` from the repository to see which tools the launcher found. With the portable build, use `python3 Far-Side.pyz --languages`. Restart the launcher after installing a toolchain. Python 3.11 or newer runs the launcher. The runners use POSIX process groups on Linux and macOS.
 
 Open your language's project folder in any editor. The default for Python is `~/FarSide/Observatory/py/`. Save your changes and press **Run** in the game, or check the current observation from a terminal with `python3 Far-Side.pyz --check py`. Replace `py` with your language's key. For the balloon, use `~/FarSide/Observatory/flight/py/` and `python3 Far-Side.pyz --chapter 2 --check py`. On its first launch in a language, the flight takes a private copy of the winning Moon project if you finished that chapter in that language. In that case, keep `clean` available for the camera. A fresh flight needs no Moon files.
 
-Keep the named functions in the main file. The game appends one when you open each new observation. It supplies the entry point and calls your functions, so leave out your own `main()` and any example calls. Print values normally. The game shows standard output and standard error in the console. **Return** the answer from each function.
+Chapters 3 and 4 start fresh projects. For Python, open `~/FarSide/Observatory/relay/py/main.py` or `~/FarSide/Observatory/lake/py/main.py`. Run `python3 Far-Side.pyz --chapter 3 --check py` for the fleet or `python3 Far-Side.pyz --chapter 4 --check py` for the lake. Change `py` to your language key in both the path and the command.
+
+Keep the named functions visible from the main file, either defined there or imported from your own modules. The game appends one when you open each new job. It supplies the entry point and calls your functions, so leave out your own `main()` and any example calls. Print values normally. The game shows standard output and standard error in the console. **Return** the answer from each function.
 
 | Key | Main file | Local tools | Using a helper |
 | --- | --- | --- | --- |
@@ -80,6 +82,22 @@ Numbers are signed 32-bit integers. A vector is an array of integers. A matrix i
 | `basin` | image (matrix) | vector |
 | `survey` | start (integer), wind, light (matrices), fuel (integer) | vector |
 | `pilot` | start (integer), wind, light (matrices), fuel (integer), gust (vector) | vector |
+| `unroll` | pulses (vector) | vector |
+| `collate` | n (integer), slips (matrix) | vector |
+| `stitch` | left, right (vectors) | vector |
+| `mend` | strip (vector), sums (matrix) | vector |
+| `arrival` | n (integer), links (matrix) | integer |
+| `reserve` | n (integer), links (matrix), deadline (integer) | vector |
+| `deliver` | n (integer), links (matrix), strips (integer) | vector |
+| `depth` | floor, surface (integers) | integer |
+| `gauge` | profile (vector), water (integer) | integer |
+| `sill` | ground (matrix) | vector |
+| `soundings` | ground (matrix), marks (vector) | vector |
+| `landing` | depths (matrix), minimum (integer) | vector |
+| `terrace` | parent, cost, gain (vectors), budget (integer) | vector |
+| `garden` | parent, cost, gain (vectors), budget, crews (integers) | vector |
+
+Inputs and results fit 32 bits. Some intermediate sums do not. When measuring water, use a 64-bit accumulator such as Rust’s `i64` or Java’s `long`. Widen the operands before multiplying.
 
 For C, the build provides `#include "night.h"`. A `Vec` contains `int len` and `int *data`. A `Matrix` contains `int len` and `Vec *data`. Read an element with `pixels.data[y].data[x]`. Use `Vec result = vec(n);` for a zero-filled vector, `vec(0)` for an empty vector, or `pair(x, step)` for two values. Keep returned storage alive until the runner reads it. The process releases it on exit.
 
@@ -91,7 +109,7 @@ Select **Custom**. The project starts with working Python stubs. Keep `main.py` 
 exec swift main.swift "$1" "$2"
 ```
 
-The input file contains one JSON object. Each call has a function name followed by an array of positional arguments. The level is the highest unlocked stage, starting at zero in each chapter. Flight batches also include `"chapter":2`. A batch can exercise an earlier function by itself, including the inherited `clean`.
+The input file contains one JSON object. Each call has a function name followed by an array of positional arguments. The level is the highest unlocked stage, starting at zero in each chapter. The first chapter omits `chapter`. The others include `"chapter":2` for the balloon, `"chapter":3` for the fleet or `"chapter":4` for the lake. A batch can exercise an earlier function by itself, including the inherited `clean`.
 
 ```json
 {"level":2,"calls":[["clean",[[11,12,13]]],["align",[[1,2],[2,3]]]]}

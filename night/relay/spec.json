@@ -1,0 +1,72 @@
+{
+  "common": "All indices start at 0. All numbers are signed 32-bit integers. Each call is independent. Shades are 0..9. Only collate and mend use -1 for missing shades.",
+  "network": "Jobs 5..7 have 2..200 sails and 0..2000 links. Each [source,dest,depart,arrive] has distinct endpoints in 0..n-1 and whole ticks 0 <= depart < arrive <= 1000000000. The order is arbitrary and duplicate entries are separate contacts. Start at sail 0 at tick 0. The Moon is n-1. Wait freely or forward at the exact tick of receipt. Links run one way.",
+  "plans": "Jobs 6 and 7 return chronological link indices for each route, separated by a single -1, with no leading or trailing separator. One use per link index across the entire plan. Sharing sails and times is allowed. Any optimum in any route order passes. Return [] if impossible, in which case there is no score key.",
+  "jobs": [
+    {
+      "name": "unroll", "args": "pulses", "signature": "v -> v",
+      "bounds": "1..4096 pairs of [count,shade] flattened into one vector. Each count is positive and their sum is at most 16384.",
+      "goal": "Repeat each shade count times in order.",
+      "warm": {"args": [[1,7,2,3]], "expected": [7,3,3]},
+      "full": {"args": [[3,2,1,8,2,0,3,5]], "expected": [2,2,2,8,0,0,5,5,5]}
+    },
+    {
+      "name": "collate", "args": "n slips", "signature": "im -> v",
+      "bounds": "1 <= n <= 4096. 0..8192 slips [position,version,shade] with 0 <= position < n, version 0..1000000000, shade -1 or 0..9. Readable slips with equal position and version agree.",
+      "goal": "For each pixel position in order use the greatest readable version. Ignore -1 even on newer slips. Return -1 where no readable slip exists.",
+      "warm": {"args": [3,[[2,0,7],[0,0,4],[1,0,5]]], "expected": [4,5,7]},
+      "full": {"args": [6,[[2,1,6],[0,2,4],[2,0,1],[1,3,-1],[0,3,-1],[5,1,8],[4,0,2]]], "expected": [4,-1,6,-1,2,8]}
+    },
+    {
+      "name": "stitch", "args": "left right", "signature": "vv -> v",
+      "bounds": "Each strip contains 1..50000 shades. Use linear time.",
+      "goal": "Join at the longest suffix of left equal to a prefix of right. Keep the overlap once. Concatenate when there is none.",
+      "warm": {"args": [[1,4,7],[7,2]], "expected": [1,4,7,2]},
+      "full": {"args": [[7,2,5,2,5],[2,5,2,5,8,9]], "expected": [7,2,5,2,5,8,9]}
+    },
+    {
+      "name": "mend", "args": "strip sums", "signature": "vm -> v",
+      "bounds": "1..4096 shades including any number of -1 gaps. 0..8192 reports [a,b,total], 0 <= a <= b < length, total 0..9*(b-a+1). Known shades and sums alone give a consistent unique solution, even without range constraints.",
+      "goal": "Fill every gap. Each total includes both endpoints.",
+      "warm": {"args": [[2,-1,4,-1],[[0,1,5],[2,3,9]]], "expected": [2,3,4,5]},
+      "full": {"args": [[2,-1,-1,-1,5],[[1,2,7],[2,3,9],[0,4,19]]], "expected": [2,3,4,5,5]}
+    },
+    {
+      "name": "arrival", "args": "n links", "signature": "im -> i",
+      "bounds": "See network.",
+      "goal": "Return the earliest tick at the Moon or -1 if unreachable.",
+      "warm": {"args": [3,[[0,1,0,2],[1,2,3,5]]], "expected": 5},
+      "full": {"args": [5,[[2,4,6,8],[0,1,0,4],[1,4,3,5],[0,2,1,6],[1,3,5,7],[3,4,8,10]]], "expected": 8}
+    },
+    {
+      "name": "reserve", "args": "n links deadline", "signature": "imi -> v",
+      "bounds": "See network and plans. Deadline is 0..1000000000 ticks inclusive.",
+      "goal": "Two routes reaching the Moon by the deadline with the fewest total contacts.",
+      "units": "contacts",
+      "warm": {"args": [4,[[0,1,0,1],[1,3,1,2],[0,2,0,1],[2,3,1,2]],2], "expected": [0,1,-1,2,3], "score": 4},
+      "full": {"args": [8,[[0,1,0,1],[1,2,1,2],[2,7,3,4],[1,3,1,2],[3,4,2,3],[4,7,3,4],[0,5,0,1],[5,6,1,2],[6,2,2,3]],4], "expected": [0,3,4,5,-1,6,7,8,2], "score": 8},
+      "trap": "The unique shortest route [0,1,2] takes three contacts. It consumes the only entrance to the upper arm and the only exit from the lower arm. The two four-contact routes can fly together."
+    },
+    {
+      "name": "deliver", "args": "n links strips", "signature": "imi -> v",
+      "bounds": "See network and plans. 1..8 distinct strips, all available at tick 0.",
+      "goal": "One route per strip. Minimize the last arrival tick, then total contacts.",
+      "units": ["last arrival tick","contacts"],
+      "warm": {"args": [3,[[0,2,0,6],[0,1,1,2],[1,2,2,4]],1], "expected": [1,2], "score": [4,2]},
+      "full": {"args": [8,[[0,1,0,1],[1,2,1,2],[2,7,3,4],[1,3,1,2],[3,4,2,3],[4,7,3,4],[0,5,0,1],[5,6,1,2],[6,2,2,3],[0,7,0,2],[0,7,5,6]],3], "expected": [9,-1,0,3,4,5,-1,6,7,8,2], "score": [4,9]},
+      "trap": "Links 9 and 10 plus the shortcut [0,1,2] take only five contacts but finish at tick 6. The best plan finishes at tick 4."
+    }
+  ],
+  "dependencies": {
+    "when": "Full deliver story only. Warm-ups run only their own hook. All full runs also check all earlier test sets.",
+    "payload": "Three six-shade strips. The first unroll feeds stitch and collate feeds mend. The second unroll supplies the third strip. Their count goes to deliver. A wrong instrument stops the transfer at the failed call.",
+    "calls": [
+      {"name":"unroll","args":[[2,1,1,8,1,2]],"expected":[1,1,8,2]},
+      {"name":"stitch","args":[[1,1,8,2],[8,2,1,9]],"expected":[1,1,8,2,1,9]},
+      {"name":"collate","args":[6,[[2,0,7],[0,1,3],[5,0,4],[4,1,8],[1,2,-1],[0,2,-1]]],"expected":[3,-1,7,-1,8,4]},
+      {"name":"mend","args":[[3,-1,7,-1,8,4],[[0,2,15],[1,4,26]]],"expected":[3,5,7,6,8,4]},
+      {"name":"unroll","args":[[1,4,2,7,2,5,1,3]],"expected":[4,7,7,5,5,3]}
+    ],
+    "checks": "After an optimal story plan, remove its first route's links and call reserve on the remaining list in original order, renumbered from zero, with the plan's last arrival as deadline. Remove the second route's links too and call arrival for the remaining strip. These certify capacity for the last two and reachability for the last one. Tied plans may use different links."
+  }
+}

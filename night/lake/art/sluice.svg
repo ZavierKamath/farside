@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 960 540" stroke-linejoin="round">
+<defs>
+  <pattern id="dots" width="4" height="3.8" patternUnits="userSpaceOnUse" patternTransform="rotate(28)"><circle cx="1.8" cy="1.8" r="1" fill="#111830"/></pattern>
+  <pattern id="ridged" width="7" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(28)"><path d="M2 0V5" stroke="#0d1c35" stroke-width="3.7"/></pattern>
+  <pattern id="ruler" width="8" height="15" patternUnits="userSpaceOnUse"><path d="M0 1H8M0 6H4M0 11H4" stroke="#121931" stroke-width="2.4"/></pattern>
+  <g id="mark">
+    <path d="M-6 5V-61L0-66 6-61V5" fill="#ffbf4c" stroke="#141b32" stroke-width="3"/>
+    <path d="M-4-57H4V4H-4Z" fill="url(#ruler)"/>
+    <path d="M-9-52L-2-46-9-40Z" fill="#f24a21"/>
+  </g>
+  <g id="shelf">
+    <path fill="#111b34" d="M-482 316V-21L-281-47-129-32-111-16-38-11-32-5 6 2 4 23-4 29 8 34 20 56 15 75 58 90 66 278Z"/>
+    <path fill="#23445b" d="M-433-14L-212-3-154-13-67-5-34-6 1 0-26 12-58 8-104 17-214 5-452 32ZM-118 21L-74 14-95 136-115 151ZM-57 8L-38 11-42 31-49 39-45 73-66 96-62 36ZM-417 37L-198 37-236 41-261 70-264 47-351 64Z"/>
+    <path fill="#325c6b" d="M-245 23L-202 9-202 34-210 45-215 92-226 109ZM-194 14L-147 20-164 31-183 97-191 94-184 42ZM-73 13L-61 11-72 91-81 107ZM-34 12L5 4-7 31 5 32 11 65-8 62-21 34-22 53-29 57Z"/>
+    <path fill="url(#dots)" d="M-401-6L-83 0-40 15 3 9 2 26-69 139-217 90-440 127Z"/>
+    <path fill="#db5b33" d="M-262 5L-124-17-29-4 1 2-36 6-103 4-133 8-207 8Z"/>
+    <path fill="#ffbd54" d="M-213-3L-122-15-52-4 4 2-36 2-100-3-117-1-163 1Z"/>
+    <path fill="#b8563d" d="M-78 10L-100 15-106 40-98 22ZM-43 7L-53 9-50 27ZM-194 12L-201 13-203 22Z"/>
+  </g>
+  <g id="stud">
+    <circle r="6" fill="#181f3b"/><circle r="4.3" fill="#ffe09a"/><path d="M-3 2L3-2" stroke="#1b2037" stroke-width="2"/>
+  </g>
+  <g id="collar">
+    <path d="M-11-40L-5-46H5L11-40V38L6 44H-8L-11 35Z" fill="#172238" stroke="#17203a" stroke-width="3"/>
+    <path d="M-7-39H7V37H-7Z" fill="#298385"/>
+    <path d="M-7-38H7V-17H-7ZM-7 24H7V29H-7Z" fill="#fff3bb"/>
+    <use xlink:href="#stud" y="-6"/><use xlink:href="#stud" y="12"/>
+  </g>
+  <g id="keeper">
+    <path fill="#15203a" d="M-13 0L-8-32-15-44-11-64 9-64 16-46 7-30 16-7 25-5 25 0H9L1-20-4-7 4-4V0Z"/>
+    <path d="M-13-7L-5-29 5-30 14-6 8-6 1-22-7-5Z" fill="#38888b"/>
+    <path d="M-14-54Q-5-68 8-61L13-30-16-28Z" fill="#ffae33"/>
+    <path d="M-14-51L-3-56 0-36 13-37 13-26-16-28Z" fill="#e04829"/>
+    <path d="M0-62L-10-73-11-87 8-90 14-80 19-75 14-74 14-68 4-66 5-61Z" fill="#ff9653"/>
+    <path d="M-8-60Q-19-63-16-73Q-20-91-5-91L12-84-3-76Z" fill="#17223b"/>
+    <path d="M-24-81L-15-85Q-9-107 10-94L15-86 26-84 14-80Z" fill="#ffbd47"/>
+    <path d="M-14-86L14-88 16-84-14-83Z" fill="#dd4524"/>
+    <path d="M1-55L10-38 32-45 35-40 6-29-7-48Z" fill="#ffedac"/>
+    <path d="M27-47L35-51 39-41 29-37Z" fill="#da4126"/>
+    <circle cx="9" cy="-77" r="2" fill="#141a33"/>
+  </g>
+</defs>
+<g id="parts">
+  <use xlink:href="#shelf" x="350" y="174"/>
+  <use xlink:href="#shelf" x="474" y="231"/>
+  <use xlink:href="#shelf" x="598" y="288"/>
+  <path fill="#121932" d="M-3 354L511 343 621 328 675 332 760 310 809 316 813 309 862 302 885 292 971 294V550H-4Z"/>
+  <path fill="#203654" d="M366 380L637 344 696 352 765 340 798 335 845 318 966 309 962 391 927 362 885 361 828 377 710 381Z"/>
+  <path fill="#467586" d="M491 381L633 347 700 358 658 359 619 371ZM745 343L828 318 914 317 950 309 862 305 882 308 892 313 840 315Z"/>
+  <path fill="url(#ridged)" d="M712 377L938 326 960 375 774 408Z"/>
+  <path fill="#f97d39" d="M562 352L605 330 642 326 691 329 777 312 840 315 868 304 964 293 955 301 846 318 772 316 705 340 647 338Z"/>
+  <path fill="#ffce6c" d="M574 352L602 334 638 327 691 332 735 321 707 335 623 337Z"/>
+  <use xlink:href="#mark" x="297" y="172"/>
+  <use xlink:href="#mark" x="422" y="228"/>
+  <use xlink:href="#mark" x="548" y="286"/>
+  <use xlink:href="#mark" x="772" y="321"/>
+  <!-- The feed pipe and the old red cast-iron gate. -->
+  <path d="M-20 115V32H152Q251 29 245 111L244 127 182 128Q187 103 160 113Z" fill="#161e3a"/>
+  <path d="M-20 104V38H157Q240 33 239 112H193Q194 99 158 102Z" fill="#f15525"/>
+  <path d="M-20 101V81L159 80Q223 72 228 113L193 110Q193 98 158 101Z" fill="#a02a34"/>
+  <path d="M-20 98V85H165L183 98Z" fill="url(#ridged)"/>
+  <path d="M-20 44L164 40Q226 40 237 97Q215 54 164 55L-20 61Z" fill="#ffb036"/>
+  <path d="M-20 46L179 42 213 57 174 49-20 53Z" fill="#fff0a5"/>
+  <use xlink:href="#collar" x="24" y="73"/><use xlink:href="#collar" x="164" y="70"/>
+  <use xlink:href="#collar" transform="translate(212 118) rotate(90) scale(.78)"/>
+  <path d="M74 112L62 164 77 168 87 128 93 164 116 165 108 111Z" fill="#172135"/>
+  <path d="M74 118L67 160M103 116L109 161" stroke="#ed5527" stroke-width="6"/>
+  <path d="M-5 173L53 151 132 156 150 170 200 188 171 218-8 237Z" fill="#17223c"/>
+  <path d="M-4 169L86 154 135 158 179 179 71 169-4 185Z" fill="#296477"/>
+  <path d="M-9 168L75 154 133 157 90 160Z" fill="#ffcf68"/>
+
+  <use xlink:href="#keeper" transform="translate(67 211) scale(.91)"/>
+  <path d="M-9 229L93 205 123 223 176 216 199 235 113 261 19 258-9 280Z" fill="#22526a"/>
+  <path d="M-5 217L87 207 113 218 73 213Z" fill="#ffbd54"/>
+  <path d="M-7 248L61 229 81 240 142 223 109 267 34 274 3 312Z" fill="#111932"/>
+  <path d="M822 323L819 354 789 363 859 355 930 360 971 346V271L899 283 852 305Z" fill="#10172e"/>
+  <path d="M819 320L862 302 904 298 961 276 967 303 925 301 908 305 921 309Z" fill="#287072"/>
+</g>
+</svg>

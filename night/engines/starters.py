@@ -1,4 +1,4 @@
-"""The seven public signatures. Each unlock appends one complete function."""
+"""Seven signatures per chapter. Each unlock appends one complete function."""
 
 # v = vector, m = matrix, i = integer
 HOOKS = (
@@ -16,8 +16,23 @@ HOOKS = (
     ("basin", "image", "m", "v"),
     ("survey", "start wind light fuel", "immi", "v"),
     ("pilot", "start wind light fuel gust", "immiv", "v"),
+    ("unroll", "pulses", "v", "v"),
+    ("collate", "n slips", "im", "v"),
+    ("stitch", "left right", "vv", "v"),
+    ("mend", "strip sums", "vm", "v"),
+    ("arrival", "n links", "im", "i"),
+    ("reserve", "n links deadline", "imi", "v"),
+    ("deliver", "n links strips", "imi", "v"),
+    ("depth", "floor surface", "ii", "i"),
+    ("gauge", "profile water", "vi", "i"),
+    ("sill", "ground", "m", "v"),
+    ("soundings", "ground marks", "mv", "v"),
+    ("landing", "depths minimum", "mi", "v"),
+    ("terrace", "parent cost gain budget", "vvvi", "v"),
+    ("garden", "parent cost gain budget crews", "vvvii", "v"),
 )
-FLIGHT = 7
+JOBS = 7
+FLIGHT = JOBS
 
 # A standalone flight gets its own imports. When inheriting a Moon snapshot
 # the project already has a preamble, so only append the new function.
@@ -145,6 +160,7 @@ def starter(lang: str, i: int) -> str:
     types = dict(zip("ivm", types))
     args = ", ".join(declaration.format(p, types.get(k)) for p, k in zip(params.split(), kinds))
     body = {"align": "0", "track": zeros, "period": period,
-            "trim": "lane + command", "shutter": zeros}.get(name, empty)
+            "trim": "lane + command", "shutter": zeros,
+            "unroll": "pulses", "depth": "surface"}.get(name, "0" if result == "i" else empty)
     gap = "\n\n" if lang == "py" else "\n"
     return gap + template.format(name=name, args=args, ret=types.get(result), body=body) + "\n"

@@ -71,4 +71,27 @@ The rewrite follows [Julia Evans on confusing explanations](https://jvns.ca/blog
 
 Following [Anthropic's reader test](https://github.com/anthropics/skills/blob/main/skills/doc-coauthoring/SKILL.md), fresh model readers got just the chapter text and questions about the story and unfamiliar inputs. One worked out the telescope math but couldn't explain how a dot moving in a straight line could keep crossing the same star. Now the star itself moves against the background. A planet orbiting it causes the dips. The flight reader caught a hint that forgot the option to coast. A third reader explained the revised story and the forced coast after a gust, and caught one remaining mix-up between the star's position and the planet's. These were model checks. The player hasn't reviewed the revision yet.
 
-`night/test_voice.py` checks the answers in all 51 worked examples across 14 jobs and 12 warm-ups. `night/check_text.py` checks the packaged game at six window sizes, including the example shortcut in every rules dialog. It uses display fixtures. The separate chapter playthroughs test progression with actual code.
+`night/test_voice.py` checks the answers in the 51 worked examples across the first two chapters and 73 more in the next two. `night/check_text.py` checks the packaged game at six window sizes, including the example shortcut in every rules dialog. It uses display fixtures. The separate chapter playthroughs test progression with actual code.
+
+## The Way Home and The First Skip
+
+Four pairs of independent model reviewers read the lessons, checked the code and examined captures from the packaged game. Each triple is player experience / art / level design. The identifiers are the first eight characters of the package SHA-256. These are not human playtests.
+
+| Build | The Way Home, Astra | The Way Home, Opus | The First Skip, Astra | The First Skip, Opus |
+| --- | --- | --- | --- | --- |
+| `c59f8f37` | 7 / 8 / 8 | 8 / 8 / 7 | 7 / 9 / 9 | 8 / 7 / 8 |
+| `9fbd1723` | 8.6 / 9.3 / 9 | 8 / 8 / 7 | 8.9 / 9.5 / 9.4 | 8 / 9 / 8 |
+| `d052ffda` | 9 / 9.5 / 9 | 8.5 / 8.5 / 8 | 9 / 9.5 / 9.5 | 8.5 / 8 / 7.5 |
+| `c5e2de0c` | 9.1 / 9.5 / 9.3 | 8.5 / 9 / 9 | 9.3 / 9.6 / 9.5 | 8.5 / 8 / 8 |
+
+The first review found two misleading animations. A sail flashed before receiving a strip. A square with no rim appeared to hold water. The fleet now follows the schedule in time order and marks the first broken contact on each route. The sandpiper checks the sills of the selected plot. The final jobs now send all 35 floor heights and the actual supply to the player's gauge. The old test trough happened to give the same mark.
+
+The next pair caught two alignment errors. The same shades sat in different columns on the loom. The fleet clock sailed past the actual delivery time. The loom now fits both pieces on one grid. The clock stops on the last arrival and the player can still inspect a later tick. The three strips carry the shades the player's functions recovered. A selected water mark stays put while the player inspects a square. Large schedules and gate trees have a paged list instead of a cropped drawing.
+
+The third pair flagged a conflict between a new two-strip call and a test requiring at least three. We fixed the tie-break example with four routes for three strips. The last review also pointed out that the rules allow one to eight strips. The full suite now exercises every count. Another change replaced the circular gate markers with little cutaway basalt pools. Turning a gate by hand changes the pool and counters, not the submitted program or its result.
+
+The last pair did not both clear 9 in every category. The steepest step is still going from earliest arrival to finding two routes that share no contact. The hint walks through canceling part of a bad first choice. The reviewers disagreed on whether the lake should start harder. We kept the single depth measurement so a player can see one column fill before working with a whole grid. The projection room and lakeshore use the same three profile cutouts, printed at different scales.
+
+After review we added another 50,000-pixel overlap with a break in a repeating pattern. The straightforward Python slice search had sometimes passed just inside the time limit. The extra call exposes repeated copying. A time limit cannot enforce a particular algorithm across languages and machines.
+
+`night/check_fields.py` plays both chapters with files saved to a temporary project. It tries a broken program, a tempting but inferior plan, a corrected solution and a restored win. It checks both endings, backward seeks, the mark selector, a dry square, duplicate contacts and the gate controls. The two Python walkthroughs cover 137 fleet calls and 140 lake calls plus 14 warm-ups. We also ran both full sets and every warm-up with separate Rust solutions using only the standard library in a network namespace with loopback only. No walkthrough code ships in the portable game.

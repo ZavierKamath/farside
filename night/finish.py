@@ -7,11 +7,11 @@ import wave
 from pathlib import Path
 
 root = Path(__file__).resolve().parent
-flight = sys.argv[1:] == ["--flight"]
-if sys.argv[1:] and not flight:
-    raise SystemExit("Usage: python night/finish.py [--flight]")
-src = root / "flight" if flight else root
-reels = src / "reels"
+chapters = {"--night": "", "--flight": "flight", "--relay": "relay", "--lake": "lake"}
+if len(sys.argv) > 3 or (len(sys.argv) > 1 and sys.argv[1] not in chapters):
+    raise SystemExit("Usage: python night/finish.py [--night|--flight|--relay|--lake] [reel-directory]")
+src = root / chapters[sys.argv[1] if len(sys.argv) > 1 else "--night"]
+reels = Path(sys.argv[2]).resolve() if len(sys.argv) > 2 else src / "reels"
 voice = json.loads((src / "voice.json").read_text())
 markers = []
 frames = 0
@@ -41,6 +41,8 @@ for i, job in enumerate(voice["levels"]):
             "dawn": "Dawn",
             "photo": "The photograph",
             "send": "The flight recorder",
+            "discovery": "The photograph arrives" if src.name == "relay" else "Open the gates",
+            "ending": "The projection room" if src.name == "relay" else "Three skips",
         }
         if event in cuts:
             markers.append((frames + n, cuts[event]))
@@ -56,7 +58,7 @@ for (start, title), (end, _) in zip(markers, markers[1:] + [(frames, None)]):
     meta += f"[CHAPTER]\nTIMEBASE=1/24\nSTART={start}\nEND={end}\ntitle={title}\n"
 (reels / "cuts.txt").write_text(meta)
 (reels / "film.txt").write_text("\n".join(concat) + "\n")
-output = root.parent / ("above-the-lake.mp4" if flight else "the-long-night.mp4")
+output = root.parent / (voice["title"].lower().replace(" ", "-") + ".mp4")
 subprocess.run(
     [
         "ffmpeg",

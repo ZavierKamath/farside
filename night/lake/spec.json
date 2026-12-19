@@ -1,0 +1,68 @@
+{
+  "conventions": "All values are signed 32-bit integers. Bounds are inclusive. Indices start at 0. Grids have 1..160 rows and 1..160 columns, rectangular, entries 0..50000. Heights and depths use hand-sized steps. Each cell is one square of area. One water unit covers one square one step deep.",
+  "gates": "1..80 gates. parent, cost, gain have equal length. parent[0] = -1. For i > 0, 0 <= parent[i] < i. Each cost is 1..100, each gain 0..10000. Budget 0..100 water units. Return strictly increasing gate indices. Opening a gate requires every ancestor. The root is optional. Total cost <= budget. Maximize total gain in squares. Any optimum counts, including [] if optimal.",
+  "survey": {
+    "ground": [[6,6,6,6,6,6,6],[6,1,1,2,1,3,6],[6,3,1,1,2,1,4],[6,1,1,2,1,1,6],[6,6,6,6,6,6,6]],
+    "sill": [6,6,6,6,6,6,6,6,4,4,4,4,4,6,6,4,4,4,4,4,4,6,4,4,4,4,4,6,6,6,6,6,6,6,6],
+    "mark": 4, "volume": 38, "supply": 48, "budget": 10, "area": 9
+  },
+  "dependencies": "Warm-ups stand alone. Full story calls use your earlier functions as specified below. The game makes these calls. You can implement each function independently. Full runs also retest all earlier jobs.",
+  "jobs": [
+    {
+      "name": "depth", "args": "floor surface", "kinds": "ii", "returns": "i",
+      "bounds": "floor and surface 0..1000000000.",
+      "result": "Steps of water above this floor, max(0, surface - floor).",
+      "warm": {"args": [3,8], "expected": 5},
+      "full": {"args": [7,4], "expected": 0},
+      "uses": "None."
+    },
+    {
+      "name": "gauge", "args": "profile water", "kinds": "vi", "returns": "i",
+      "bounds": "1..12000 columns. Floor heights 0..50000. Water 0..1000000000. Use wide sums.",
+      "result": "Greatest whole surface height the sealed row can reach with this much water shared freely. Leftovers do not complete a layer. Zero water gives the lowest floor.",
+      "warm": {"args": [[2,2,2],6], "expected": 4},
+      "full": {"args": [[5,1,3,1,6],8], "expected": 4},
+      "uses": "depth measures water at the reached mark and one step higher (7 and 10 units)."
+    },
+    {
+      "name": "sill", "args": "ground", "kinds": "m", "returns": "v",
+      "bounds": "Grid as above.",
+      "result": "Lowest escape height per cell, flat in row order. Minimize the highest floor on a path to any edge including both ends. Four neighbors, no diagonals.",
+      "warm": {"args": [[[5,4,5],[5,1,5],[5,5,5]]], "expected": [5,4,5,5,4,5,5,5,5]},
+      "full": {"args": [[[6,5,6,6,6],[6,1,4,1,6],[6,2,5,2,3],[6,6,6,6,6]]], "expected": [6,5,6,6,6,6,4,4,3,6,6,4,5,3,3,6,6,6,6,6]},
+      "uses": "None."
+    },
+    {
+      "name": "soundings", "args": "ground marks", "kinds": "mv", "returns": "v",
+      "bounds": "Grid as above. 1..12000 marks, each 0..1000000000, unsorted and repeats allowed. Use wide intermediate sums.",
+      "result": "Water units per mark, in input order. Sum max(0, min(mark, sill) - floor) over all cells independently for each mark.",
+      "warm": {"args": [[[5,4,5],[5,1,5],[5,5,5]],[2,5]], "expected": [1,3], "caps": [5,4,5,5,4,5,5,5,5]},
+      "full": {"args": [[[6,5,6,6,6],[6,1,4,1,6],[6,2,5,2,3],[6,6,6,6,6]],[0,2,3,4,7]], "expected": [0,2,6,8,8], "caps": [6,5,6,6,6,6,4,4,3,6,6,4,5,3,3,6,6,6,6,6]},
+      "uses": "gauge supplies mark 4. sill caps each cell and depth measures it to check the volumes."
+    },
+    {
+      "name": "landing", "args": "depths minimum", "kinds": "mi", "returns": "v",
+      "bounds": "Grid as above. Minimum 1..50000.",
+      "result": "Largest axis-aligned rectangle with every depth >= minimum. Return inclusive [top,left,bottom,right], lexicographically smallest on equal area, or [] if none.",
+      "warm": {"args": [[[1,2,3,2,0]],2], "expected": [0,1,0,3]},
+      "full": {"args": [[[0,0,0,0,0,0,0],[0,3,3,2,3,1,0],[0,1,3,3,2,3,0],[0,3,3,2,3,3,0],[0,0,0,0,0,0,0]],2], "expected": [1,2,3,4]},
+      "uses": "On the larger survey above, gauge receives all 35 floors in row order and 48 units. It supplies mark 4. sill and depth build the depth grid. soundings measures the 38 units in it."
+    },
+    {
+      "name": "terrace", "args": "parent cost gain budget", "kinds": "vvvi", "returns": "v",
+      "bounds": "Gate rules above.",
+      "result": "Any optimal gate list. Score is total gain in squares.",
+      "warm": {"args": [[-1,0,0],[1,2,2],[2,3,5],5], "expected": [0,1,2], "score": 10},
+      "full": {"args": [[-1,0,0,0,2,2,3,4,3],[1,4,1,2,1,2,2,2,1],[9,10,1,2,2,8,9,14,6],10], "expected": [0,2,3,4,6,7,8], "score": 43},
+      "uses": "Same survey as landing. Budget is 48 spare units minus the 38 measured by soundings. Gate 0 opens access to the 9 squares measured by landing."
+    },
+    {
+      "name": "garden", "args": "parent cost gain budget crews", "kinds": "vvvii", "returns": "v",
+      "bounds": "Gate rules above. Crews 0..8.",
+      "result": "Any optimal gate list. Each open gate with no open child uses one crew. At most crews such tips. Score is total gain in squares.",
+      "warm": {"args": [[-1,0,0],[1,2,2],[2,3,5],5,1], "expected": [0,2], "score": 7},
+      "full": {"args": [[-1,0,0,0,2,2,3,4,3],[1,4,1,2,1,2,2,2,1],[9,10,1,2,2,8,9,14,6],10,2], "expected": [0,2,3,4,6,7], "score": 37},
+      "uses": "Same survey, budget and root gain as terrace. Compare with your unconstrained terrace plan (43 squares needs 3 crews at gates 6, 7, 8). With two crews the best plan spends 9 units and watches 6 and 7."
+    }
+  ]
+}

@@ -29,7 +29,7 @@ def build():
         font = data(base / f"files/{family}-latin-{weight}-normal.woff2", "font/woff2")
         css += f'@font-face{{font-family:{name};src:url({font}) format("woff2");font-weight:{weight}}}\n'
     css += (cm / "lib/codemirror.css").read_text() + (cm / "addon/dialog/dialog.css").read_text()
-    for name in ("style", "workspace", "diagrams", "output"):
+    for name in ("style", "workspace", "diagrams", "output", "field"):
         css += (src / f"{name}.css").read_text()
     flight_art = src / "flight/art"
     images = {
@@ -48,16 +48,20 @@ def build():
     css += (src / "toy/workshop.css").read_text()
     for f in sorted((src / "toy/art").glob("*.webp")):
         images["toy-" + f.stem] = data(f, "image/webp")
+    chapters = [src, src / "flight", src / "relay", src / "lake"]
+    for directory in chapters[2:]:
+        for plate in sorted((directory / "art").glob("*.webp")):
+            images[plate.stem] = data(plate, "image/webp")
     js = [
-        "const moonVoice=" + (src / "voice.json").read_text(),
-        "const flightVoice=" + (src / "flight/voice.json").read_text(),
-        'let flight=location.search==="?chapter=2", voice=flight?flightVoice:moonVoice',
+        "const volumes = [null," + ",".join((d / "voice.json").read_text() for d in chapters) + "]",
+        "const [,moonVoice,flightVoice] = volumes",
+        'let chapter=Number(new URLSearchParams(location.search).get("chapter"))||1, flight=chapter===2, field=chapter>2, voice=volumes[chapter]',
         "const images=" + json.dumps(images),
     ]
     libs = [
         "lib/codemirror",
         "addon/mode/simple",
-        *[f"mode/{name}/{name}" for name in "javascript python clike rust go lua ruby".split()],
+        *[f"mode/{name}/{name}" for name in ["javascript", "python", "clike", "rust", "go", "lua", "ruby"]],
         "addon/dialog/dialog",
         "addon/search/searchcursor",
         "addon/comment/comment",
@@ -79,6 +83,10 @@ def build():
             src / "sky.js",
             src / "workspace.js",
             src / "diagrams.js",
+            src / "relay/art/theatre.js",
+            src / "lake/art/theatre.js",
+            src / "fieldnotes.js",
+            src / "field.js",
             src / "app.js",
             src / "output.js",
         ]
@@ -103,8 +111,11 @@ def build():
             (src / "engines").glob("*.py")
         ):
             add(f.relative_to(src).as_posix(), f.read_bytes())
-        for name in ["__init__", "cases", "judge"]:
-            add(f"flight/{name}.py", (src / f"flight/{name}.py").read_bytes())
+        for directory in chapters[1:]:
+            for name in ["__init__.py", "cases.py", "judge.py", "spec.json"]:
+                path = directory / name
+                if path.is_file():
+                    add(path.relative_to(src).as_posix(), path.read_bytes())
         add("LICENSES.txt", "\n".join(licenses))
     print(out, out.stat().st_size)
 

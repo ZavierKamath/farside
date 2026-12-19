@@ -73,6 +73,7 @@ def proof(out):
             p.goto(url)
             ev("ready")
             click("#other")
+            click('[data-book="2"]')
             p.wait_for_url("**/?chapter=2#*")
             ev("ready")
             snap("title", 3200)

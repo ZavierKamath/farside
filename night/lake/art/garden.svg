@@ -1,0 +1,113 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 632 360" stroke-linejoin="round" stroke-linecap="round">
+<defs>
+  <pattern id="shade" width="3.4" height="3.4" patternTransform="rotate(31)" patternUnits="userSpaceOnUse"><circle cx="1.7" cy="1.7" r="1.08" fill="#10162c"/></pattern>
+  <pattern id="cuff" width="6" height="8" patternTransform="rotate(22)" patternUnits="userSpaceOnUse"><path d="M1 0V8" stroke="#11233a" stroke-width="2.4"/></pattern>
+  <pattern id="weave" width="12" height="10" patternTransform="rotate(42)" patternUnits="userSpaceOnUse"><path d="M0 5L6 0 12 5 6 10Z" fill="#ffc841"/><path d="M3 5L6 3 9 5 6 7Z" fill="#d74a26"/></pattern>
+  <linearGradient id="twill" x2=".1" y2="1"><stop stop-color="#2fa19a"/><stop offset=".45" stop-color="#226a79"/><stop offset="1" stop-color="#15324f"/></linearGradient>
+  <g id="spoke">
+    <path d="M-5-42L-4-12H4L5-42Z" fill="#f69e32" stroke="#101733" stroke-width="3"/>
+    <path d="M0-41V-15" stroke="#ffdd81" stroke-width="2.5"/>
+    <circle cy="-43" r="4" fill="#171d34"/><circle cx="-1" cy="-44" r="2" fill="#ffb042"/>
+  </g>
+</defs>
+<g id="parts">
+  <!-- Zavier. Feet planted at the lip of the last bed. -->
+  <g transform="translate(80 20)">
+    <path d="M-32-9L28-12 69 21 81 72 99 79 100 88 58 89 53 40 8 23-41 75-22 82-22 91-74 91-73 78Z" fill="#10162e" stroke="#11182e" stroke-width="5"/>
+    <path d="M-32-8L27-11 66 21 76 65 53 67 44 37 6 19-34 68-66 65Z" fill="#2c5066"/>
+    <path d="M-32-1L13-3-40 60-58 65-43 21Z" fill="url(#shade)"/>
+    <path d="M11 1L60 25 72 63 55 64 46 36 29 29Z" fill="#17334e"/>
+    <path d="M26-8L69 21 76 56 62 28 39 17ZM-49 67L0 20-20 35Z" fill="#ffbd54"/>
+    <path d="M-68 63L-36 69-41 80-72 74ZM55 63L77 59 80 70 56 74Z" fill="#e54723"/>
+    <path d="M-70 68L-38 74M55 69L79 64M-75 88H-24M58 86H101" stroke="#ffbe4b" stroke-width="3"/>
+    <path d="M-51 80L-42 81M-57 83L-47 85M77 75L84 71M80 79L88 75" stroke="#fcf1b8" stroke-width="2"/>
+  </g>
+  <g transform="translate(260 139)">
+    <path d="M-39 9L-33-85-14-108 22-111 43-94 38-69 42 4 18 16Z" fill="#121931" stroke="#11182f" stroke-width="5"/>
+    <path d="M-39 6L-29-79-16-105 19-107 39-87 37-45 39-4 18 7Z" fill="url(#twill)"/>
+    <path d="M26-91L39-81 38-7 25 2 21-68 4-94Z" fill="#ffda79"/>
+    <path d="M29-71L20-62 39-35 40-10 30-13Z" fill="#a95a39"/>
+    <path d="M-38-1L-34-54-17-61-6-26 21-31 18-4Z" fill="url(#shade)"/>
+    <path d="M-37-15L18-13 39-19 40-8 18-1-39-4Z" fill="#141b35"/>
+    <path d="M6-15H25V-3H6Z" fill="#f0962b"/><path d="M11-11H21V-7H11Z" fill="#14203a"/>
+    <path d="M-32-81L-26-102 25-118 42-99 45-82 21-73 1-86Z" fill="#aa2831" stroke="#161930" stroke-width="4"/>
+    <path d="M-32-99L27-114 44-94 19-85Z" fill="#ef4824"/>
+    <path d="M-26-101L27-116 40-103 27-106 5-96Z" fill="#ffae35"/>
+    <path d="M18-84L42-94 38-81 22-68 47-56 37-53 36-45 15-68Z" fill="#ef4926"/>
+    <path d="M27-86L41-92M16-88L1-93" stroke="#ffb543" stroke-width="2"/>
+    <path d="M-37-68L-29-87-2-82 14-61Z" fill="#fdb939"/>
+  </g>
+  <!-- Throwing arm printed in two sections. -->
+  <g transform="translate(362 30)">
+    <path d="M-17-1Q-14-24 9-20L58-14Q79 3 56 15L7 20Q-13 20-17-1Z" fill="url(#twill)" stroke="#11172f" stroke-width="4"/>
+    <path d="M-12-14Q-4-24 19-18L59-13 60-9 19-12 3-17Z" fill="#ffd06e"/>
+    <path d="M13 19L18-2 55 14Z" fill="url(#cuff)"/>
+    <circle r="13.5" fill="#152a49" stroke="#fcb543" stroke-width="2"/>
+    <path d="M0-11L2-2 9 0 2 2 0 11-2 2-9 0-2-2Z" fill="#fff2af"/>
+  </g>
+  <g transform="translate(362 85)">
+    <path d="M-11 4Q-18-9-5-14L55-11 59 13 4 15Z" fill="url(#twill)" stroke="#141b36" stroke-width="4"/>
+    <path d="M-5-14L54-13 56-6 15-8Z" fill="#ffbd49"/>
+    <path d="M-6 6L42-1 41 11 4 14Z" fill="url(#shade)"/>
+    <path d="M42-13L57-15 59 13 45 14Z" fill="#ed4224" stroke="#121831" stroke-width="3"/>
+    <path d="M53-13L55 12" stroke="#ffb842" stroke-width="3"/>
+  </g>
+  <g transform="translate(466 31)">
+    <path d="M-5-9L10-17Q19-20 19-13L32-12Q39-8 33-4L24-2Q31 8 11 10L-4 8Z" fill="#f9873a" stroke="#34192d" stroke-width="2.6"/>
+    <path d="M-2-8L11-16 17-16 11-11 33-12 23-8 8-7Z" fill="#ffd06a"/>
+    <path d="M13 1L27-3M16 5L23 3" stroke="#aa3428" stroke-width="2"/>
+  </g>
+  <g transform="translate(466 85)">
+    <path d="M-6-9L11-16Q20-20 18-13L10-9 33-11Q40-9 36-6L22-4 38-3Q42 2 34 2L27 3 32 7 11 10-5 7Z" fill="#f88339" stroke="#361b2d" stroke-width="2.5"/>
+    <path d="M-5-7L13-17 9-10 35-11 16-6Z" fill="#ffc969"/>
+    <path d="M14 0L28-4M19 4L27 3" stroke="#a6332c" stroke-width="1.9"/>
+  </g>
+  <!-- Noor's shawl. -->
+  <g transform="translate(428 142)">
+    <path d="M-39 9L-22-7 27-5 45 23 60 111 46 181-56 198-70 114-64 32Z" fill="#95233b" stroke="#13172b" stroke-width="5"/>
+    <path d="M-38 5L27-8 43 17 50 54 16 126-39 70-62 64-64 36Z" fill="#d93c25"/>
+    <path d="M-23-7L32-10 48 49 36 97-22 46-44 28Z" fill="#286878" stroke="#121b34" stroke-width="3"/>
+    <path d="M-16-3L30 0 24 29 43 18 39 53 5 16-14 24Z" fill="#68c5af"/>
+    <path d="M-51 28L-34 13 45 81 31 100Z" fill="url(#weave)"/>
+    <path d="M-57 50L-32 35 16 71 28 165-65 176Z" fill="url(#shade)"/>
+    <path d="M-42 31Q-79 49-48 121L-11 160 14 126-18 96-6 53Z" fill="#962239" stroke="#1b1833" stroke-width="4"/>
+    <path d="M-55 88Q-69 28-33 34L-13 44-37 43-46 53Z" fill="#fd762f"/>
+    <path d="M-48 94L-19 86-10 109 23 125 15 144-33 132Z" fill="#bf382a"/>
+    <path d="M-35 140L-48 123-25 111-4 121-16 131Z" fill="url(#weave)"/>
+  </g>
+  <g transform="translate(545 190)">
+    <path d="M-35 15L-12-7 23-6 40 18 39 144-48 143Z" fill="#ffb636" stroke="#151831" stroke-width="4"/>
+    <path d="M-40 20L-20 12 11 51-1 102-49 103Z" fill="#e45825"/>
+    <path d="M-44 37L-12 51 23 44 33 87-51 105Z" fill="url(#shade)"/>
+    <path d="M-27-8L27-8 34 7 17 17-31 8Z" fill="#216473" stroke="#151f39" stroke-width="3"/>
+    <path d="M-23 1L18 10 29 3" stroke="#6bd0b7" stroke-width="4" fill="none"/>
+    <path d="M-16 15L-24 68 18 70 22 21 30 22 33 145-45 146-51 61-40 72-23 13Z" fill="#155167"/>
+    <circle cx="-22" cy="67" r="4" fill="#ffbc49"/>
+  </g>
+</g>
+<g transform="translate(572 58) rotate(90)">
+    <circle r="44" fill="none" stroke="#151b32" stroke-width="15"/>
+    <circle r="44" fill="none" stroke="#ef4322" stroke-width="10"/>
+    <circle r="48" fill="none" stroke="#ffad38" stroke-width="2.8"/>
+    <use xlink:href="#spoke"/><use xlink:href="#spoke" transform="rotate(60)"/>
+    <use xlink:href="#spoke" transform="rotate(120)"/><use xlink:href="#spoke" transform="rotate(180)"/>
+    <use xlink:href="#spoke" transform="rotate(240)"/><use xlink:href="#spoke" transform="rotate(300)"/>
+    <circle r="17" fill="#141934"/><circle r="12" fill="#f04b24"/><circle r="8" fill="#ffbc46"/>
+    <path d="M-4 6L4-6" stroke="#141832" stroke-width="4"/>
+    <circle cy="-43" r="9" fill="#14213b"/><circle cy="-43" r="6.7" fill="#ffd364"/>
+  </g>
+  <g transform="translate(21 153)">
+    <path d="M-15 7Q-22-16 1-17L49-15Q71-7 61 12L47 16 0 17Z" fill="#f57823" stroke="#141a33" stroke-width="4"/>
+    <path d="M-13-4Q-3-23 24-14L56-10 47 6 2 9Z" fill="#ffbe48"/>
+    <path d="M-13-4Q-10-15 4-16L30-14 3-9Z" fill="#fff0a0"/>
+    <path d="M-13-2L23 7 51 1 50 14 4 17Z" fill="url(#shade)"/>
+    <path d="M31-13L36 13M38-13L43 10" stroke="#de4222" stroke-width="2.4"/>
+  </g>
+  <g transform="translate(117 153)">
+    <path d="M-12-8L-5-14 55-15 57 12 5 16Q-19 16-12-8Z" fill="#ff8426" stroke="#141933" stroke-width="4"/>
+    <path d="M-9-6L-4-13 45-14 41 3 17 10Z" fill="#ffca56"/>
+    <path d="M-4 14L39 0 40 10 4 15Z" fill="url(#shade)"/>
+    <path d="M41-16L58-14 58 11 40 15Z" fill="#338985" stroke="#141733" stroke-width="3"/>
+    <path d="M52-13L51 10" stroke="#80e0bf" stroke-width="2"/>
+  </g>
+</svg>

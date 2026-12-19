@@ -30,7 +30,7 @@ import tempfile
 import time
 
 from . import compiled, interpreted
-from .starters import FLIGHT, HOOKS, starter
+from .starters import JOBS, HOOKS, starter
 
 __all__ = ["LANGUAGES", "starter", "run", "session"]
 
@@ -113,7 +113,7 @@ def _validate(value, kind):
 def _check_calls(calls, level, inherited=False):
     if not 0 <= level < len(HOOKS):
         raise ValueError("Unknown stage.")
-    first = FLIGHT if level >= FLIGHT else 0
+    first = level - level % JOBS
     available = {name: kinds for name, _, kinds, _ in HOOKS[first:level + 1]}
     if inherited:
         available['clean'] = 'v'
@@ -256,7 +256,7 @@ class _Session:
             if self.single:
                 names = {name for name, _ in calls}
             else:
-                first = FLIGHT if self.level >= FLIGHT else 0
+                first = self.level - self.level % JOBS
                 names = {hook[0] for hook in HOOKS[first:self.level + 1]}
                 if self.inherited:
                     names.add('clean')

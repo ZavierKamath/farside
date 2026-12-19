@@ -1,6 +1,6 @@
 # Far Side
 
-Zavier is nine. He lives on the Moon and has never seen a lake. In **The Long Night**, you write the software for his town's telescope. In **Above the Lake**, your code flies a balloon on the planet he found.
+Zavier is nine. He lives on the Moon and has never seen a lake. In **The Long Night**, you write the software for his town's telescope. In **Above the Lake**, your code flies a balloon on the planet he found. In **The Way Home**, you bring its photograph back to the Moon. In **The First Skip**, you help the town make a lake.
 
 ![Zavier at the telescope during the lunar night](night/observatory.jpg)
 
@@ -20,7 +20,7 @@ Drag the telescope toward a star or tap the star. The bird lifts its wing and pr
 
 Press **Run** before you edit anything. The starter code averages all seven readings and gets 56. Two of those readings are much too bright because radiation hit the camera. In the warm-up, edit `clean` to leave out readings of 90 or more. In the full observation you'll have to spot smaller errors too.
 
-Open **Rules & example** in either chapter to see what each argument means and what to return. Each job and warm-up has a diagram that walks through a specific input. **Example ↓** jumps to a worked call. **Rules ↑** takes you back. If you get stuck after a run, open **Hint** for help choosing an approach.
+Open **Rules & example** in any chapter to see what each argument means and what to return. Each job and warm-up has a diagram that walks through a specific input. **Example ↓** jumps to a worked call. **Rules ↑** takes you back. If you get stuck after a run, open **Hint** for help choosing an approach.
 
 There are seven observations and five optional warm-ups. Each observation adds a function to your project and checks the earlier ones. By dawn you'll be deciding which photos to take with a few minutes of telescope time to spare, knowing that a flare could ruin any one of them.
 
@@ -31,11 +31,11 @@ There are seven observations and five optional warm-ups. Each observation adds a
 - Use **+** for another file, or open the folder under **Project** in your own editor. **Hide editor** runs your project whenever you save externally. **Show editor** brings it back. Ctrl + Shift + E toggles between the two. Leave Output open to see new prints and errors on each save. To check the full observation in a terminal, use `python3 Far-Side.pyz --check py`.
 - Each language has its own project. To move your work, copy `~/FarSide/Observatory/` including the hidden `.night` folders. Click the chapter title to revisit any unlocked observation. **Project** can restore a file from a working snapshot.
 
-Both local recordings show the earlier artwork. `the-long-night.mp4` runs 5:58 and shows the Python solutions. Jump to 1:09 for the first module, 3:00 for Neovim beside the telescope or 4:21 for the last observation. [Playtest notes](night/REVIEWS.md) record what changed over four rounds.
+The first two local recordings show the earlier artwork. `the-long-night.mp4` runs 5:58 and shows the Python solutions. Jump to 1:09 for the first module, 3:00 for Neovim beside the telescope or 4:21 for the last observation. [Playtest notes](night/REVIEWS.md) record what changed over four rounds.
 
 ## Play Above the Lake
 
-Pick **Above the Lake** on the title screen, or start the same file with:
+Pick **Chapters → Above the Lake** on the title screen, or start the same file with:
 
 ```sh
 python3 Far-Side.pyz --chapter 2
@@ -54,6 +54,32 @@ You can start here. If you finished the Moon in the same language, the new fligh
 F6 moves focus between the code and the controls. After a pass, F6 goes straight to **Continue**, **Next** or **Look**. Press Enter to advance without editing your code. In a narrow window, **Code** jumps to the editor and **Flight** jumps back. **Enlarge** centers the view on the balloon. Drag the view or use the arrows to pan.
 
 The local recording `above-the-lake.mp4` runs 8:28. It shows solutions and the ending. Jump to 1:11 for the first module, 3:47 for the ground scan and external Neovim session, or 5:55 for the final flight. The photograph starts at 8:05.
+
+## Play The Way Home
+
+![The flight recorder beneath a folded light sail](night/relay/sail.jpg)
+
+The recorder is still years away. Its lamp can send the picture ahead. Start with one function, `unroll`, to turn flashes into pixels. Repair the damaged strips of a test picture, then work out which sails can pass the real photograph from one to the next. A fast route for the first strip might leave the last one stranded.
+
+```sh
+python3 Far-Side.pyz --chapter 3
+```
+
+Tap a slip to see its position, version and shade. On the fleet map, tap a numbered contact to see when and where its flash leaves and arrives. Tap a tick to see what has reached the Moon by then. **Replay** starts the crossing over. When all three strips arrive, tap each one to see the shades your code recovered and the route you booked for it.
+
+## Play The First Skip
+
+![The wind-up sandpiper in the sealed lava tube](night/lake/sandpiper.jpg)
+
+Zavier still has the stone Noor gave him. Now there’s room for a lake in a sealed lava tube under the Moon. How much water will stay in it? Write a depth gauge for a wind-up sandpiper, survey the stone floor, find a stretch of water for skipping stones and choose which terraces to flood.
+
+```sh
+python3 Far-Side.pyz --chapter 4
+```
+
+Tap a square to read its coordinates. Tap a water mark to see where the water settles. Try opening a gate by hand, or use the arrow keys to choose a gate and **G** to turn it. Watch the cost and crew counters. **Replay** restores your program’s plan. Hand experiments never edit your code or change your score.
+
+Both chapters have seven jobs, each with an optional warm-up. You can start in either chapter. Each gets a separate project. For example, in Rust, edit `~/FarSide/Observatory/relay/rust/main.rs` or `~/FarSide/Observatory/lake/rust/main.rs`. To check your current full job in the terminal, add `--check rust` to the command for that chapter.
 
 ## Play The Far Lake prototype
 
@@ -84,7 +110,7 @@ Try getting the rovers to launch four flights in a minute. What happens if each 
 
 ## Project status
 
-The Long Night and Above the Lake are the first two full chapters. The Far Lake is the earlier three-chapter sketch of the story. It, the expedition and the launch yard run JavaScript in the browser.
+The portable game has four full chapters, 28 jobs and 26 optional warm-ups. The Far Lake is the earlier three-chapter sketch of the story. It, the expedition and the launch yard run JavaScript in the browser.
 
 - [Direction for the game](DIRECTION.md) records what to keep from The Far Lake. [The original studies](far-side-direction.html) collect the visual references.
 - [Chapter studies](far-side-chapters.html) show seven scripted missions. Unlike the launch yard, they don't run player code.
@@ -92,7 +118,7 @@ The Long Night and Above the Lake are the first two full chapters. The Far Lake 
 
 ## Source files
 
-Build and test both chapters from the repository root:
+Build and test all four chapters from the repository root:
 
 ```sh
 npm ci --prefix film
@@ -103,11 +129,26 @@ python3 Far-Side.pyz --languages
 
 The build uses the checked-in artwork and bundles the editor, fonts and licenses. See [the art notes](night/toy/README.md) for how to change the drawings and print the pieces. Run `python3 night/toy/check.py /tmp/paper-proof` to test the moving parts and switch between chapters.
 
-Language tests skip missing toolchains. `night/test_voice.py` checks the worked calls in both chapters against the game’s scoring rules. After editing the text, rebuild and run `python3 night/check_text.py /tmp/reading-proof` to check the opening, every task, the example shortcuts, the hints and both endings in Chromium. Run `python3 night/check_workspace.py /tmp/workspace-proof` for caret tracking, floating files, save conflicts, Vim and Output in both chapters. The portable file contains no walkthrough solutions. `python3 night/proof.py /tmp/night-proof` tests the package in Chromium and saves screenshots and a video. It needs Playwright with its FFmpeg binary and `chromium` on the path.
+Language tests skip missing toolchains. `night/test_voice.py` checks the worked calls in all four chapters against the game’s scoring rules. After editing the text, rebuild and run `python3 night/check_text.py /tmp/reading-proof` to check the opening, every task, the example shortcuts, the hints and all four endings in Chromium. Run `python3 night/check_workspace.py /tmp/workspace-proof` for caret tracking, floating files, save conflicts, Vim and Output in the first two chapters. The portable file contains no walkthrough solutions. `python3 night/proof.py /tmp/night-proof` tests the package in Chromium and saves screenshots and a video. It needs Playwright with its FFmpeg binary and `chromium` on the path.
 
 To record the film, run `python3 night/record.py`, `python3 night/music.py`, then `python3 night/finish.py`. Besides Chromium, install FFmpeg with libx264, tmux, Neovim, fontconfig and the Python packages playwright, Pillow, pyte, NumPy and SciPy. `python3 night/record.py --proof` tests the edits without encoding. Each reel uses a temporary project with the preceding observations solved. The recorder drives the real editors, renders at 24 fps and writes timing cues for the score. Reels and final renders stay out of Git.
 
 For the flight, run `(cd night && python3 -m flight.proof /tmp/flight-proof)` and `python3 night/check_ui.py /tmp/ui-proof`. `python3 night/check_motion.py` checks the telescope's animation joins. `(cd night && python3 -m flight.check_motion)` checks the flight path and backward seeks. These checks use temporary projects. Record Chapter 2 with `(cd night && python3 -m flight.record --jobs 3)`, `python3 night/flight/music.py`, then `python3 night/finish.py --flight`. The output is `above-the-lake.mp4`.
+
+For the fleet and lake, run `python3 night/check_fields.py /tmp/field-proof`. It tests the packaged game with external saves, alternate plans, focused calls and both endings. To record both playthroughs, choose an output directory on a drive with several gigabytes free. Use `--proof` on the first command for a rehearsal with stills instead of video.
+
+```sh
+python3 night/field_record.py ~/far-reels/record --jobs 3
+python3 night/score.py 3 ~/far-reels/record/3
+python3 night/score.py 4 ~/far-reels/record/4
+python3 night/finish.py --relay ~/far-reels/record/3
+python3 night/finish.py --lake ~/far-reels/record/4
+```
+
+Both films show the Python solutions and the endings. They stay out of Git. Each has nine chapter markers.
+
+- `the-way-home.mp4` (8:43): the Neovim job at 2:51, extracting `image.py` in the job at 3:47, the last delivery at 6:28 and the photograph at 8:16.
+- `the-first-skip.mp4` (8:53): the first module in the job at 1:58, the Neovim job at 2:58, the crew shortage at 6:14 and the gates opening at 8:26.
 
 To rebuild The Far Lake, run `npm ci --prefix film` then `python3 film/build.py`. The artwork is included. The build bundles CodeMirror 5, its Vim keymap, Source Sans 3 and IBM Plex Mono with their licenses. `node film/cases.cjs --test` checks the starting drafts and solutions. `python3 film/check.py` plays offline through all three chapters and checks saving, Vim, timeouts and error recovery. The browser scripts need Python Playwright and `chromium` on the path.
 

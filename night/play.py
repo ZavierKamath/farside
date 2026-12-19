@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Far Side: run your telescope or flight computer locally."""
+"""Far Side: play any of the four chapters locally."""
 
 import argparse
 import json
@@ -8,12 +8,19 @@ import sys
 import threading
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from importlib import import_module
 from pathlib import Path
 
 from engines import LANGUAGES
-from game import Conflict, Project
-from flight import cases as balloon
-from observations import ARGS, HOOKS, PRACTICE, SETS
+from game import CHAPTER_DIRS, Conflict, Project
+
+
+def puzzles(chapter):
+    return import_module(CHAPTER_DIRS[chapter] + ".cases" if chapter != 1 else "observations")
+
+
+def route(chapter):
+    return "/" if chapter == 1 else f"/?chapter={chapter}"
 
 
 def asset(name):
@@ -28,12 +35,7 @@ def make_server(home, port=0, chapter=1):
     projects = {}
     gate = threading.Lock()
     active = threading.Lock()
-    catalog = dict(
-        languages=LANGUAGES, home=str(home), hooks=HOOKS, args=ARGS, sets=SETS, practice=PRACTICE
-    )
-
-    flight_catalog = dict(languages=LANGUAGES, home=str(Path(home) / 'flight'), hooks=balloon.HOOKS,
-                          args=balloon.ARGS, sets=balloon.SETS, practice=balloon.PRACTICE)
+    routes = {route(i) for i in CHAPTER_DIRS}
 
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, *_):
@@ -61,7 +63,7 @@ def make_server(home, port=0, chapter=1):
                 pass
 
         def do_GET(self):
-            if self.path not in ('/', '/?chapter=2') or self.headers.get("Host") != host:
+            if self.path not in routes or self.headers.get("Host") != host:
                 return self.respond(404, {})
             self.respond(200, page)
 
@@ -79,16 +81,29 @@ def make_server(home, port=0, chapter=1):
                     raise ValueError("Invalid request size")
                 q = json.loads(self.rfile.read(length))
                 op = q["op"]
-                flight = q.get('chapter') == 2
+                number = q.get("chapter", 1)
+                if type(number) is not int or number not in CHAPTER_DIRS:
+                    raise ValueError("Unknown chapter")
                 if op == "catalog":
-                    return self.respond(200, flight_catalog if flight else catalog)
+                    data = puzzles(number)
+                    return self.respond(
+                        200,
+                        {
+                            "languages": LANGUAGES,
+                            "home": str(Path(home) / CHAPTER_DIRS[number]),
+                            "hooks": data.HOOKS,
+                            "args": data.ARGS,
+                            "sets": data.SETS,
+                            "practice": data.PRACTICE,
+                        },
+                    )
                 lang = q["lang"]
                 if lang not in LANGUAGES:
                     raise ValueError("Unknown language")
-                project_id = (lang, flight)
+                project_id = (lang, number)
                 with gate:
                     if project_id not in projects:
-                        projects[project_id] = Project(home, lang, flight)
+                        projects[project_id] = Project(home, lang, chapter=number)
                     project = projects[project_id]
                 if op in ("run", "practice"):
                     if not active.acquire(blocking=False):
@@ -107,7 +122,7 @@ def make_server(home, port=0, chapter=1):
 
     server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
     host = "127.0.0.1:" + str(server.server_port)
-    return server, 'http://' + host + ('/?chapter=2#' if chapter == 2 else '/#') + key
+    return server, "http://" + host + route(chapter) + "#" + key
 
 
 def main():
@@ -118,10 +133,18 @@ def main():
         default=Path.home() / "FarSide" / "Observatory",
         help="parent of language workspaces",
     )
-    p.add_argument('--chapter', type=int, choices=(1,2), default=1, help='1: The Long Night, 2: Above the Lake')
+    p.add_argument(
+        "--chapter",
+        type=int,
+        choices=CHAPTER_DIRS,
+        default=1,
+        help="1: The Long Night, 2: Above the Lake, 3: The Way Home, 4: The First Skip",
+    )
     p.add_argument("--port", type=int, default=0)
     p.add_argument("--no-browser", action="store_true")
-    p.add_argument("--check", choices=LANGUAGES, help="test your code on the current full job, including earlier jobs")
+    p.add_argument(
+        "--check", choices=LANGUAGES, help="test your code on the current full job, including earlier jobs"
+    )
     p.add_argument("--languages", action="store_true", help="check for compilers and interpreters")
     args = p.parse_args()
     home = args.home.expanduser().resolve()
@@ -130,10 +153,10 @@ def main():
             print(f"{name:<12} {info['name']:<15} {'ready' if info['available'] else info['requires']}")
         return
     if args.check:
-        project = Project(home, args.check, args.chapter == 2)
+        project = Project(home, args.check, chapter=args.chapter)
         info = project.info()
         out = project.act({"op": "run", "rev": info["rev"]})
-        names = balloon.HOOKS if args.chapter == 2 else HOOKS
+        names = puzzles(args.chapter).HOOKS
         log = out.get("log") or ""
         # A run error already ends with the output tail. Print it once.
         if log and not (out.get("error") and out["error"].endswith(log.strip())):
@@ -150,16 +173,26 @@ def main():
         print(f"{names[out['level']]}({call}) → {out['answer']}")
         if not out["pass"]:
             if out["level"] != info["level"]:
-                print(f"Your {names[out['level']]} passed before and fails now. "
-                      "Each run checks earlier jobs too. Fix this call first.")
+                print(
+                    f"Your {names[out['level']]} passed before and fails now. "
+                    "Each run checks earlier jobs too. Fix this call first."
+                )
             if out.get("detail"):
                 print(out["detail"])
             if out.get("preview"):
                 print(f"The flight still ran on that reading and lost {out['loss']} light.")
             if "score" in test:
                 # As in the game, don't give away a plan when the player runs a check.
-                units = {"route": "Fewest pulses", "pilot": "Most light guaranteed",
-                         "survey": "Most light", "watch": "Most value after a flare"}
+                units = {
+                    "route": "Fewest pulses",
+                    "pilot": "Most light guaranteed",
+                    "survey": "Most light",
+                    "watch": "Most value after a flare",
+                    "reserve": "Fewest contacts",
+                    "deliver": "Best [last arrival, contacts]",
+                    "terrace": "Most squares",
+                    "garden": "Most squares",
+                }
                 label = units.get(names[out["level"]], "Best value")
                 print(f"{label}: {test['score']}")
             else:
@@ -168,11 +201,8 @@ def main():
         print(out["checked"], "checks passed.")
         return
     server, url = make_server(home, args.port, args.chapter)
-    if args.chapter == 2:
-        home = home / 'flight'
-    print(
-        f"Far Side\n{url}\nProjects: {home}\nRun only code you trust. Ctrl+C stops the game.", flush=True
-    )
+    home = home / CHAPTER_DIRS[args.chapter]
+    print(f"Far Side\n{url}\nProjects: {home}\nRun only code you trust. Ctrl+C stops the game.", flush=True)
     if not args.no_browser:
         webbrowser.open(url)
     try:

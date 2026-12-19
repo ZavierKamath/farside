@@ -1,0 +1,25 @@
+#message.submittedPlan::before {
+  content: "From your code: ";
+  font-weight: 700;
+}
+dialog button[data-book] {
+  display: block;
+  width: 100%;
+  text-align: left;
+  margin-block: 0.35em;
+}
+body:is([data-chapter="3"], [data-chapter="4"]) #sky {
+  aspect-ratio: 1.48;
+}
+body:not(.cabinet):is([data-chapter="3"], [data-chapter="4"]) #view #sky {
+  width: min(100cqw, 148cqh);
+}
+@media (max-width: 720px) {
+  body:is([data-chapter="3"], [data-chapter="4"]):not(.external) main #bench,
+  body:is([data-chapter="3"], [data-chapter="4"]):not(.external) main #bench:has(#log:not([hidden])) {
+    grid-template-rows: 67.57vw auto auto auto auto minmax(18em, 1fr) auto auto;
+  }
+  body:is([data-chapter="3"], [data-chapter="4"]).external main #bench {
+    grid-template-rows: 67.57vw auto auto auto minmax(min-content, 1fr) auto;
+  }
+}

@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="540" viewBox="0 0 960 540" stroke-linejoin="round">
+ <defs>
+  <pattern id="foilgrain" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(37)"><path stroke="#fff7b8" stroke-width="1.6" d="M1 0V5"/></pattern>
+  <pattern id="dots" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(30)"><circle cx="2" cy="2" r="1.16" fill="#411e38"/></pattern>
+  <pattern id="lay" width="19" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(9)">
+   <path d="M0 1H19M0 4H19" stroke="#ff6d29" stroke-width="2"/>
+   <path d="M0 6H19" stroke="#9c1e30" stroke-width="1.5"/>
+  </pattern>
+  <linearGradient id="silk" x2=".46" y2=".67"><stop stop-color="#fff9be"/><stop offset=".52" stop-color="#ffce52"/><stop offset=".82" stop-color="#ff8727"/><stop offset="1" stop-color="#d93829"/></linearGradient>
+  <linearGradient id="pearl" x1=".13" y1=".22" x2=".89" y2=".78"><stop stop-color="#fff8bb"/><stop offset=".32" stop-color="#f9d18a"/><stop offset="1" stop-color="#ba724e"/></linearGradient>
+  <linearGradient id="rock" x2=".7" y2="1"><stop stop-color="#44879a"/><stop offset=".58" stop-color="#213e67"/><stop offset="1" stop-color="#121b38"/></linearGradient>
+  <linearGradient id="reel" x2="1" y2="0"><stop stop-color="#621c38"/><stop offset=".3" stop-color="#d5231e"/><stop offset=".6" stop-color="#ff6325"/><stop offset=".87" stop-color="#cd2529"/><stop offset="1" stop-color="#851934"/></linearGradient>
+  <g id="crater">
+    <ellipse rx="17" ry="14" fill="#c9835b"/>
+    <path d="M-17 0Q-1 17 17-3Q17 11 4 14T-17 0" fill="#fff2ab"/>
+    <ellipse cy="-2" rx="12" ry="8" fill="#e3ad74"/>
+  </g>
+  <g id="gem">
+    <path d="M0-6L2-2 6 0 2 2 0 6-2 2-6 0-2-2Z" fill="#ffed9a"/>
+    <circle r="1.8" fill="#b64228"/>
+  </g>
+  <g id="cap">
+    <path d="M-55-7L-42-17H44L55-8 54 5Q10 20-55 6Z" fill="#101c35" stroke="#070f24" stroke-width="3"/>
+    <path d="M-54-7Q4 6 55-8L54 3Q2 18-54 4Z" fill="#209298"/>
+    <path d="M-54-7Q4 6 55-8L55-4Q2 10-54-3Z" fill="#ffd475"/>
+    <path d="M-52 2Q7 15 52 1" fill="none" stroke="#ffcb5f" stroke-width="3.2" stroke-dasharray="1.8 3"/>
+    <ellipse cy="-9" rx="54" ry="9" fill="#ee8833"/>
+    <ellipse cy="-10" rx="51" ry="7" fill="#ffdc81"/>
+    <ellipse cy="-10" rx="33" ry="4.5" fill="#802630"/>
+    <path d="M-13-19V-10Q-2-3 14-10V-19Z" fill="#25516c"/>
+    <ellipse cy="-19" rx="14" ry="3" fill="#fa9340"/>
+    <ellipse cy="-19" rx="8" ry="2" fill="#261a36"/>
+    <path d="M-7-16V-9" stroke="#ffde71" stroke-width="3"/>
+  </g>
+ </defs>
+ <!-- One quadrant. Each silvered gore reverses across the graphite booms. -->
+ <clipPath id="edge"><path d="M-2-2H226Q91 56-2 172Z"/></clipPath>
+ <g id="foil" clip-path="url(#edge)">
+  <path d="M0 0H223Q89 55 0 168Z" fill="url(#silk)" stroke="#ffed94" stroke-width="2.5"/>
+  <path d="M3 2L222 0 131 30 143 23 54 42 95 40 9 92Z" fill="#fff8bc"/>
+  <path d="M4 6L220 1 100 15 144 13 53 34Z" fill="#ffdc52"/>
+  <path d="M4 5L142 43 67 54 115 54 12 91Z" fill="#ffb025"/>
+  <path d="M5 7L79 81 67 67 3 163Z" fill="#ffed8b"/>
+  <path d="M5 11L34 71 18 89 4 157Z" fill="#fffbd0"/>
+  <path d="M2 166L20 94 25 108 56 65 42 95 82 64 133 57 89 81 94 70 70 88 79 85Z" fill="#f76b27"/>
+  <path d="M5 157L8 124 27 95 20 118 61 80Z" fill="url(#foilgrain)"/>
+  <path d="M222 1L129 31 153 17 90 38 123 34 65 55 140 43 106 57Z" fill="#fd7924"/>
+  <path d="M88 54L100 43 129 35 120 37 213 3 175 19 134 35 164 27Z" fill="url(#foilgrain)"/>
+  <path d="M2 164Q76 50 219 2Q91 56 2 164Z" fill="#bf3024"/>
+  <path d="M3 6L145 38M3 5L84 75M4 6L46 112M2 5L20 142M5 5L183 19M3 51L61 1M3 101L121 1M13 125L171 4" fill="none" stroke="#b74829" stroke-width="1" opacity=".85"/>
+  <path d="M1 160Q77 48 219 2M5 4L206 2M3 4V158" stroke="#ffef98" stroke-width="1.4" stroke-dasharray="4 2.5" fill="none"/>
+  <path d="M1 166Q90 54 223 1" stroke="#fff7b4" stroke-width="2" fill="none"/>
+  <path d="M2 4L93 22 66 24 70 35 44 33 36 53 25 50 14 79Z" fill="#e35123"/>
+  <path d="M2 2L84 20 41 21 60 31 31 26 35 47 20 35 14 64Z" fill="#163553"/>
+  <use href="#gem" x="20" y="21"/><circle cx="36" cy="17" r="2" fill="#ffce48"/>
+  <path d="M1 0H223L201 4 124 3 0 5V166" fill="#673039"/>
+  <path d="M1 1H223M1 0V165" fill="none" stroke="#fffbc8" stroke-width="2"/>
+ </g>
+ <g id="moon">
+  <circle r="101" fill="url(#pearl)" stroke="#fff9d4" stroke-width="2"/>
+  <path d="M-83-48L-55-55-44-72-16-76-9-88 14-84 25-53 19-39 38-22 18-4 0-8-15 11-19 32-47 43-46 19-60 6-77 4-86-25-74-39Z" fill="#eabb79"/>
+  <path d="M-94 15L-57 28-64 51-45 72-59 74-84 52ZM-76-57L-62-66-42-67-34-73-23-72-36-60-65-62ZM-36-33L-20-42-28-28-54-22ZM-36 8L-7-1-14 15Z" fill="#ffea9e"/>
+  <use href="#crater" transform="translate(-44 -41) rotate(-32) scale(.82)"/>
+  <use href="#crater" transform="translate(-21 -20) scale(.39)"/>
+  <use href="#crater" transform="translate(-13 -72) scale(.66 .46)"/>
+  <use href="#crater" transform="translate(-79 11) rotate(17) scale(.55 .86)"/>
+  <use href="#crater" transform="translate(-41 44) scale(1.1)"/>
+  <use href="#crater" transform="translate(-60 22) scale(.41)"/>
+  <use href="#crater" transform="translate(-67 39) scale(.34)"/>
+  <path d="M-48 89Q65 40 21-99A101 101 0 1 1-48 89Z" fill="url(#rock)"/>
+  <path d="M-49 89Q66 26 21-99L24-80 31-68 27-53 39-47 30-31 36-19 21-5 19 16 9 23 15 27 6 38-8 45-7 55-26 69-24 73Z" fill="#638e98"/>
+  <path d="M-36 92Q66 58 48-83L70-69Q104 21 27 86Z" fill="url(#dots)" opacity=".6"/>
+  <path d="M-97 29Q-116-59-24-97M-49 88L-20 71-18 62 2 45 9 34" fill="none" stroke="#fffbd8" stroke-width="3.4"/>
+  <path d="M-68 68A95 95 0 1 1-50 81" stroke="#ffdf88" stroke-width="1.6" stroke-dasharray="4 3" fill="none"/>
+  <path d="M0 69L4 51 14 48 36 52 32 62 51 57 58 67 30 86 17 81Z" fill="#193058"/>
+  <path d="M-7 73L13 58 28 65 38 58 54 62M8 67L13 72 29 72 42 62" fill="none" stroke="#ffb135" stroke-width="2.6" stroke-dasharray="3.5 3"/>
+ </g>
+ <g id="spool">
+  <use href="#cap" y="57"/>
+  <path d="M-47-52Q-41-10-47 50Q-8 63 47 49L45-51Z" fill="url(#reel)" stroke="#722235" stroke-width="2"/>
+  <path d="M-46-52L45-44 44 22 46 38-47 47Z" fill="url(#lay)"/>
+  <path fill="url(#dots)" opacity=".72" d="M-44-51L-16-46-20-26-33 11-24 48-46 49ZM31-45L42-45 46 47 37 49Z"/>
+  <path d="M-45-45L42-31M-44-34L45-17M-44-24L45-10M-44-2L45 14M-46 8L46 26M-45 15L46 35M-46 18L44 41M-45 46L46 29M-44 29L45 12M-45 23L45 8M-45-15L43-32M-44-27L42-41" stroke="#f03b20" stroke-width="2"/>
+  <path d="M-39-34L20-23M-43-28L32-14M-12-15L44-5M-25 0L32 10M-42 19L39 31M-38 17L5 25M-14 43L42 32M-40-1L45-25" stroke="#ff9939" stroke-width="1.5"/>
+  <path d="M-46 38L44 11M-45 35L45 8M-45 30L45 5M-44-7L45 16" stroke="#ffcf47" stroke-width="1.8"/>
+  <use href="#cap" y="-54"/>
+ </g>
+ <g id="shuttle">
+  <path d="M-71 0L-47-10-33-16 37-15 72 0 38 13-39 15Z" fill="#211a34" stroke="#ffb539" stroke-width="2"/>
+  <path d="M-67 0L-33-13 37-13 69 0 31-7-31-7Z" fill="#ffdc75"/>
+  <path d="M-67 0L-31 10 38 8 69 0 36 12-34 14Z" fill="#bc3f2b"/>
+  <path d="M-44 0H42" stroke="#e24a27" stroke-width="8" stroke-dasharray="3 1"/>
+  <use href="#gem" x="-49"/><use href="#gem" x="49"/>
+ </g>
+</svg>

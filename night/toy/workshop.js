@@ -61,6 +61,7 @@ const workshop = (() => {
   function clear() {
     acquired = -100;
     drawFlight.reset();
+    fieldStage.reset();
     q("#probe").textContent = "";
     drag = null;
     dragged = false;
@@ -163,7 +164,7 @@ const workshop = (() => {
     const lens = world();
     lens.addEventListener("pointerdown", (e) => {
       dragged = false;
-      if (flight || busy || e.button || !items.length || point(e) !== "scope") return;
+      if (field || flight || busy || e.button || !items.length || point(e) !== "scope") return;
       drag = { id: e.pointerId, x: e.clientX, y: e.clientY };
       lens.setPointerCapture(e.pointerId);
     });
@@ -171,6 +172,10 @@ const workshop = (() => {
     lens.addEventListener(
       "click",
       (e) => {
+        if (field) {
+          if (fieldStage.pick(e, tone)) e.stopImmediatePropagation();
+          return;
+        }
         if (flight) {
           const target = drawFlight.hit(e);
           if (target != null) {
@@ -211,6 +216,10 @@ const workshop = (() => {
     lens.addEventListener(
       "pointermove",
       (e) => {
+        if (field) {
+          lens.style.cursor = fieldStage.hit(e) === -1 ? "zoom-in" : "pointer";
+          return;
+        }
         if (flight || !view) return;
         const pick = point(e);
         hover = (e.clientX / innerWidth - 0.5) * 2;
@@ -241,6 +250,7 @@ const workshop = (() => {
     );
     lens.addEventListener("pointerleave", () => (hover = 0));
     lens.addEventListener("keydown", (e) => {
+      if (field) return fieldStage.key(e, tone);
       if (flight) {
         const g = drawFlight.grid;
         if (!g || e.defaultPrevented) return;
@@ -256,7 +266,8 @@ const workshop = (() => {
       choose((index + (e.key === "ArrowLeft" ? (index < 0 ? 0 : -1) : 1) + items.length) % items.length);
     });
     q("#replay").addEventListener("click", () => {
-      if (!flight) replay();
+      if (field) fieldStage.reset();
+      else if (!flight) replay();
     });
     fits.addEventListener("change", layout);
     window.addEventListener("resize", () => {
@@ -297,7 +308,7 @@ const workshop = (() => {
     oldInfo = "";
     document.body.classList.add("workshop");
     layout();
-    if (flight) {
+    if (flight || field) {
       q("#inspect").hidden = q("#brief").hidden = false;
       world().width = 1200;
       world().height = 960;
@@ -346,7 +357,7 @@ const workshop = (() => {
         )
         .join("");
     }
-    if (!flight) q("#replay").hidden = !(r || !q("#error").hidden);
+    if (!flight && !field) q("#replay").hidden = !(r || !q("#error").hidden);
     dialogue();
   }
   function cues(a) {
@@ -607,7 +618,12 @@ const workshop = (() => {
     const progress = r?.flight
       ? smooth((t - epoch) / max(1, r.flight.commands?.length || r.problem.args[1]?.length || 1))
       : 0;
-    paperSky(c, art, w, h, reduce.matches ? 0 : t, job, false, s.offsetLeft + s.clientWidth / 2, progress);
+    const focusX = s.offsetLeft + s.clientWidth / 2;
+    if (field) {
+      c.fillStyle = "#10182a";
+      c.fillRect(0, 0, w, h);
+      fieldStage.theatre().sky(c, reduce.matches ? 0 : t, art, w, h, job, focusX);
+    } else paperSky(c, art, w, h, reduce.matches ? 0 : t, job, false, focusX, progress);
     if (win && !reduce.matches && t - arrival < 1.65) {
       const dest = q("#routeLights").children[stage()]?.getBoundingClientRect();
       celebration(

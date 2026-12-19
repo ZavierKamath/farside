@@ -8,7 +8,8 @@ from pathlib import Path
 
 import observations as moon
 from flight import cases as flight
-
+from lake import cases as lake
+from relay import cases as relay
 
 ROOT = Path(__file__).parent
 EXAMPLE = re.compile(r"`(\w+)\(([^`\n]*)\)` returns `([^`\n]+)`")
@@ -54,7 +55,12 @@ def observation(level, args, warmup):
 
 class Instructions(unittest.TestCase):
     def test_every_task_has_a_working_example(self):
-        for directory, chapter in [(ROOT, moon), (ROOT / "flight", flight)]:
+        for directory, chapter in [
+            (ROOT, moon),
+            (ROOT / "flight", flight),
+            (ROOT / "relay", relay),
+            (ROOT / "lake", lake),
+        ]:
             voice = json.loads((directory / "voice.json").read_text())
             self.assertEqual(len(voice["levels"]), len(chapter.HOOKS))
             self.assertEqual(set(map(int, voice["practice"])), set(chapter.PRACTICE))
@@ -69,15 +75,21 @@ class Instructions(unittest.TestCase):
                             self.assertTrue(page[field].strip())
                             self.assertEqual(page[field].count("`") % 2, 0, field)
                         examples = EXAMPLE.findall(page["rules"])
-                        self.assertEqual(
-                            len(examples), page["rules"].count(")` returns")
-                        )
+                        self.assertEqual(len(examples), page["rules"].count(")` returns"))
                         self.assertIn(chapter.HOOKS[level], [ex[0] for ex in examples])
+                        if chapter in (lake, relay):
+                            first = chapter.PRACTICE[level] if warmup else chapter.SETS[level][0]
+                            self.assertEqual(examples[0][0], chapter.HOOKS[level])
+                            self.assertEqual(ast.literal_eval("[" + examples[0][1] + "]"), first["args"])
                         for name, arguments, result in examples:
                             args = ast.literal_eval("[" + arguments + "]")
                             value = ast.literal_eval(result)
                             i = chapter.HOOKS.index(name)
                             self.assertEqual(len(args), len(chapter.ARGS[i].split()))
+                            if chapter in (lake, relay):
+                                case = chapter.make_case(i, args, warmup)
+                                self.assertTrue(chapter.verdict(i, case, value), (name, args, value))
+                                continue
                             case = (
                                 flight._case(i, args)
                                 if chapter is flight

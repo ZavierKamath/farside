@@ -98,8 +98,8 @@ def check(out):
             page.set_default_timeout(7000)
             page.on("pageerror", lambda e: errors.append(str(e)))
             ev = page.evaluate
-            for number in [1, 2]:
-                page.goto(url if number == 1 else url.replace("/#", "/?chapter=2#"))
+            for number in range(1,5):
+                page.goto(url if number == 1 else url.replace("/#", f"/?chapter={number}#"))
                 ev("ready")
                 ev("document.fonts.ready")
                 for w, h in SIZES:
@@ -155,7 +155,7 @@ def check(out):
     (out / "layout.json").write_text(json.dumps(measurements, indent=2))
     if errors:
         raise AssertionError(errors)
-    print(f"Checked both openings, all tasks and examples at {len(SIZES)} sizes.")
+    print(f"Checked four openings, all tasks and examples at {len(SIZES)} sizes.")
 
 
 if __name__ == "__main__":
