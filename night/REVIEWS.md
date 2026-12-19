@@ -61,7 +61,7 @@ The telescope used to jump when a scan restarted. Smoothing the turn fixed the s
 
 The [FAA Balloon Flying Handbook, chapter 7](https://www.faa.gov/regulations_policies/handbooks_manuals/aviation/Balloon_Flying_Handbook_FAA-H-8083-11B/bfh_chapter_7.pdf) describes the delay between a burn and a climb. The game compresses that delay. The burner lights before the envelope rises. Wind acts on the entered lane, and the hanging camera continues to move after the gust. The trail samples the same path as the balloon. Scrubbing backwards reconstructs the motion rather than restarting a sway loop.
 
-`python3 night/check_motion.py` compares the shaft angle and pixels on both sides of 56 telescope turns. `(cd night && python3 -m flight.check_motion)` checks the balloon's position at each maneuver and compares frames after seeking away and back. These checks catch jumps, not bad acting. That's why the reviews also used video.
+The original telescope check compared the shaft angle and pixels on both sides of 56 turns. In the paper edition, `python3 night/check_motion.py` checks lens alignment and compares frames across 47 transitions, including the bird's glance, the recoil and the passing train. `(cd night && python3 -m flight.check_motion)` checks the balloon's position at each maneuver and compares frames after seeking away and back. These checks catch jumps, not bad acting. That's why the reviews also used video.
 
 ## Reading the instructions without the source code
 

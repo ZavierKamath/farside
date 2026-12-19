@@ -1,0 +1,544 @@
+#probe {
+  position: absolute;
+  overflow: hidden;
+  clip-path: inset(100%);
+  width: 1px;
+  height: 1px;
+}
+body:not(.cabinet) :is(#flip, #signal, #routeLights) {
+  display: none;
+}
+.workshop {
+  --night: #121e32;
+  --rail: #203448;
+  --page: #1c3045;
+  --sun: #ffbe45;
+  --gold: #ffdb8f;
+  --rule: #42576a;
+  --good: #96f5da;
+  --bad: #ffafa0;
+  --dim: #c2bfd9;
+}
+.workshop #sky {
+  aspect-ratio: 5/4;
+}
+.cabinet #sky {
+  touch-action: none;
+}
+.workshop button.primary {
+  border-radius: 12px;
+  box-shadow:
+    inset 0 2px #ffe49a,
+    0 4px #b45d26,
+    0 6px 7px #100f2644;
+  font-size: 1.04em;
+  font-weight: 600;
+  color: #3e2440;
+}
+.workshop button.primary:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px #b45d26;
+}
+.workshop :is(dialog, .fileWindow) {
+  border: 2px solid #696483;
+  border-radius: 18px;
+  box-shadow:
+    0 10px 0 #0c0d2380,
+    0 24px 70px #09051d8c;
+}
+.workshop #story:not(.end) h2 {
+  font-size: clamp(40px, min(5.7vw, 10.5dvh), 130px);
+  font-weight: 600;
+  letter-spacing: -0.04em;
+  color: #ffe29b;
+  text-shadow:
+    0 0.07em #823d41,
+    0 0.105em #301e44,
+    0 0.15em 0.32em #231136;
+}
+.workshop #start select {
+  border-radius: 12px;
+  background-color: #252144e6;
+  border-color: #827291;
+}
+@media (min-width: 721px) {
+  .workshop #story:not(.end) #movie {
+    object-position: 74% 50%;
+  }
+  .workshop #story:not(.end) .shade {
+    background: linear-gradient(90deg, #0e1027ef 0%, #100f2ca1 35%, transparent 62%);
+  }
+  .workshop #story:not(.end) #intro {
+    margin: 0;
+    padding: clamp(48px, 15dvh, 240px) 0 3em 5vw;
+    width: 49vw;
+  }
+  .workshop #story:not(.end) #line {
+    font-size: clamp(18px, min(1.57vw, 3dvh), 33px);
+    line-height: 1.36;
+  }
+  .workshop #story:not(.end) #start {
+    margin-top: 1.6em;
+  }
+}
+@media (max-width: 720px) {
+  .workshop #story:not(.end) #movie {
+    object-position: 89% center;
+  }
+}
+.cabinet {
+  --edge: clamp(20px, 2.6vw, 72px);
+  --rim: clamp(16px, 2vw, 62px);
+  --tablet: min(43vw, 1040px);
+  --space: calc(100vw - var(--tablet) - 2 * var(--rim));
+  --left: min(calc(var(--space) - var(--rim)), 1060px);
+  --middle: calc((100vw - var(--tablet) - var(--rim)) / 2);
+}
+.cabinet.external {
+  --middle: 50vw;
+  --left: min(78vw, 1060px);
+}
+body.cabinet main #bench {
+  display: block;
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  position: relative;
+}
+body.cabinet main #bench #eye,
+body.cabinet main #bench #monitor {
+  display: contents !important;
+}
+body.cabinet main #bench #strip {
+  background: transparent;
+}
+body.cabinet main #bench #strip #zoom {
+  display: none;
+}
+body.cabinet #mission #inspect {
+  background: none;
+  border: none;
+  min-height: 0;
+  flex-shrink: 1;
+}
+body.cabinet #mission #brief {
+  scrollbar-color: #84452f55 transparent;
+}
+body.cabinet #mission :is(#heading, nav) {
+  flex: none;
+}
+body.cabinet #bench:has(#log:not([hidden])) #view {
+  inset: 0;
+  position: absolute;
+  width: 100%;
+  height: 100%;
+}
+body.cabinet main #bench #view {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+  display: block;
+  overflow: hidden;
+  background: #1b1a3a;
+}
+body.cabinet #view #sky {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  aspect-ratio: auto;
+}
+#weather {
+  display: none;
+}
+body.cabinet.flight #weather {
+  display: block;
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+body.cabinet.flight #view #sky {
+  position: absolute;
+  top: max(58px, 8.6dvh);
+  width: min(var(--left), 95dvh);
+  left: calc(var(--middle) - min(var(--left), 95dvh) / 2);
+  height: calc(68.5dvh - max(58px, 8.6dvh));
+  touch-action: manipulation;
+}
+/* Keep the run controls clear of the upper lanes in external-editor mode. */
+body.cabinet.flight.external #view #sky {
+  width: min(var(--left), 95dvh, calc(100vw - 266px));
+  left: min(
+    calc(50vw - min(var(--left), 95dvh) / 2),
+    max(20px, calc(100vw - min(var(--left), 95dvh) - 246px))
+  );
+}
+.cabinet #bench #arguments {
+  display: none;
+}
+body.cabinet main #bench #strip {
+  position: absolute;
+  top: max(8px, 1.5dvh);
+  left: var(--rim);
+  right: var(--rim);
+  padding: 0;
+  min-height: 2.8em;
+  display: flex;
+  flex-wrap: nowrap;
+  margin: 0;
+  gap: 0.48em;
+  border: none;
+  color: #fff4da;
+  text-shadow: 0 2px 5px #110923;
+}
+.cabinet #strip button {
+  color: #ffedd7;
+  font-size: clamp(16px, 1.24vw, 24px);
+  font-weight: 600;
+  border-radius: 14px;
+  text-shadow: inherit;
+}
+.cabinet #strip button:hover {
+  color: white;
+  background: #928bff33;
+}
+.cabinet #strip #chapters {
+  font-size: clamp(21px, 1.68vw, 36px);
+  letter-spacing: -0.025em;
+  padding: 0 0.19em;
+}
+.cabinet #strip #chapters span {
+  display: none;
+}
+.cabinet #strip #chapters svg {
+  width: 0.74em;
+}
+.cabinet #strip #routeLights {
+  gap: 0.17em;
+  margin-right: auto;
+  padding-inline: 0.38em;
+}
+.cabinet #routeLights svg {
+  width: 1.17em;
+  height: 1.17em;
+  stroke: #bcdbdb;
+  fill: #192b46;
+  stroke-width: 1.55;
+}
+.cabinet #routeLights svg.done {
+  fill: #ffbc40;
+  stroke: #ffe893;
+  filter: drop-shadow(0 2px 1px #bc5722);
+}
+.cabinet #routeLights svg.here {
+  stroke: #ffde90;
+  stroke-width: 2.4;
+  fill: #976341;
+}
+.cabinet #strip .space {
+  display: none;
+}
+.cabinet #strip #transport {
+  margin-left: 0;
+}
+.cabinet #strip #codeBack {
+  margin: 0;
+  background: #254054ed;
+  box-shadow:
+    inset 0 1px 0 #807ca4,
+    0 3px #15142c;
+}
+.cabinet #strip #codeBack:hover {
+  background: #444977;
+}
+body.cabinet main #bench #mission {
+  position: absolute;
+  bottom: 2.9dvh;
+  left: calc(var(--middle) - var(--left) / 2);
+  width: var(--left);
+  max-width: none;
+  background: #fff0c9;
+  color: #19253b;
+  padding: clamp(11px, 1.8dvh, 26px) clamp(20px, 1.78vw, 44px) 0.52em;
+  border: 3px solid #fff5db;
+  border-radius: 9px 5px 13px 5px;
+  box-shadow:
+    0 5px #d79a66,
+    0 9px #3f2642,
+    0 13px 28px #0c072258;
+  display: flex;
+  flex-direction: column;
+  height: 27dvh;
+  max-height: 29dvh;
+  overflow: visible;
+}
+.cabinet #mission #heading {
+  margin-bottom: 0.32em;
+  align-items: center;
+}
+.cabinet #mission h1 {
+  font-size: clamp(22px, min(2.08vw, 3.65dvh), 40px);
+  font-weight: 600;
+  color: #15283f;
+  letter-spacing: -0.03em;
+  line-height: 1.14;
+}
+.cabinet #mission button {
+  color: #493453;
+  font-size: clamp(15px, 1.15vw, 20px);
+  font-weight: 600;
+  min-height: 2.02em;
+  border-radius: 10px;
+}
+.cabinet #mission button:focus-visible {
+  outline-color: #914112;
+}
+.cabinet #mission button:hover {
+  background: #b2674325;
+  color: #78371d;
+}
+.cabinet #mission nav {
+  margin: auto -0.55em 0;
+  padding-top: 0.27em;
+  flex-wrap: nowrap;
+  gap: 0.04em;
+}
+.cabinet #mission nav svg {
+  color: inherit;
+}
+.cabinet #mission #skip {
+  font-weight: 400;
+  color: #815337;
+}
+.cabinet #mission #flip {
+  min-height: 1.85em;
+  background: #f1d1a6;
+}
+.cabinet #mission #brief,
+.cabinet #mission #message {
+  color: #253447;
+  font-size: clamp(16px, min(1.39vw, 2.43dvh), 25px);
+  text-wrap: pretty;
+  line-height: 1.27;
+  max-width: none;
+  overflow: auto;
+}
+.cabinet #mission #brief code {
+  color: #923f26;
+  font-size: 0.9em;
+}
+.cabinet #mission #inspect {
+  min-height: 0;
+  display: block;
+  font-weight: 400;
+  padding: 0;
+  overflow: auto;
+  scrollbar-color: #84452f55 transparent;
+}
+.cabinet #mission #message {
+  display: block;
+  overflow: visible;
+}
+.cabinet #mission #inspect:hover {
+  background: transparent;
+}
+.cabinet #mission.landed h1 {
+  color: #176256;
+}
+.cabinet #mission.misread h1 {
+  color: #9f392f;
+}
+.cabinet main #bench #desk {
+  position: absolute;
+  top: 12dvh;
+  bottom: 7dvh;
+  right: var(--rim);
+  width: var(--tablet);
+  height: auto;
+  display: flex;
+  flex-direction: column;
+  border: 3px solid #54727e;
+  border-radius: 13px;
+  background: var(--page);
+  box-shadow:
+    inset 0 1px #a1a2c2,
+    0 0 0 2px #1d183d,
+    0 8px 0 2px #151634,
+    0 20px 48px #0c0a2194;
+  overflow: hidden;
+  --edge: clamp(14px, 1.34vw, 34px);
+}
+body.cabinet.external main #bench #desk {
+  display: contents;
+}
+.cabinet #desk #bar {
+  background: #243c52;
+  border: 0;
+  border-bottom: 1px solid #585078;
+  height: max(3.2em, 6.2dvh);
+  padding-top: 4px;
+  gap: 0.08em;
+}
+.cabinet #desk #bar #tabs button.current {
+  border-radius: 12px 12px 0 0;
+  color: #ffd278;
+  background: var(--night);
+}
+.cabinet #desk #tabs button.current::after {
+  display: none;
+}
+.cabinet #desk #tabs button {
+  font-weight: 400;
+}
+.cabinet #desk #editor {
+  border-radius: 0;
+  flex: 1 1 0;
+  min-height: 0;
+  height: auto;
+  background: var(--night);
+}
+.cabinet #desk #signal {
+  border-top: 1px solid var(--rule);
+  background: #16283c;
+  display: flex;
+  justify-content: start;
+  white-space: normal;
+  overflow: auto;
+  width: 100%;
+  font-weight: 400;
+  flex: none;
+  padding: 0.65em var(--edge);
+  min-height: 2.8em;
+  text-align: left;
+  max-height: 12dvh;
+  border-radius: 0;
+}
+.cabinet #signal #call {
+  color: #9aebe1;
+}
+.cabinet #signal:hover #call {
+  text-decoration: underline;
+}
+.cabinet #desk #error {
+  max-height: 24dvh;
+}
+.cabinet #desk footer {
+  position: static;
+  padding: 0.74em var(--edge) 1em;
+  width: auto;
+  height: auto;
+  min-height: 4.1em;
+  gap: 0.63em;
+  flex: none;
+  background: var(--rail);
+  line-height: 1.25;
+}
+.cabinet #desk footer button.primary {
+  padding-inline: 1.32em;
+}
+.cabinet #desk footer #run {
+  min-width: 5em;
+}
+.cabinet #desk footer:has(#next:not([hidden])) #run {
+  color: #ffeacd;
+  background: #494969;
+  box-shadow: 0 4px #19172c;
+}
+.cabinet #desk footer #next {
+  color: #14293d;
+  background: #89efd5;
+  box-shadow:
+    inset 0 2px #baffef,
+    0 4px #2d867c;
+}
+.cabinet.external #bench #desk #signal {
+  display: none;
+}
+.cabinet.external #bench #desk footer {
+  position: absolute;
+  left: auto;
+  right: var(--rim);
+  top: 12dvh;
+  bottom: auto;
+  min-height: 0;
+  padding: 0;
+  background: transparent;
+  border: none;
+}
+.cabinet.external #bench #desk footer #saveState {
+  display: none;
+}
+.cabinet.external #bench #desk #error {
+  position: absolute;
+  bottom: 35dvh;
+  left: 12%;
+  width: 76%;
+  background: #221630f5;
+  border-radius: 15px;
+}
+body.cabinet main #bench #log {
+  position: absolute;
+  bottom: 2dvh;
+  left: calc(var(--middle) - var(--left) / 2);
+  width: var(--left);
+  max-height: 79dvh;
+  background: #191833fa;
+  border: 2px solid #5f6289;
+  border-radius: 20px;
+  box-shadow:
+    0 8px 0 #0b0c21,
+    0 14px 60px #040421b3;
+  z-index: 3;
+  --edge: 1.35em;
+}
+body.cabinet.external #bench:has(#log:not([hidden])) #desk #error {
+  top: 22dvh;
+  bottom: auto;
+  max-height: 18dvh;
+}
+body.cabinet #bench:has(#log:not([hidden])) #mission {
+  visibility: hidden;
+}
+@media (max-width: 1230px) {
+  .cabinet #strip #output small,
+  .cabinet #desk footer #run small,
+  .cabinet #desk footer #pos {
+    display: none;
+  }
+  .cabinet #mission nav button {
+    padding-inline: 0.44em;
+  }
+  .cabinet #mission nav {
+    margin-inline: -0.44em;
+  }
+  .cabinet #strip #routeLights {
+    gap: 0;
+  }
+  .cabinet #desk #bar {
+    padding-inline: 0.45em;
+  }
+}
+@media (max-height: 680px) {
+  body.cabinet.flight #view #sky {
+    height: calc(65dvh - 58px);
+    width: min(var(--left), 89dvh);
+    left: calc(var(--middle) - min(var(--left), 89dvh) / 2);
+  }
+  body.cabinet main #bench #mission {
+    height: 30dvh;
+    max-height: 31dvh;
+    padding-top: 0.48em;
+  }
+  .cabinet #mission #heading {
+    margin-bottom: 0.12em;
+  }
+  .cabinet #mission nav {
+    margin-top: 0.1em;
+  }
+}

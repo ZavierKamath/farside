@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="540" viewBox="0 0 960 540" stroke-linecap="round" stroke-linejoin="round">
+<defs>
+ <pattern id="screen" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(26)"><circle cx="2" cy="2" r="1" fill="#131a36"/></pattern>
+ <pattern id="woven" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(32)"><path stroke="#fff2b3" stroke-width="1.5" d="M0 0V6M3 0V6"/></pattern>
+ <linearGradient id="night" x2=".63" y2="1"><stop stop-color="#438b99"/><stop offset=".43" stop-color="#1e4b68"/><stop offset=".82" stop-color="#192443"/><stop offset="1" stop-color="#191f39"/></linearGradient>
+ <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#ffcc60"/><stop offset=".2" stop-color="#f06134"/><stop offset=".6" stop-color="#882940"/><stop offset="1" stop-color="#19233d"/></linearGradient>
+ <g id="bolt">
+  <circle cy="2" r="16" fill="#101831" stroke="#ef9431" stroke-width="2"/>
+  <circle cx="1" cy="-1" r="12" fill="#ed622e"/><path d="M-10 4Q-14-10 4-13L11-8Z" fill="#ffd576"/>
+  <path d="M-7 5L9-7" stroke="#231b30" stroke-width="5"/>
+ </g>
+ <path id="line" d="M-45-30Q121-16 88 113C17 254-58 262 106 311"/>
+ <g id="pin"><path fill="#111c38" d="M-15-6H8L12 5H-15Z"/><path fill="#ffce63" d="M-13-5H7L10-2H-13Z"/></g>
+</defs>
+<g id="skyline">
+ <path d="M0 532Q437 300 960 269V540H0Z" fill="url(#sky)" stroke="#fff2a3" stroke-width="6"/>
+ <path d="M468 361Q765 281 987 276L880 285 903 289 767 298 823 297 722 314 751 302Z" fill="#ffec96"/>
+ <path d="M384 432L718 343 678 346 842 310 803 325 960 292V315L886 326 909 315 717 363 742 351Z" fill="#ffb533"/>
+ <path d="M401 465L772 364 716 387 898 345 876 357 960 329V540H381Z" fill="#45223f"/>
+ <path d="M624 409L789 377 916 350 851 369 960 341V378L786 414 834 393Z" fill="url(#screen)"/>
+</g>
+<g id="case">
+ <!-- Copper harness and the big cloth-covered cable. -->
+ <path d="M0 24L395 12 539 176 602 485H0Z" fill="#101932"/>
+ <path d="M143 37L367 15 384 26 160 46Z" fill="#29627b"/>
+ <path d="M144 36L316 20M211 42L361 26M95 54L166 48" stroke="#f58f34" stroke-width="3"/>
+ <path d="M169 29L185 62 191 26 212 57 215 26 238 55 243 24 268 44 268 21 294 39" stroke="#181d34" stroke-width="5" fill="none"/>
+ <path d="M-2 367L518 249 559 319 614 416 540 461 0 469Z" fill="#26556a"/>
+ <path d="M-25 30Q125 34 263-21M-40 152Q95 82 74 286T201 418" fill="none" stroke="#ce452e" stroke-width="12"/>
+ <use href="#line" stroke="#10152e" stroke-width="43" fill="none"/>
+ <use href="#line" stroke="#25647c" stroke-width="31" fill="none"/>
+ <use href="#line" stroke="#82c7ba" stroke-width="30" stroke-dasharray="2 6" fill="none"/>
+ <use href="#line" stroke="#ffc446" stroke-width="31" stroke-dasharray="12 76" fill="none"/>
+ <path d="M75 289L143 307 131 352 67 337Z" fill="#171b33"/><path d="M85 296L74 331M93 297L83 332M101 300L92 334" stroke="#ff9632" stroke-width="5"/>
+ <path fill="#121b32" stroke="#f59036" stroke-width="3" d="M502 76L529 69 541 97 510 109ZM557 291L585 283 597 312 565 324Z"/>
+ <circle cx="530" cy="85" r="5" fill="#ffe48b"/>
+ <circle cx="586" cy="300" r="5" fill="#ffe48b"/>
+ <g transform="matrix(1 -.16 .23 .96 50 97)">
+  <path d="M-10 16L-19 49V346L1 376H427L457 349 469 304 466 18Z" fill="#131932" stroke="#12162c" stroke-width="8"/>
+  <path d="M-13 45L-13 342 6 361H423L454 337 465 291 13 271Z" fill="#92313a"/>
+  <path d="M-12 62V319L7 340 425 342 458 311" fill="none" stroke="#fca438" stroke-width="6"/>
+  <rect x="-8" y="-9" width="474" height="338" rx="22" fill="#db3826" stroke="#fe9029" stroke-width="5"/>
+  <rect x="0" width="455" height="314" rx="18" fill="#16243c" stroke="#ffd36c" stroke-width="5"/>
+  <path d="M9 299L10 23 21 10 434 10 445 21 441 294 428 305 21 306Z" fill="url(#night)" stroke="#7ab5ac" stroke-width="2"/>
+  <path fill="url(#screen)" d="M14 121L148 301H22L12 294ZM272 12H431L441 22V211Z"/>
+  <path d="M70 23L345 22M54 30L151 29M329 282H420M335 288H382M150 247L170 246M135 252L218 250M41 270L92 269" stroke="#98d7c9" opacity=".52" stroke-width="2"/>
+  <path d="M136 38L170 69M147 42L181 75M50 146L74 167M280 241L317 271M375 88L404 116M374 93L397 119" stroke="#7bb6b0" stroke-width="1.3"/>
+  <use href="#bolt" x="36" y="37"/><use href="#bolt" x="414" y="37"/><use href="#bolt" x="36" y="277"/><use href="#bolt" x="414" y="267"/>
+  <g transform="translate(395 142) skewX(8)">
+   <use href="#pin" y="-28"/><use href="#pin" y="-10"/><use href="#pin" y="8"/><use href="#pin" y="26"/><use href="#pin" y="44"/>
+  </g>
+  <!-- A worn enamel badge of the little grebe from the observatory. -->
+  <g transform="translate(81 104) rotate(-8)">
+   <circle r="47" fill="#111d35" stroke="#ffda84" stroke-width="4"/>
+   <circle r="40" fill="#276681" stroke="#f04b2c" stroke-width="4"/>
+   <path d="M-31 22L-6 19 3 22 33 20M-18 28L14 28" stroke="#9cddc7" stroke-width="3"/>
+   <path d="M-18-15L-22-32 -14-26 -11-35 -7-26 1-30 -5-13" fill="#f95a2c"/>
+   <path d="M-26-10Q-27-25-11-23 0-24 2-6L32-6Q26 18 4 18-16 19-20-2Z" fill="#ffedb7"/>
+   <path d="M-26-12Q-25-29-8-23L1-12 -12-17Z" fill="#141933"/>
+   <path d="M-24-10L-40-4 -22-5Z" fill="#ff8032"/>
+   <circle cx="-16" cy="-11" r="3" fill="#191c34"/>
+   <path fill="#53c8b4" d="M-1 10Q-10-7 9-6L36-14 24 0 30-1Q18 13-1 10Z" stroke="#18203b" stroke-width="2"/>
+   <path d="M6 1L24-6M9 5L23 0" stroke="#193650" stroke-width="2"/>
+   <circle r="5" cy="3" fill="#ffac2c"/>
+   <path fill="#ffe89c" d="M17-33L19-25 26-24 19-22 17-15 15-22 8-24 15-26Z"/>
+  </g>
+  <path fill="#10182f" d="M51 201L86 177 119 201 119 230 87 246 51 231Z" stroke="#f4b252" stroke-width="3"/>
+  <circle cx="85" cy="212" r="24" fill="#ff6129"/><circle cx="85" cy="212" r="18" fill="#12233c"/>
+  <circle cx="85" cy="212" r="12" fill="#367987"/><path d="M78 209L85 204" stroke="#c8ffe5" stroke-width="3"/>
+ </g>
+</g>
+<!-- A quadrant of foil. The longer members swing out of the spine. -->
+<g id="silk">
+ <path d="M4 3L180 0Q68 52 0 138Z" fill="#f36329" stroke="#ffc655" stroke-width="2"/>
+ <path d="M4 3L180 0 137 22 146 14 77 32 103 28 24 24 57 39 3 134Z" fill="#ffba30"/>
+ <path d="M4 3L166 2 88 13 125 10 59 23 88 18 30 35 50 30 7 84Z" fill="#ffe988"/>
+ <path d="M3 5L25 42 15 69 12 58 4 124Z" fill="#fff8c2"/>
+ <path d="M8 98L48 57 37 70 95 42 51 80 65 65 10 121Z" fill="url(#woven)"/>
+ <path d="M11 3L104 38M4 4L71 66M10 9L44 89M1 55L63 5M3 103L117 2" fill="none" stroke="#b04a28" stroke-width="1" opacity=".81"/>
+ <path d="M1 136Q67 53 179 0" fill="none" stroke="#fff8bc" stroke-width="2"/>
+</g>
+</svg>

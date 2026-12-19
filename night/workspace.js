@@ -149,7 +149,7 @@ function placePane(pane) {
   const r = pane.rect;
   if (!$("#log").hidden && !external && w >= 971 && w >= 1.2 * innerHeight) {
     const log = $("#log").getBoundingClientRect();
-    const strip = $("#strip").getBoundingClientRect();
+    const strip = $(document.body.classList.contains("cabinet") ? "#log" : "#strip").getBoundingClientRect();
     // Keep Output readable while working in a floating file. Restore its
     // previous bounds on close, even after expanding the drawer.
     if (pane.full || (strip.top < 220 && r.x < log.right)) {
@@ -192,18 +192,26 @@ function popFile() {
     maximize = el.querySelector(".maximize");
   handle.querySelector("span").textContent = name;
   const room = $("#view").getBoundingClientRect();
-  const width = Math.min(Math.max(420, room.width - 28), w * 0.55, 840);
+  const workshopDesk = document.body.classList.contains("cabinet");
+  const width = Math.min(Math.max(420, room.width - 28), w * 0.55, 840, workshopDesk ? dock.left - 30 : w);
   // Leave the file bar accessible. When both files are out, put the second
   // over the now-empty desk instead of hiding the first window behind it.
   const last = Object.keys(info.files).length === count + 1;
   let rect = {
     x: 14 + (count % 7) * 32,
-    y: 14 + (count % 7) * 34,
+    y: (workshopDesk ? $("#strip").getBoundingClientRect().bottom + 8 : 14) + (count % 7) * 34,
     w: w < 780 ? w - 24 : width,
     h: Math.min(h * 0.78, Math.max(360, room.height - 30)),
   };
-  if (last && count && dock.left > 300 && dock.height >= 218) {
+  if (last && (count || workshopDesk) && dock.left > 300 && dock.height >= 218) {
     rect = { x: dock.left + 8, y: dock.top + 8, w: dock.width - 16, h: dock.height - 16 };
+  }
+  if (workshopDesk && count && last) {
+    const first = panes.values().next().value;
+    if (first.el.getBoundingClientRect().right > dock.left) {
+      first.rect = { x: 16, y: 70, w: Math.min(width, first.rect.w), h: first.rect.h };
+      placePane(first);
+    }
   }
   const pane = { el, rect };
   $("#windows").append(el);

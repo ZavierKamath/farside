@@ -16,20 +16,22 @@ The game opens in your browser and works offline. Leave the terminal open while 
 
 Pick Python if you want to start without installing anything else. JavaScript, TypeScript, Rust, C, C++, Go, Lua, Ruby and Java use local tools. Run `python3 Far-Side.pyz --languages` to check yours. [Language notes](night/LANGUAGES.md) cover imports, compiler versions and the custom runner.
 
+Drag the telescope toward a star or tap the star. The bird lifts its wing and prints the reading. Use Left and Right to compare readings. Click Zavier to get his attention.
+
 Press **Run** before you edit anything. The starter code averages all seven readings and gets 56. Two of those readings are much too bright because radiation hit the camera. In the warm-up, edit `clean` to leave out readings of 90 or more. In the full observation you'll have to spot smaller errors too.
 
 Open **Rules & example** in either chapter to see what each argument means and what to return. Each job and warm-up has a diagram that walks through a specific input. **Example ↓** jumps to a worked call. **Rules ↑** takes you back. If you get stuck after a run, open **Hint** for help choosing an approach.
 
 There are seven observations and five optional warm-ups. Each observation adds a function to your project and checks the earlier ones. By dawn you'll be deciding which photos to take with a few minutes of telescope time to spare, knowing that a flare could ruin any one of them.
 
-- **Run** or Ctrl/Cmd + Enter saves and runs. Turn on **Vim** to use `:w`. Click the telescope to inspect a call.
+- **Run** or Ctrl/Cmd + Enter saves and runs. Turn on **Vim** to use `:w`. Click the call beneath the editor to see the inputs and your result. Click the telescope to replay a run.
 - **Output** (F8) shows what your code printed. **Expand** gives it more space. On a wide screen, drag the divider or focus it and use the arrow keys. Double-click it to reset the height.
 - **Pop out** (↗) moves the current file into a window. Open another file and do the same to work on both. Drag the title bar to move a window and its lower right corner to resize it. Double-click the title bar to maximize or restore. Click a minimized file’s tab to bring it back. **Dock all** returns the files to the editor.
 - Long lines wrap by default. Use the wrap button beside **Pop out** if you’d rather scroll sideways.
 - Use **+** for another file, or open the folder under **Project** in your own editor. **Hide editor** runs your project whenever you save externally. **Show editor** brings it back. Ctrl + Shift + E toggles between the two. Leave Output open to see new prints and errors on each save. To check the full observation in a terminal, use `python3 Far-Side.pyz --check py`.
-- Each language has its own project. To move your work, copy `~/FarSide/Observatory/` including the hidden `.night` folders. The chapter menu below the telescope lets you revisit any unlocked observation. **Project** can restore a file from a working snapshot.
+- Each language has its own project. To move your work, copy `~/FarSide/Observatory/` including the hidden `.night` folders. Click the chapter title to revisit any unlocked observation. **Project** can restore a file from a working snapshot.
 
-The local recording `the-long-night.mp4` runs 5:58 and shows the Python solutions. Jump to 1:09 for the first module, 3:00 for Neovim beside the telescope or 4:21 for the last observation. [Playtest notes](night/REVIEWS.md) record what changed over four rounds.
+Both local recordings show the earlier artwork. `the-long-night.mp4` runs 5:58 and shows the Python solutions. Jump to 1:09 for the first module, 3:00 for Neovim beside the telescope or 4:21 for the last observation. [Playtest notes](night/REVIEWS.md) record what changed over four rounds.
 
 ## Play Above the Lake
 
@@ -40,6 +42,10 @@ python3 Far-Side.pyz --chapter 2
 ```
 
 Zavier wants a photograph of the ground beneath Puddle's clouds. Nobody can steer a balloon from the Moon because a message would take years to get there. You and Zavier rehearse the flight before launch. First teach the balloon to account for wind after it changes height. Then build a weather map, guide it between storms, find a steady moment for the camera and search a ground scan. The last two flights ask you to plan for sunset with little fuel and a gust that might never come.
+
+![The camera bird and balloon above Puddle](night/flight/arrival.jpg)
+
+Before the first run, tap the balloon to try the command without the wind. Later you can tap a column to check which fronts cross it, tilt the camera by choosing a reading, or pick a cell to see how its row and column give you its index.
 
 Each of the seven jobs starts with a skippable warm-up. In the flight log, click a column to pause there. The arrow keys step through the flight. Space resumes it. Click the result to inspect a call or replay a different gust.
 
@@ -95,7 +101,9 @@ python3 -m unittest discover -s night -v
 python3 Far-Side.pyz --languages
 ```
 
-The build uses the checked-in artwork and bundles the editor, fonts and licenses. The tests skip missing toolchains. `night/test_voice.py` checks the worked calls in both chapters against the game’s scoring rules. After editing the text, rebuild and run `python3 night/check_text.py /tmp/reading-proof` to check the opening, every task, the example shortcuts, the hints and both endings in Chromium. Run `python3 night/check_workspace.py /tmp/workspace-proof` for caret tracking, floating files, save conflicts, Vim and Output in both chapters. The portable file contains no walkthrough solutions. `python3 night/proof.py /tmp/night-proof` tests the package in Chromium and saves screenshots and a video. It needs Playwright with its FFmpeg binary and `chromium` on the path.
+The build uses the checked-in artwork and bundles the editor, fonts and licenses. See [the art notes](night/toy/README.md) for how to change the drawings and print the pieces. Run `python3 night/toy/check.py /tmp/paper-proof` to test the moving parts and switch between chapters.
+
+Language tests skip missing toolchains. `night/test_voice.py` checks the worked calls in both chapters against the game’s scoring rules. After editing the text, rebuild and run `python3 night/check_text.py /tmp/reading-proof` to check the opening, every task, the example shortcuts, the hints and both endings in Chromium. Run `python3 night/check_workspace.py /tmp/workspace-proof` for caret tracking, floating files, save conflicts, Vim and Output in both chapters. The portable file contains no walkthrough solutions. `python3 night/proof.py /tmp/night-proof` tests the package in Chromium and saves screenshots and a video. It needs Playwright with its FFmpeg binary and `chromium` on the path.
 
 To record the film, run `python3 night/record.py`, `python3 night/music.py`, then `python3 night/finish.py`. Besides Chromium, install FFmpeg with libx264, tmux, Neovim, fontconfig and the Python packages playwright, Pillow, pyte, NumPy and SciPy. `python3 night/record.py --proof` tests the edits without encoding. Each reel uses a temporary project with the preceding observations solved. The recorder drives the real editors, renders at 24 fps and writes timing cues for the score. Reels and final renders stay out of Git.
 

@@ -31,9 +31,7 @@ def check(out):
             browser = pw.chromium.launch(executable_path=shutil.which("chromium"))
             errors = []
             for chapter in (1, 2):
-                p = browser.new_page(
-                    viewport={"width": 1366, "height": 768}, reduced_motion="reduce"
-                )
+                p = browser.new_page(viewport={"width": 1366, "height": 768}, reduced_motion="reduce")
                 p.set_default_timeout(4800)
                 p.on("pageerror", lambda exc: errors.append(str(exc)))
                 p.goto(url if chapter == 1 else url.replace("/#", "/?chapter=2#"))
@@ -139,12 +137,14 @@ def check(out):
                 assert ev("panes.size===1&&!active")
                 main = '.fileWindow[aria-label="main.py"]'
                 start = p.locator(main).bounding_box()
-                drag(main + " .handle", 68, 42)
+                # The paper desk starts at the right edge. Drag into open space.
+                drag(main + " .handle", -68, 42)
                 after = p.locator(main).bounding_box()
-                assert after["x"] > start["x"] + 40 and after["y"] > start["y"] + 30, (
+                assert after["x"] < start["x"] - 40 and after["y"] > start["y"] + 30, (
                     start,
                     after,
                 )
+                drag(main + " .handle", 68, -42)
                 drag(main + " .grip", -165, -115)
                 assert p.locator(main).bounding_box()["width"] < start["width"] - 120
                 add("tools.py")
@@ -162,7 +162,7 @@ def check(out):
                 key("F8")
                 wait(180)
                 assert ev(
-                    "!$('#log').hidden && panes.get('main.py').el.getBoundingClientRect().bottom <= $('#strip').getBoundingClientRect().top"
+                    "!$('#log').hidden && panes.get('main.py').el.getBoundingClientRect().bottom <= $('#log').getBoundingClientRect().top"
                 )
                 snap("two-output")
                 key("F8")
@@ -172,8 +172,7 @@ def check(out):
                     p.keyboard.insert_text("# simultaneous edit " + name + "\n")
                 run()
                 assert all(
-                    "simultaneous edit " + n in (path / n).read_text()
-                    for n in ["main.py", "tools.py"]
+                    "simultaneous edit " + n in (path / n).read_text() for n in ["main.py", "tools.py"]
                 )
                 click(tool + " .maximize")
                 p.keyboard.insert_text("# temporary")
@@ -211,9 +210,7 @@ def check(out):
                 click("#disk")
                 p.wait_for_function("()=>!conflict&&!saving")
                 wait(200)
-                assert (
-                    path / "tools.py"
-                ).read_text() == "# external edit\n" and "# local main" in (
+                assert (path / "tools.py").read_text() == "# external edit\n" and "# local main" in (
                     path / "main.py"
                 ).read_text()
                 (path / "main.py").write_text(code + "\n# fresh\n")

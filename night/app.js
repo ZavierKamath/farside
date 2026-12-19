@@ -91,13 +91,14 @@ function chapterTitle() {
   $("#sky").setAttribute(
     "aria-label",
     flight
-      ? "Flight replay. Left and Right arrows review one column, Space pauses or plays, Enter shows the call behind it."
+      ? "Flight rehearsal. Use the arrows to read the instruments or review a flight column. Space pauses or plays. Enter shows the call."
       : "Telescope view. Press Enter to see the call behind it.",
   );
   $("#other").textContent = flight ? "← The Long Night" : "Above the Lake →";
   $("#other").title = flight ? "Switch to chapter 1, The Long Night" : "Switch to chapter 2, Above the Lake";
   $("h2").textContent = voice.title;
   $("#line").textContent = voice.opening;
+  workshop.chapter();
 }
 const switchChapter = async () => {
   if (changing || busy || conflict) return;
@@ -678,6 +679,7 @@ function hud() {
     : icon("M6 4L19 12L6 20Z") + ui.run + " <small>Ctrl + Enter</small>";
   diskStatus();
   $("#hint").title = r ? ui.hint : ui.hintLocked;
+  workshop.update(r);
 }
 function output(log) {
   const text = (log || "").trimEnd();
@@ -838,6 +840,7 @@ async function run() {
   if (!trusted) return;
   busy = true;
   requestId++;
+  workshop.fire();
   hud();
   showError("");
   try {
@@ -845,6 +848,7 @@ async function run() {
     const rev = info.rev,
       result = await api(info.practice ? "practice" : "run", { case: selected });
     if (rev !== info.rev || modified.size) return;
+    workshop.receive(result);
     output(result.focus?.log ?? result.log);
     animate($("#inspect"), [
       { opacity: 0.42, transform: "translateY(3px)" },
@@ -865,7 +869,6 @@ async function run() {
       showError($("#log").hidden ? result.error : error);
       $("#error").dataset.full = result.error;
       $("#error").dataset.short = error;
-      note([150]);
       return;
     }
     latest = result;
@@ -880,7 +883,6 @@ async function run() {
     if (paused) togglePause();
     epoch = t;
     paint();
-    note(result.pass ? [293.66, 440, 659.25] : [220, 164.81]);
     const cm = currentEditor();
     if (compact.matches && !cm.hasFocus()) jumpToCode(false);
     else if (
@@ -1295,14 +1297,7 @@ function paint() {
       discover(c, t - epoch);
       return;
     }
-    c.save();
-    const z = 1.04 + 0.016 * Math.exp(-t / 4);
-    c.translate(960, 540);
-    c.scale(1.6 * z, 1.6 * z);
-    c.translate(-600, -592);
-    optics(c, t, t - epoch + 5, ended ? 6 : 0, null, null, ended, true);
-    c.restore();
-    return;
+    return workshop.title(c);
   }
   let r = latest?.preview || visibleResult();
   if (branchIndex !== null && r?.flight?.branches?.[branchIndex])
@@ -1310,6 +1305,7 @@ function paint() {
   if (latest?.preview) r = { ...r, loss: latest.loss };
   if (!diversion && r?.flight?.ordinary) r = { ...r, flight: r.flight.ordinary };
   if (flight) {
+    const panorama = workshop.flightSky(r);
     drawFlight(
       $("#sky").getContext("2d"),
       t,
@@ -1319,19 +1315,12 @@ function paint() {
       r,
       diversion,
       art,
+      panorama,
     );
     pocketLog(drawFlight.log);
     return;
   }
-  optics(
-    $("#sky").getContext("2d"),
-    t,
-    t - epoch,
-    r?.level ?? stage(),
-    r?.problem ?? tests(stage())[selected],
-    r?.answer,
-    r?.pass,
-  );
+  workshop.draw(r);
 }
 function seekColumn(j) {
   const beat = drawFlight.log?.beats[j];
@@ -1362,9 +1351,10 @@ $("#sky").addEventListener(
 );
 $("#sky").onpointermove = (e) => {
   const j = column(e);
+  if (!flight) return;
+  e.currentTarget.style.cursor = j == null && drawFlight.hit(e) == null ? "zoom-in" : "pointer";
   if (drawFlight.hover === j) return;
   drawFlight.hover = j;
-  e.currentTarget.style.cursor = j == null ? "zoom-in" : "pointer";
   if (paused) paint();
 };
 $("#sky").onpointerleave = () => {

@@ -151,7 +151,9 @@ def proof(out):
                 if i in (3, 4, 5):
                     snap("practice" + str(i))
                     click("#skip")
-                    hold(600)
+                    # Skipping starts a real run. Don't replace its files while
+                    # the judge still holds the previous project revision.
+                    p.wait_for_function("()=>!info.practice && !busy && !saving")
                 if i == 4:
                     click("#project")
                     click("#external")
@@ -184,7 +186,7 @@ def proof(out):
                     assert ev("latest.pass")
                     snap("beforeflare")
                     click("#next")
-                    hold(1200)
+                    p.wait_for_function("()=>!info.practice && !busy && latest !== null")
                     assert not ev("latest.pass")
                     snap("flare")
                 external(project(i))

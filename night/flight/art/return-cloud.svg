@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="780" height="820" viewBox="0 0 780 820">
+<defs>
+ <pattern id="grain" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(24)"><circle cx="2" cy="2" r="1" fill="#301e3c"/></pattern>
+ <linearGradient id="base" x2=".87" y2="-.22" y1=".7"><stop stop-color="#131e39"/><stop offset=".55" stop-color="#462441"/><stop offset=".85" stop-color="#d94033"/><stop offset="1" stop-color="#ffb843"/></linearGradient>
+ <g id="curl">
+  <path fill="#ffe38a" d="M-80 95L-80 1Q-45-23 4-14C1-63 85-94 115-43 174-73 229-52 238-6 286-14 322 5 339 41L400 58 321 62 268 89 94 118Z"/>
+  <path fill="#ff9436" d="M-79 93V10L12-3C6-73 104-69 109-16 144-54 217-59 234 3 274-5 320 9 327 45L397 57 285 71 193 128 83 111Z"/>
+  <path fill="#ed4c2e" d="M-80 133V22Q-50-3 22 4C29-47 81-54 110-8 149-22 203-18 209 19Q253 7 290 34L254 27Q301 42 307 62L338 83 242 100 264 134Z"/>
+  <path fill="#982e3e" d="M-75 143V34L38 16C26 0 73-32 91 1Q62-10 66 18 126-19 175 10L143 9Q174 16 174 52 247 23 276 70L332 80 217 96 245 134Z"/>
+  <path fill="#512443" d="M-80 145V54L-17 28Q29 15 50 49 95 13 135 36L110 36Q143 43 147 61 183 43 206 65L184 60 218 81 146 101 216 111 191 153Z"/>
+  <path fill="url(#grain)" d="M16 22Q68-1 97 19 137-21 184 21L167 41 125 37 129 59 66 50 37 65ZM180 48Q238 31 257 61L295 71 245 86Z"/>
+  <path fill="#ffcc58" d="M39-29Q74-58 101-19L81-31 87-25 63-32ZM132-26Q184-57 212-10L197-20 201-12 173-29ZM210-1L229 13 247 12 227 18ZM264 7L295 14 309 28 276 14Z"/>
+ </g>
+</defs>
+<g id="cloud">
+ <path fill="url(#base)" d="M0 0H556L614 161 553 302 506 401 580 584 514 817H0Z"/>
+ <use href="#curl" transform="translate(399 35) rotate(27)"/>
+ <use href="#curl" transform="translate(382 190) rotate(24) scale(.96 .9)"/>
+ <use href="#curl" transform="translate(347 315) rotate(13) scale(.85 .91)"/>
+ <use href="#curl" transform="translate(383 406) rotate(22) scale(.94 1.1)"/>
+ <use href="#curl" transform="translate(419 584) rotate(31) scale(.86 .8)"/>
+ <use href="#curl" transform="translate(357 703) rotate(17) scale(.84 1.16)"/>
+ <use href="#curl" transform="translate(86 131) rotate(-9) scale(1.31 1.56)"/>
+ <use href="#curl" transform="translate(73 323) rotate(-14) scale(1.43 1.3)"/>
+ <use href="#curl" transform="translate(123 469) rotate(-4) scale(1.12 1.38)"/>
+ <use href="#curl" transform="translate(79 643) rotate(-9) scale(1.47 1.46)"/>
+ <path fill="#1c1d3a" d="M0 82Q117 44 178 160L121 123Q160 154 158 208 246 145 359 191L272 188Q338 197 374 232L0 298ZM0 295Q228 306 215 404L193 391 262 428 0 474ZM0 503Q143 456 196 557 326 501 420 558L328 545 360 569 0 630ZM0 715Q42 636 175 681L140 677 227 726Q306 670 392 739L364 731 526 820H0Z"/>
+ <path fill="#f16a39" d="M498 313L595 309 640 323 553 317ZM377 148L493 170 469 173ZM481 550L546 552 568 561 504 556ZM525 166L639 184 573 180Z"/>
+</g>
+</svg>

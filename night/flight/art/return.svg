@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="540" viewBox="0 0 960 540" stroke-linejoin="round" stroke-linecap="round">
+<defs>
+  <pattern id="dots" width="4" height="4" patternTransform="rotate(29)" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.1" fill="#131c39"/></pattern>
+  <pattern id="salt" width="5" height="5" patternTransform="rotate(-18)" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="#ffdc85"/></pattern>
+  <linearGradient id="shallow" x2=".88" y2="-.1" y1=".8">
+    <stop stop-color="#236781"/><stop offset=".32" stop-color="#53c6bd"/><stop offset=".63" stop-color="#ffb140"/><stop offset="1" stop-color="#fff097"/>
+  </linearGradient>
+  <linearGradient id="land" x2="0" y2="1"><stop stop-color="#b94438"/><stop offset=".38" stop-color="#63263e"/><stop offset=".69" stop-color="#1c203a"/><stop offset="1" stop-color="#10162c"/></linearGradient>
+  <linearGradient id="giant" x1=".9" x2=".25" y2=".81"><stop stop-color="#ffde75"/><stop offset=".21" stop-color="#ff7843"/><stop offset=".47" stop-color="#b14350"/><stop offset=".8" stop-color="#473053"/><stop offset="1" stop-color="#1b2445"/></linearGradient>
+  <clipPath id="disc"><circle r="94"/></clipPath>
+  <path id="lake" d="M132 196L195 176 155 156 219 143 298 138 257 122 320 105 419 101 461 88 437 80 496 70 569 67 530 54 639 45 683 50 651 61 705 72 781 75 757 87 691 96 714 107 788 122 823 141 765 152 742 171 779 185 843 190 888 210 834 224 789 225 746 255 708 257 694 273 733 283 715 295 639 304 619 325 546 331 506 365 399 371 350 392 313 380 286 389 223 369 242 355 210 341 172 345 116 330 150 305 213 290 193 268 126 261 83 242 99 224 162 211Z"/>
+  <g id="reef">
+    <path fill="#7b303d" d="M-56 1L-40-8 -26-11 -17-21 2-24 11-17 22-14 29-8 43-7 53 0 22 6 -16 8Z"/>
+    <path fill="#181f3c" d="M-56 1L-37-5 -17-20 -4-15 7-6 18-10 28-5 53 0 22 6 -16 8Z"/>
+    <path fill="#ec5834" d="M-40-8L-26-11 -17-21 2-24 11-17 22-14 29-8 43-7 53 0 30-4 15-8 7-6 -7-15 -16-18 -31-7Z"/>
+    <path fill="#ffd675" d="M-20-19L1-25 11-18 -3-19 -9-17ZM18-14L26-10 43-8 49-4 28-7Z"/>
+    <path d="M-21-13L-26-3 -13-12 -17 0 0-5 -9 4 -43 1Z" fill="url(#salt)" opacity=".42"/>
+  </g>
+</defs>
+<!-- In the mirror the bright pole and rings are upside down. -->
+<g id="reflection">
+  <g transform="translate(378 210) rotate(21) scale(1.06 .9)">
+    <ellipse rx="176" ry="33" fill="none" stroke="#e58559" stroke-width="9"/>
+    <ellipse rx="188" ry="38" fill="none" stroke="#ffd885" stroke-width="2"/>
+    <circle r="94" fill="url(#giant)"/>
+    <g clip-path="url(#disc)">
+      <path fill="#ffb459" d="M-116-71Q-35-87 34-85L40-89 115-92 96-73 52-75 78-71 14-73 -23-65Z"/>
+      <path fill="#fe9053" d="M-98-46L-24-62 -32-56 82-69 102-59 42-54 61-52 -17-49 -6-46 -86-35Z"/>
+      <path fill="#89354e" d="M-96-27L18-44 44-42 78-50 14-38 31-38 -16-31 2-31 -108-13Z"/>
+      <path fill="#e35e42" d="M-44-17Q39-36 107-35L102-21 65-24 22-16 41-22Z"/>
+      <path fill="#5a2d50" d="M-85 43L-47 34 -59 33 17 30 67 21 43 28 108 25 87 36 26 37 38 32 -2 37 -66 48Z"/>
+      <path fill="#2b2449" d="M-62 72L-8 58 37 57 73 44 67 51 10 61 34 59 -7 68Z"/>
+      <path fill="url(#dots)" opacity=".56" d="M-97-40Q-32-1 101-37V98H-99Z"/>
+      <path fill="none" stroke="#ffda72" stroke-width="2" d="M-53-68L29-77M-4-43L56-48M74-50L90-54"/>
+    </g>
+    <path fill="#ffda7b" d="M-183 0C-168 45 164 49 182-1 184 54-174 54-183 0Z"/>
+    <path fill="#f89f4a" d="M-165 6C-116 34 118 40 164 6 141 48-149 49-165 6Z"/>
+    <path fill="none" stroke="#ffeb98" stroke-width="2" d="M-151 19C-101 41 134 45 171 11M-191 4Q-174 51 50 44"/>
+  </g>
+  <!-- Long strips of sunset colour with narrow gaps of sky between. -->
+  <path fill="#ffe575" d="M520 95L642 90 673 94 760 89 806 101 604 105 638 101ZM510 118L685 111 604 119 566 117ZM482 148L611 143 650 146 701 143 614 154 552 151 596 147ZM525 168L682 165 576 172ZM416 212L540 207 590 211 549 215ZM435 238L627 233 676 238 590 243ZM447 278L565 275 512 281ZM285 324L464 321 406 326Z"/>
+  <path fill="#ff9239" d="M674 116L772 104 819 132 715 125 767 122ZM638 134L757 130 733 136 790 139 704 144ZM721 156L817 156 778 169 668 174 734 168ZM640 208L729 199 798 205 697 208 712 205ZM564 255L696 247 667 254ZM395 301L540 294 506 299Z"/>
+  <path fill="#fff4ab" d="M554 77L653 72 723 79 655 80 670 84 577 84 600 80ZM578 112L657 109 638 114ZM545 130L631 126 641 131 712 129 658 135ZM512 187L613 183 672 186 571 190ZM483 226L591 221 556 227ZM422 263L516 260 577 263 490 267Z"/>
+</g>
+<g id="caldera">
+  <path fill="url(#land)" fill-rule="evenodd" id="shore"/>
+  <use href="#lake" fill="none" stroke="url(#shallow)" stroke-width="6"/>
+  <use href="#lake" fill="none" stroke="#fff3b0" stroke-width="1.4"/>
+  <!-- The long sloping lava terraces, above and below the waterline. -->
+  <path fill="#41223e" d="M0 14L123 52 291 38 345 4 404 41 348 59 488 50 415 61 440 75 331 95 184 110 202 134 117 146 146 166 44 187 9 217 47 250 72 262 143 278 99 302 22 327 0 322ZM703 0L691 33 795 49 825 76 750 98 833 111 873 154 803 171 851 170 947 211 890 237 827 242 758 276 814 294 688 323 649 349 558 354 537 397 960 402V0Z"/>
+  <path fill="#ed5934" d="M0 116L43 107 150 113 90 90 217 83 152 63 268 68 352 52 381 57 279 76 315 80 236 94 258 96 169 112 181 131 101 144 144 165 74 154 114 152 87 137 117 132ZM263 118L305 99 414 93 367 86 427 81 415 69 481 63 445 70 471 85 421 99 318 102ZM464 53L514 46 490 30 587 35 667 26 714 49 653 41 531 52 548 60 513 61ZM687 58L761 63 785 75 679 62ZM765 99L835 74 802 60 844 37 912 46 859 57 895 69 833 85 806 98 852 111 904 137 818 114ZM775 167L862 143 809 167 858 176 823 176 864 188ZM0 209L87 182 58 204 17 222 64 249 16 237Z"/>
+  <path fill="#ffad44" d="M90 97L217 83 165 69 273 78 225 88 248 93 196 91ZM118 138L165 130 159 119 210 133ZM308 94L419 89 398 82 449 87 417 95ZM476 65L545 62 520 53 601 48 560 55 585 62ZM715 93L779 86 786 78 796 87ZM809 106L852 111 902 133 854 119ZM792 170L863 147 824 166 850 173ZM847 190L896 205 866 199Z"/>
+  <path fill="#15213c" d="M0 277L81 285 109 298 27 326 152 360 217 354 191 370 297 411 373 403 463 411 511 388 496 383 564 344 613 349 577 369 655 358 697 326 787 311 773 286 849 246 909 238 960 219V540H0Z"/>
+  <path fill="#b5443b" d="M0 260L99 278 74 288 165 279 110 307 60 318 102 295 0 310ZM0 363L73 339 154 379 188 372 171 390 271 416 149 404 74 369 91 383ZM544 364L630 331 642 312 728 305 754 284 793 310 740 304 702 319 674 318 658 348 600 361ZM750 274L803 232 842 231 927 214 878 239 823 245ZM795 324L832 294 848 297 915 253 960 279 918 269 852 324Z"/>
+  <path fill="#ff8140" d="M24 275L167 277 117 293 125 283ZM77 336L157 362 201 353 175 369 147 370ZM666 312L731 299 747 282 782 291 749 292 738 306ZM783 267L808 233 837 231 886 224 850 237 815 239Z"/>
+  <path fill="url(#dots)" d="M0 88L185 82 142 105 205 130 74 151 0 195ZM819 82L960 13V189L867 152ZM685 330L804 280 824 336 704 389ZM0 311L187 384 0 359Z"/>
+  <!-- Islets and their little wedges of reflected rock. -->
+  <path fill="#173b56" opacity=".62" d="M122 215L183 203 244 205 170 238ZM184 297L220 286 274 289 231 317ZM533 306L633 285 587 320 516 330ZM723 166L767 152 797 155 732 194Z"/>
+  <g fill="none" stroke="#ffe49a" stroke-width="1.5">
+    <ellipse cx="593" cy="289" rx="60" ry="7"/><ellipse cx="228" cy="289" rx="49" ry="7"/>
+    <ellipse cx="342" cy="338" rx="25" ry="5"/><ellipse cx="696" cy="223" rx="33" ry="5"/>
+  </g>
+  <use href="#reef" transform="translate(179 203) scale(-1.25 1.65)"/>
+  <use href="#reef" transform="translate(224 287) scale(.86 1.08)"/>
+  <use href="#reef" transform="translate(257 299) scale(.36)"/>
+  <use href="#reef" transform="translate(342 337) scale(.36 .6)"/>
+  <use href="#reef" transform="translate(373 331) scale(.16 .2)"/>
+  <use href="#reef" transform="translate(595 287) scale(.96 1.48)"/>
+  <use href="#reef" transform="translate(639 276) scale(.48 .59)"/>
+  <use href="#reef" transform="translate(696 222) scale(.45 .55)"/>
+  <use href="#reef" transform="translate(717 213) scale(.18)"/>
+  <use href="#reef" transform="translate(772 152) scale(.92 1.63)"/>
+  <use href="#reef" transform="translate(725 157) scale(.44 .51)"/>
+  <use href="#reef" transform="translate(516 88) scale(.58 .63)"/>
+  <use href="#reef" transform="translate(263 135) scale(.72 .71)"/>
+  <use href="#reef" transform="translate(126 321) scale(1.91 3.4)"/>
+  <use href="#reef" transform="translate(800 296) scale(-1.91 3.9)"/>
+  <use href="#reef" transform="translate(933 312) scale(1.58 2.3)"/>
+  <use href="#reef" transform="translate(59 360) scale(1.61 2.6)"/>
+</g>
+<g id="shadow" transform="translate(40 55)" fill="#211831" stroke="#211831">
+  <path d="M-12-40C-48-29-36 13-13 27L-9 33H9C50-4 32-48-12-40Z"/>
+  <path d="M-22 17L-8 49 -6 31M21 18L8 49 6 31M0-38V-50" fill="none" stroke-width="2"/>
+  <path d="M-11 45H11V61H6V64H-6V61H-11ZM-2-52H3V-47H-2Z"/>
+</g>
+</svg>

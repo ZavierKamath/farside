@@ -144,9 +144,7 @@ def relief():
     # Ironstone shelves. Offsetting successive beds leaves overhangs
     # and bypasses the soft shapes of contour lines on a height map.
     stone = 0.63 * fault + 0.28 * chips + 0.12 * grain
-    shelf = (
-        4 * clip((d + 1) / 6) + 7 * clip((d - 3 + stone) / 2) + 9 * clip((d - 9 + 2 * stone) / 3)
-    )
+    shelf = 4 * clip((d + 1) / 6) + 7 * clip((d - 3 + stone) / 2) + 9 * clip((d - 9 + 2 * stone) / 3)
     ribs = abs(fault + 0.24 * chips + 0.1 * grain)
     hills = 4 + 3 * stone + (1 - np.minimum(1, ribs)) ** 2 * 4 + 0.7 * abs(chips)
     shelf += clip(d / 16) * hills
@@ -316,9 +314,25 @@ def print_plate(night):
     light = sample(wash(400, 60, 137, 123))
     color = mix(color, np.array([173, 144, 238] if night else [255, 173, 61]), 0.23 * light * sun)
     color = mix(color, np.array([112, 81, 192] if night else [255, 141, 61]), 0.18 * distant)
-    image = Image.fromarray(color.clip(0, 255).astype("uint8"))
+    # Cut the relief into a handful of inks. The coast still follows the
+    # measured surface, so the rehearsal and the map share all 54 samples.
+    inks = (
+        "101831 152846 164061 315578 457890 92b2ab f3c477"
+        if night
+        else "101b31 17334c 20546a 99414a cf5540 f19d4a ffe5a7"
+    )
+    palette = np.array([list(bytes.fromhex(i)) for i in inks.split()])
+    tone = gaussian_filter(color.mean(axis=2), 2.2)
+    cut = np.digitize(tone, [31, 49, 72, 102, 137, 189] if not night else [24, 36, 51, 70, 93, 136])
+    cut = np.where(coast < 0, np.minimum(1, cut), np.maximum(2, cut))
+    edge = gaussian_filter(h, 3) + x * 0.027
+    cut[(edge % 9 < 0.75) & (cut > 2)] -= 1
+    cut[(coast > 0) & (coast < 2.6)] = 5
+    color = palette[cut]
+    color[(cut == 3) & ((x + 2 * y) % 9 < 2)] = palette[2]
+    image = Image.fromarray(color.astype("uint8")).resize((1200, 720), Image.Resampling.NEAREST)
     name = "night" if night else "ground"
-    image.save(OUT / f"terrain-{name}.webp", lossless=True)
+    press.print_ink(image, 0.71).convert("RGB").save(OUT / f"terrain-{name}.webp", quality=88, method=6)
 
 
 def mist():
@@ -357,6 +371,12 @@ def mist():
 
 
 if __name__ == "__main__":
+    import sys
+
+    sys.path.insert(0, str(OUT.resolve().parents[1] / "toy"))
+    from ink import Press
+
+    press = Press(6834)
     z, bowl, ice, stone, chips, cracks = relief()
     screen = project(z)
     sample = lambda a: map_coordinates(a, screen, order=1)

@@ -1,4 +1,5 @@
-// Instruments are drawn on the pixel film; set type only after enlargement.
+// Two pixels per drawing unit. On desktop the instrument film is transparent:
+// the full-width panorama is projected underneath, never stretched with the plot.
 const drawFlight = (() => {
   const { abs, min, max, round, floor, sin, exp } = Math;
   const ink = "#181127",
@@ -10,17 +11,22 @@ const drawFlight = (() => {
     fract = (x) => x - floor(x),
     seed = (n) => fract(sin(n * 239.47 + 2) * 9943.5);
   const frame = document.createElement("canvas");
-  frame.width = 600;
-  frame.height = 480;
+  frame.width = 1200;
+  frame.height = 960;
   const p = frame.getContext("2d");
-  p.imageSmoothingEnabled = false;
+  p.scale(2, 2);
+  let aspect = 1;
   function rect(x, y, w, h, color) {
     p.fillStyle = color;
     p.fillRect(round(x), round(y), round(w), round(h));
   }
   function stitch(x, y, a, b, color, w = 1) {
-    const d = max(abs(x - a), abs(y - b), 1);
-    for (let i = 0; i <= d; i++) rect(x + ((a - x) * i) / d, y + ((b - y) * i) / d, w, w, color);
+    p.strokeStyle = color;
+    p.lineWidth = w;
+    p.beginPath();
+    p.moveTo(x, y);
+    p.lineTo(a, b);
+    p.stroke();
   }
   function light(x, y, r, col, strength) {
     if (strength <= 0) return;
@@ -45,12 +51,12 @@ const drawFlight = (() => {
     return poses.at(-1)[1];
   }
   function text(c, x, y, msg, col = paper, size = 23, align = "center", maxWidth) {
-    const scale = c.canvas.clientWidth > 0 && c.canvas.clientWidth < 650 ? 1.14 : 1;
-    const px = Math.min(36, Math.round(size * scale));
-    c.font = `${px}px Code`;
+    const scale = c.canvas.clientWidth > 0 && c.canvas.clientWidth < 650 ? 1.24 : 1.13;
+    const px = Math.min(42, Math.round(size * scale));
+    c.font = `600 ${px}px Text`;
     if (maxWidth) {
       const width = c.measureText(msg).width;
-      if (width > maxWidth) c.font = `${Math.floor((px * maxWidth) / width)}px Code`;
+      if (width > maxWidth) c.font = `600 ${Math.floor((px * maxWidth) / width)}px Text`;
     }
     c.textAlign = align;
     c.lineWidth = 6;
@@ -68,8 +74,8 @@ const drawFlight = (() => {
     c.stroke();
   }
   function show(c) {
-    c.imageSmoothingEnabled = false;
-    c.drawImage(frame, 0, 0, 1200, 960);
+    c.clearRect(0, 0, 1200, 960);
+    c.drawImage(frame, 0, 0);
   }
   // Weather advects through a length of silk. Adjacent control samples set
   // velocity at each knot, so even a very long moving hold has no loop seam.
@@ -82,51 +88,23 @@ const drawFlight = (() => {
   }
   function balloon(t, x, y, scale, fire, lean, swing, art, flash) {
     p.save();
-    p.translate(round(x), round(y));
-    p.scale(scale, scale);
-    p.rotate(lean);
-    for (const sign of [-1, 1])
-      for (const [a, b, h] of [
-        [80, 26, 28],
-        [47, 62, 22],
-        [16, 100, 10],
-      ]) {
-        stitch(sign * a, b, sign * h + swing, 152, ink, 4);
-        stitch(sign * a + 1, b, sign * h + swing + 1, 152, "#ffd273", 2);
-      }
-    for (let i = 156; i >= 0; i--) {
-      const k = i / 156,
-        s = t * 5.15 - i * 0.074,
-        f = 10 * drift(s) + 3 * drift(s * 2.47, 504) + swing * 0.58,
-        h = (1 - k) * swing;
-      rect(-i + h, 133 - (8 + f) * k, 2, 9, ink);
-      rect(-i + h, 134 - (8 + f) * k, 2, 6, i % 28 < 4 ? paper : "#f14528");
-      if (i < 117) rect(-i + h, 139 + (6 - f * 0.78) * k, 2, 3, "#ffb923");
-    }
-    p.drawImage(art["cinema-envelope"], -104, -117);
-    stitch(0, -114, 0, -130, ink, 4);
-    rect(-4, -133, 11, 7, ink);
-    rect(-2, -132, 7, 4, "#fc5531");
-    const beacon = t % 3.76;
-    if (beacon < 0.12 || (beacon > 0.23 && beacon < 0.3)) glint(0, -130, 7, paper);
-    const flame = 0.09 + fire * 0.91;
-    p.save();
-    p.globalCompositeOperation = "lighter";
-    light(0, 106, 100, "#ff5619", flame);
-    light(0, 126, 39, "#ffee92", flame);
-    p.restore();
-    for (let i = -9; i <= 9; i++) {
-      const h = (35 - abs(i) * 2.2) * flame * (0.68 + 0.45 * seed(floor(t * 19) + i));
-      rect(i, 132 - h, 2, h + 3, "#ff721a");
-      if (abs(i) < 6) rect(i, 135 - h * 0.8, 2, h * 0.8 + 2, paper);
-    }
-    rect(-17, 135, 36, 5, ink);
-    rect(-15, 135, 31, 2, "#ffb132");
-    p.translate(swing, 169);
-    p.rotate(-lean - swing * 0.007);
-    p.drawImage(art["cinema-camera"], -50, -30);
-    light(18, 0, 105, "#efffff", flash);
-    if (flash > 0.1) glint(18, 0, 42 * flash, "#ffffff");
+    p.translate(x, y);
+    p.scale(aspect, 1);
+    const age = t - draw.tap;
+    const peck = !reduce.matches && age > 0 && age < 0.95 ? sin(age * 12) * exp(-age * 4) : 0;
+    paperBalloon(
+      p,
+      t,
+      0,
+      0,
+      scale,
+      max(fire, peck),
+      lean + 0.055 * peck,
+      swing + peck * 14,
+      art,
+      max(flash, 1.4 * peck),
+    );
+    draw.balloon = { x, y, scale, aspect };
     p.restore();
   }
   function windArrow(x, y, w, t, scale = 1, tint = paper) {
@@ -147,75 +125,8 @@ const drawFlight = (() => {
         stitch(x + scale * side * 7, yy - 8 * sign * scale, x, yy, tint, 2);
       }
   }
-  // Mirror at each selvage, even when the camera has been open for hours.
-  function bank(asset, travel, y, w, h) {
-    const offset = round(fract(travel / (2 * w)) * 2 * w);
-    for (let j = 0; j < 3; j++) {
-      const x = j * w - offset;
-      if (x + w < 0 || x > 600) continue;
-      p.save();
-      p.translate(j % 2 ? x + w : x, y);
-      if (j % 2) p.scale(-1, 1);
-      p.drawImage(asset, 0, 0, w, h);
-      p.restore();
-    }
-  }
-  function world(i, t, art) {
-    const scud = i === 2 || i === 6,
-      horizon = [307, 297, 320, 347, 266, 313, 270][i];
-    rect(0, 0, 600, 480, "#100e1c");
-    if (i === 0 || i === 4 || i === 6) p.drawImage(art["cinema-orbit"], -68, -53 + i * 2, 810, 530);
-    else p.drawImage(art["winds-saturn"], [-65, -224, -110, -23, -60, -175, -85][i], horizon - 360, 840, 435);
-    bank(art["winds-silk"], 104 + t * 3.7, horizon - 361, 840, 360);
-    bank(
-      art["cinema-anvils"],
-      [390, 153, 45, 638, 244, 440, 58][i] + t * 2.8,
-      horizon - (scud ? 270 : 206),
-      850,
-      315,
-    );
-    p.drawImage(art["cinema-valleys"], -128, horizon - 43, 858, 246);
-    bank(art["cinema-buttes"], [100, 389, 24, 90, 415, 227, 403][i], horizon - 45, 903, 266);
-    bank(art["cinema-trade"], 245 + t * 5, scud ? 191 : 263, 960, 312);
-    rect(
-      0,
-      0,
-      600,
-      480,
-      ["#f6ae5124", "#ff59421c", "#32193c9a", "#d032241c", "#643d8553", "#e1553f38", "#171443a1"][i],
-    );
-    if (scud) {
-      const s = (t + 2.3) % 14.7;
-      const strength = key(s, [
-        [0, 0],
-        [0.08, 1],
-        [0.16, 0],
-        [0.34, 0],
-        [0.36, 0.48],
-        [0.66, 0],
-        [8.1, 0],
-        [8.16, 0.6],
-        [8.32, 0],
-        [14.7, 0],
-      ]);
-      light(s < 4 ? 533 : 122, 157, 224, "#dfb5ff", strength * 0.77);
-    }
-    for (let j = 0; j < 85; j++) {
-      const r = seed(j + 982),
-        v = fract(seed(j + 45) + t * (0.07 + r * 0.16)),
-        x = 663 - v * 750,
-        y = 8 + seed(j + 285) * 340;
-      p.globalAlpha = (0.24 + 0.35 * r) * clamp(v * 9) * clamp((1 - v) * 9);
-      if (i === 2) stitch(x, y, x - 4, y + 9, "#bab0e1");
-      else rect(x, y, 1 + 14 * r ** 4, 1, j % 3 ? paper : "#ffa844");
-    }
-    p.globalAlpha = 1;
-    const shade = p.createLinearGradient(0, 299, 0, 468);
-    shade.addColorStop(0, "#170c2400");
-    shade.addColorStop(0.5, "#100d27cf");
-    shade.addColorStop(1, "#0b0919fc");
-    rect(0, 299, 600, 181, shade);
-  }
+  // Flight geometry always stays in instrument coordinates, including when
+  // a narrow window switches from the full panorama to a self-contained plot.
   const kit = {
     p,
     rect,
@@ -233,15 +144,25 @@ const drawFlight = (() => {
     fract,
     windArrow,
   };
-  function draw(c, t, age, i, test, result, diversion, art) {
+  function draw(c, t, age, i, test, result, diversion, art, panorama = false) {
     const args = test.args,
       answer = result?.answer,
       seq = Array.isArray(answer) ? answer : [],
       has = answer != null,
       grade = result?.pass ? aqua : hot;
-    const now = has ? max(0, age - 0.38) : 0;
-    world(i, t, art);
-    draw.log = null;
+    if (draw.test !== test || draw.result !== result?.answer) {
+      draw.reset();
+      draw.test = test;
+      draw.result = result?.answer;
+    }
+    const preview = !has && i === 0 && !reduce.matches && t >= draw.tap && t - draw.tap < 2.6;
+    const now = has ? max(0, age - 0.38) : preview ? min(1.49, t - draw.tap) : 0;
+    if (reduce.matches) t = 0;
+    aspect = panorama ? clamp((1.25 * c.canvas.clientHeight) / c.canvas.clientWidth, 0.68, 1.25) : 1;
+    p.clearRect(0, 0, 600, 480);
+    if (!panorama) paperSky(p, art, 600, 480, t, i);
+    draw.balloon = draw.log = null;
+    draw.grid = null;
     if (i === 2 || i >= 5) {
       draw.log = navigateFlight(kit, c, t, now, i, test, result, diversion, art);
       return;
@@ -291,9 +212,11 @@ const drawFlight = (() => {
           [1.1, 1.013],
           [1.45, 1],
         ]);
-      const y = Y(lane) + (Y(entry) - Y(lane)) * lift + (Y(end) - Y(entry)) * s;
+      // A tap tries only the commanded move. The wind still belongs to the player's code.
+      const back = preview ? lunar.smooth((t - draw.tap - 1.7) / 0.9) : 0;
+      const y = Y(lane) + ((Y(entry) - Y(lane)) * lift + (Y(end) - Y(entry)) * s) * (1 - back);
       const q = clamp(now / 4.4);
-      const x = 169 + 81 * (q * q * (6 + q * (-8 + 3 * q)));
+      const x = 169 + 81 * (q * q * (6 + q * (-8 + 3 * q))) * (1 - back);
       const fire =
         cmd < 0
           ? key(now, [
@@ -322,10 +245,24 @@ const drawFlight = (() => {
             [1.36, -0.83],
             [1.95, 0],
           ]);
+      const dy = wind.length > 1 ? Y(1) - Y(0) : 65;
+      draw.grid = {
+        x: 638,
+        y: 2 * Y(0) - dy,
+        dx: 440,
+        dy: 2 * dy,
+        cols: 1,
+        rows: wind.length,
+        read: (j) => `Lane ${j}  ·  ${wind[j] === 9 ? "Storm" : "Wind " + wind[j]}`,
+      };
       for (let j = 0; j < wind.length; j++) {
         const b = Y(j);
+        if (j === draw.probe) {
+          rect(319, b - dy / 2, 220, dy, "#132842ac");
+          light(451, b, 58, "#ffd76d", 0.44);
+        }
         rect(19, b, 550, 1, "#fff7df59");
-        if (wind[j] === 9) p.drawImage(art["winds-squall"], 412, b - 23);
+        if (wind[j] === 9) p.drawImage(art["passage-storm"], 421, b - 22, 60, 44);
         else if (wind[j]) windArrow(451, b, wind[j], t, 1.47, j === entry ? amber : paper);
         else rect(440, b, 22, 2, paper);
       }
@@ -335,7 +272,7 @@ const drawFlight = (() => {
       p.clip();
       rect(x + 44, y, 27, 2, has ? grade : paper);
       balloon(t, x, y, 0.42, fire, 0.004 * kick + 0.01 * eddy, kick - eddy * 3, art, 0);
-      if (lost && wind[entry] === 9 && arrived) p.drawImage(art["winds-squall"], x - 48, y - 52, 112, 98);
+      if (lost && wind[entry] === 9 && arrived) p.drawImage(art["passage-storm"], x - 48, y - 42, 112, 82);
       p.restore();
       show(c);
       label(
@@ -366,6 +303,8 @@ const drawFlight = (() => {
         29,
         "left",
       );
+      if (!has && !preview && !paused && !reduce.matches && draw.probe == null)
+        text(c, 1136, 861, "Tap the balloon to try the command", paper, 26, "right", 548);
       if (arrived)
         text(
           c,
@@ -387,6 +326,19 @@ const drawFlight = (() => {
         dw = real ? 120 : d,
         x = real ? 112 : 600 - (w * dw) / 2,
         y = real ? 104 : 389 - (h * d) / 2;
+      draw.grid = {
+        x,
+        y,
+        dx: dw,
+        dy: d,
+        cols: w,
+        rows: h,
+        read: (k) => {
+          const row = floor(k / w),
+            col = k % w;
+          return `Row ${row} × ${w} + column ${col} = ${k}   ·   ${image[row][col] ? "Dark" : "Bright"}`;
+        },
+      };
       const chosen = new Set(seq),
         expected = new Set(test.expected);
       if (real) {
@@ -463,15 +415,22 @@ const drawFlight = (() => {
           }
         }),
       );
+      if (draw.probe != null) {
+        c.strokeStyle = amber;
+        c.lineWidth = 5;
+        c.strokeRect(x + dw * (draw.probe % w) + 2, y + d * floor(draw.probe / w) + 2, dw - 4, d - 4);
+      }
       text(
         c,
         60,
         845,
-        real
-          ? has && result.pass && now >= 1.83
-            ? "Column 4 · lane 1  →  cell 22  →  +3 light"
-            : "Each dark cell shows its flat index."
-          : "Dark cells that share a side form one region.",
+        draw.probe != null
+          ? draw.grid.read(draw.probe)
+          : real
+            ? has && result.pass && now >= 1.83
+              ? "Column 4 · lane 1  →  cell 22  →  +3 light"
+              : "Each dark cell shows its flat index."
+            : "Dark cells that share a side form one region.",
         paper,
         28,
         "left",
@@ -496,6 +455,19 @@ const drawFlight = (() => {
     const delta = i === 1 ? 2 : max(1, max(...values) - min(...values)),
       mid = i === 1 ? 0 : (min(...values) + max(...values)) / 2;
     const Y = (v) => 838 - clamp((v - mid) / delta, -1, 1) * (i === 1 ? 58 : 133);
+    draw.grid = {
+      x: 72,
+      y: 643,
+      dx: 1050 / count,
+      dy: 317,
+      cols: count,
+      rows: 1,
+      read: (k) => {
+        if (i === 3) return `Beat ${k}  ·  tilt ${values[k]}`;
+        const pushes = args[1].filter(([a, b]) => a <= k && k <= b).map((f) => f[2]);
+        return `Column ${k}  ·  ${pushes.length > 6 ? pushes.length + " fronts" : pushes.map((n) => (n > 0 ? "+" + n : n)).join("   ") || "No fronts"}`;
+      },
+    };
     if (i === 1) {
       const j = clamp(floor(now * 1.5), 0, m - 1);
       let y = 143;
@@ -519,8 +491,8 @@ const drawFlight = (() => {
         [2.5, 61],
         [4, 73],
       ]);
-      p.drawImage(art["cinema-anvils"], -61, round(93 - drop), 690, 255);
-      p.drawImage(art["cinema-trade"], -65, round(162 - drop * 0.4), 785, 206);
+      p.globalAlpha = 0.74;
+      p.drawImage(art["passage-bank"], -256 + 12 * eddy, 183 - drop, 1040, 147);
       p.restore();
       for (let k = 0; k < min(7, m); k++) {
         const xx = 237 + k * 47,
@@ -590,7 +562,7 @@ const drawFlight = (() => {
       const index = clamp(now * 1.75, 0, m - 1),
         j = floor(index),
         v = values[j] + (values[min(j + 1, m - 1)] - values[j]) * fract(index);
-      const swing = clamp(v - values[0], -10, 10) * 2;
+      const swing = clamp((!has && draw.probe != null ? values[draw.probe] : v) - values[0], -10, 10) * 2;
       const valid = seq.length === 2 && seq[0] >= 0 && seq[1] >= seq[0] && seq[1] < m;
       const shot = valid && now >= seq[1] / 1.75;
       const sample = shot ? values.slice(seq[0], seq[1] + 1) : [];
@@ -609,14 +581,15 @@ const drawFlight = (() => {
       p.rect(267, 78, 287, 205);
       p.clip();
       const jitter = shot ? 0 : swing;
-      p.drawImage(art["cinema-orbit"], -83, 18, 788, 452);
-      p.drawImage(art["cinema-anvils"], -380 + round(jitter), -55, 1001, 404);
-      p.drawImage(art["cinema-trade"], -300 + round(jitter * 0.6), -24 + round(jitter * 1.2), 1060, 430);
+      p.save();
+      p.translate(247 + jitter * 0.6, 52 + jitter);
+      paperSky(p, art, 326, 258, shot ? seq[1] / 1.75 : t, 3);
+      p.restore();
       if (blur) {
         p.save();
         p.globalAlpha = 0.32;
         for (const factor of [-3, -1, 2, 4])
-          p.drawImage(frame, 267, 78, 287, 205, 267 - factor * blur, 78 + factor * blur * 2, 287, 205);
+          p.drawImage(frame, 534, 156, 574, 410, 267 - factor * blur, 78 + factor * blur * 2, 287, 205);
         p.restore();
       }
       rect(267, 78, 287, 205, shot ? "#ffbc3933" : "#4e2e3670");
@@ -662,8 +635,39 @@ const drawFlight = (() => {
         2,
       );
     }
+    if (!has && draw.probe == null)
+      text(
+        c,
+        600,
+        632,
+        i === 1 ? "Tap a column to see which fronts cross it." : "Tap a beat to tilt the camera.",
+        paper,
+        26,
+      );
+    if (draw.probe != null) {
+      const x = X(draw.probe);
+      c.fillStyle = "#ffd6752a";
+      c.fillRect(x - 510 / count, 665, 1020 / count, 292);
+      text(c, 600, 632, draw.grid.read(draw.probe), amber, 29, "center", 732);
+    }
     if (count < m) text(c, 1144, 656, `Showing ${count} of ${m}`, paper, 20, "right");
   }
+  draw.reset = () => {
+    draw.tap = -Infinity;
+    draw.probe = null;
+  };
+  draw.hit = (e) => {
+    const x = (e.offsetX * 1200) / e.currentTarget.clientWidth,
+      y = (e.offsetY * 960) / e.currentTarget.clientHeight;
+    const b = draw.balloon,
+      g = draw.grid;
+    if (b && Math.hypot((x / 2 - b.x) / b.aspect, (y / 2 - b.y - 30 * b.scale) * 0.64) < 114 * b.scale)
+      return "balloon";
+    if (!g) return null;
+    const col = floor((x - g.x) / g.dx),
+      row = floor((y - g.y) / g.dy);
+    return col >= 0 && col < g.cols && row >= 0 && row < g.rows ? row * g.cols + col : null;
+  };
   draw.drift = drift;
   return draw;
 })();

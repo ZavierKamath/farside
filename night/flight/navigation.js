@@ -136,17 +136,11 @@ function navigateFlight(kit, c, t, age, i, test, result, diversion, art) {
   const [column, lane] = b ? flightPoint(b, phase) : [-1, start];
   if (i >= 5) {
     // The oblique strip under the altitude lanes is the camera's footprint.
-    const passage = clamp((column + 1) / n),
-      sun = i === 5 ? 114 + passage * 38 : 145 + passage * 46;
-    p.drawImage(art["cinema-orbit"], -7, round(sun - 258), 696, 402);
-    p.drawImage(art["cinema-anvils"], -48 + round(drift(t * 0.1) * 12), -44, 714, 295);
-    p.drawImage(art["cinema-buttes"], -81, 107, 768, 199);
-    p.drawImage(art["cinema-trade"], -56 + round(drift(t * 0.18) * 11), 49, 714, 231);
-    const dusk = p.createLinearGradient(0, 25, 0, 230);
-    dusk.addColorStop(0, "#1c0f3488");
-    dusk.addColorStop(0.48, "#33122d22");
-    dusk.addColorStop(1, "#181434ca");
-    rect(0, 0, 600, 238, dusk);
+    const passage = clamp((column + 1) / n);
+    p.save();
+    p.beginPath();
+    p.roundRect(7, 222, 586, 103, 5);
+    p.clip();
     const terrain = art[i === 5 ? "terrain-ground" : "terrain-night"];
     p.drawImage(terrain, 76, 225, 510, 100);
     p.save();
@@ -162,7 +156,7 @@ function navigateFlight(kit, c, t, age, i, test, result, diversion, art) {
     p.drawImage(art["terrain-mist"], -round(22 * drift(t * 0.23, 101)) - 23, 214, 650, 123);
     p.globalAlpha = (i === 5 ? 0.04 : 0.23) + passage * 0.16;
     rect(0, 0, 600, 325, "#100f42");
-    p.globalAlpha = 1;
+    p.restore();
   }
   // Ease the tracking camera into and out of a pan over one column.
   const count = min(n, 10),
@@ -180,10 +174,7 @@ function navigateFlight(kit, c, t, age, i, test, result, diversion, art) {
   const patch = (j, k) => test.patch?.includes((k + 1) * 9 + j) && values[j][k] > 0;
   const arrow = (x, y, w, color) => windArrow(x, y, w, t + x * 0.03 + y, 0.77, color);
   function bolt(x, y) {
-    p.drawImage(art["winds-squall"], round(x) - 16, y - 12, 32, 24);
-    stitch(x + 2, y - 8, x - 4, y, gold, 2);
-    stitch(x - 4, y, x + 2, y, gold, 2);
-    stitch(x + 2, y, x - 4, y + 8, gold, 2);
+    p.drawImage(art["passage-storm"], x - 16, y - 13, 32, 26);
   }
   function gate(x, y, color, size) {
     for (const side of [-1, 1]) {
@@ -351,11 +342,13 @@ function navigateFlight(kit, c, t, age, i, test, result, diversion, art) {
         stitch(x - 7, y + sign * 8 + 1, x + 9, y - sign * 8 + 1, hot, 3);
       }
   }
-  const grad = p.createLinearGradient(0, 289, 0, 350);
-  grad.addColorStop(0, "#100e1c00");
-  grad.addColorStop(0.77, "#100e1cf3");
-  grad.addColorStop(1, "#100e1c");
-  rect(0, 289, 600, 191, grad);
+  // Let the ground print fall away into the indigo under the column log.
+  if (i >= 5) {
+    const grad = p.createLinearGradient(0, 298, 0, 326);
+    grad.addColorStop(0, "#101a3100");
+    grad.addColorStop(1, "#101a31");
+    rect(7, 298, 586, 28, grad);
+  }
   if (i === 2) {
     arrow(45, 338, -1, white);
     bolt(145, 338);

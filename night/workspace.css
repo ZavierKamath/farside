@@ -55,6 +55,16 @@
     padding-inline: 0.31em;
   }
 }
+@container (max-width: 460px) {
+  #bar:has(#tabs button:nth-child(4)) #tabs button {
+    padding-inline: 0.12em;
+    letter-spacing: -0.35px;
+  }
+  #bar:has(#tabs button:nth-child(4)) :is(#wrap, #popFile, #add) {
+    min-width: 26px;
+    padding-inline: 2px;
+  }
+}
 #wrap[aria-pressed="true"] {
   color: var(--gold);
 }
