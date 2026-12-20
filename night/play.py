@@ -4,6 +4,7 @@
 import argparse
 import json
 import secrets
+import signal
 import sys
 import threading
 import webbrowser
@@ -11,8 +12,10 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib import import_module
 from pathlib import Path
 
+import editor_files
 from engines import LANGUAGES
 from game import CHAPTER_DIRS, Conflict, Project
+from lsp import Hub
 
 
 def puzzles(chapter):
@@ -36,6 +39,12 @@ def make_server(home, port=0, chapter=1):
     gate = threading.Lock()
     active = threading.Lock()
     routes = {route(i) for i in CHAPTER_DIRS}
+    languages = Hub()
+
+    class Server(ThreadingHTTPServer):
+        def server_close(self):
+            super().server_close()
+            languages.close()
 
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, *_):
@@ -105,7 +114,11 @@ def make_server(home, port=0, chapter=1):
                     if project_id not in projects:
                         projects[project_id] = Project(home, lang, chapter=number)
                     project = projects[project_id]
-                if op in ("run", "practice"):
+                if op == "lsp":
+                    # A language server can take seconds to start. Keep it off
+                    # the grading and autosave locks, including during shutdown.
+                    result = languages.handle(project, q)
+                elif op in ("run", "practice"):
                     if not active.acquire(blocking=False):
                         raise ValueError("A run is already in progress.")
                     try:
@@ -120,7 +133,7 @@ def make_server(home, port=0, chapter=1):
             except Exception as e:
                 self.respond(400, {"error": str(e) or type(e).__name__})
 
-    server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+    server = Server(("127.0.0.1", port), Handler)
     host = "127.0.0.1:" + str(server.server_port)
     return server, "http://" + host + route(chapter) + "#" + key
 
@@ -146,8 +159,25 @@ def main():
         "--check", choices=LANGUAGES, help="test your code on the current full job, including earlier jobs"
     )
     p.add_argument("--languages", action="store_true", help="check for compilers and interpreters")
+    p.add_argument(
+        "--editor-files",
+        action="store_true",
+        help="add missing editor metadata to existing projects and exit",
+    )
     args = p.parse_args()
     home = args.home.expanduser().resolve()
+    if args.editor_files:
+        for folder in CHAPTER_DIRS.values():
+            for lang, data in LANGUAGES.items():
+                root = home / folder / lang
+                if (
+                    root.resolve() == root
+                    and (root / data["main"]).is_file()
+                    and (root / ".night/progress.json").is_file()
+                ):
+                    for path in editor_files.prepare(root, lang):
+                        print(f"Created {path}")
+        return
     if args.languages:
         for name, info in LANGUAGES.items():
             print(f"{name:<12} {info['name']:<15} {'ready' if info['available'] else info['requires']}")
@@ -205,6 +235,8 @@ def main():
     print(f"Far Side\n{url}\nProjects: {home}\nRun only code you trust. Ctrl+C stops the game.", flush=True)
     if not args.no_browser:
         webbrowser.open(url)
+    # Desktop launchers usually stop the game with SIGTERM rather than Ctrl+C.
+    signal.signal(signal.SIGTERM, signal.default_int_handler)
     try:
         server.serve_forever()
     except KeyboardInterrupt:

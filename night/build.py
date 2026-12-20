@@ -46,6 +46,7 @@ def build():
         ]
     }
     css += (src / "toy/workshop.css").read_text()
+    css += (cm / "addon/hint/show-hint.css").read_text() + (src / "lsp.css").read_text()
     for f in sorted((src / "toy/art").glob("*.webp")):
         images["toy-" + f.stem] = data(f, "image/webp")
     chapters = [src, src / "flight", src / "relay", src / "lake"]
@@ -66,6 +67,7 @@ def build():
         "addon/search/searchcursor",
         "addon/comment/comment",
         "addon/edit/matchbrackets",
+        "addon/hint/show-hint",
         "keymap/vim",
     ]
     js += [(cm / (name + ".js")).read_text() for name in libs]
@@ -81,6 +83,7 @@ def build():
             src / "flight/navigation.js",
             src / "flight/scene.js",
             src / "sky.js",
+            src / "lsp.js",
             src / "workspace.js",
             src / "diagrams.js",
             src / "relay/art/theatre.js",
@@ -107,9 +110,9 @@ def build():
 
         add("__main__.py", "from play import main\nmain()\n")
         add("game.html", page)
-        for f in [src / f for f in ["play.py", "game.py", "observations.py"]] + sorted(
-            (src / "engines").glob("*.py")
-        ):
+        for f in [
+            src / f for f in ["play.py", "game.py", "observations.py", "editor_files.py", "lsp.py"]
+        ] + sorted((src / "engines").glob("*.py")):
             add(f.relative_to(src).as_posix(), f.read_bytes())
         for directory in chapters[1:]:
             for name in ["__init__.py", "cases.py", "judge.py", "spec.json"]:

@@ -130,6 +130,7 @@ const switchChapter = async (target) => {
       requestId++;
       clearInterval(syncTimer);
       clearTimeout(saveTimer);
+      languageTools.leave();
       dlg.close();
       for (const name of panes.keys()) removePane(name);
       info = active = latest = null;
@@ -757,6 +758,7 @@ const modified = new Set();
 function edited(cm) {
   if (!info || !cm.state.file) return;
   modified.add(cm.state.file);
+  languageTools.changed();
   if (!dirty) retainLog();
   dirty = true;
   clearTimeout(saveTimer);
@@ -784,6 +786,7 @@ function reconcile(state) {
   if (!active || !(active in state.files))
     openFile(Object.keys(state.files).find((n) => !panes.has(n)) ?? null);
   else tabs();
+  languageTools.changed();
 }
 async function askConflict() {
   conflict = true;
@@ -1172,6 +1175,8 @@ async function switchEditor(startRun = false) {
   if (dlg.open) dlg.close();
   if (!external) previousWatch = watch;
   external = !external;
+  if (external) languageTools.leave();
+  else languageTools.enter();
   watch = external || previousWatch;
   const previous = $("#mission").getBoundingClientRect();
   reflow(() => {
@@ -1221,6 +1226,7 @@ $("#add").onclick = () => {
     const name = input.value.trim();
     try {
       info = await api("save", { name, text: "", create: true });
+      languageTools.changed();
       dlg.close();
       openFile(name);
       editor.focus();
@@ -1471,6 +1477,7 @@ async function start() {
       dlg.close();
       loadLevel(state);
       toggleVim(prefs.get("vim") === "yes");
+      languageTools.enter();
       note([293.66, 392]);
       if (!recording) {
         clearInterval(syncTimer);
@@ -1479,10 +1486,11 @@ async function start() {
     };
     modal(
       ui.trustTitle,
-      `<p>${ui.trust}</p><pre>${esc(state.path)}</pre><div class="row"><button class="primary" id="trust">${ui.trustYes}</button><button id="cancel">${ui.trustNo}</button></div>`,
+      `<p>${ui.trust}</p><pre>${esc(state.path)}</pre>${languageTools.consent()}<div class="row"><button class="primary" id="trust">${ui.trustYes}</button><button id="cancel">${ui.trustNo}</button></div>`,
     );
     $("#cancel").onclick = () => dlg.close();
     $("#trust").onclick = () => {
+      languageTools.approve();
       trusted = true;
       enter();
     };
@@ -1490,6 +1498,11 @@ async function start() {
     report(e);
   }
 }
+$("#languageTools").onclick = languageTools.panel;
+addEventListener("pagehide", languageTools.leave);
+addEventListener("pageshow", (e) => {
+  if (e.persisted && trusted && !external) languageTools.enter();
+});
 $("#begin").onclick = start;
 addEventListener("beforeunload", (e) => {
   if (info && modified.size) {

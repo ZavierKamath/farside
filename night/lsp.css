@@ -1,0 +1,147 @@
+#bar #languageTools {
+  gap: 0.35em;
+  padding-inline: 0.45em;
+  font-size: 0.84em;
+  font-weight: 600;
+  color: var(--dim);
+  font-variant-numeric: tabular-nums;
+}
+@container (min-width: 530px) {
+  #languageTools:not([data-count=''])::after {content:attr(data-count)}
+}
+@container (max-width: 460px) {
+  #bar:has(#tabs button:nth-child(4)) #languageTools {padding-inline: 1px;min-width: 25px}
+}
+#languageTools::before {
+  content: "";
+  width: 0.56em;
+  height: 0.56em;
+  border-radius: 50%;
+  border: 1px solid currentColor;
+}
+#bar #languageTools[data-state="on"] {
+  color: var(--good);
+}
+#bar #languageTools:is([data-state="issues"], [data-state="starting"], [data-state="error"]) {
+  color: var(--gold);
+}
+#languageTools:is([data-state="on"], [data-state="issues"])::before {
+  background: currentColor;
+}
+.recording #languageTools {
+  display: none;
+}
+@container (max-width:540px) {
+  #bar #languageTools {
+    font-size: 13px;
+    padding-inline: 4px;
+  }
+  #bar #popFile span {
+    display: none;
+  }
+  #bar #vim {
+    margin-left: 0;
+  }
+}
+@container (max-width:425px) {
+  #bar #languageTools::before,
+  #bar #vim i {
+    display: none;
+  }
+  #bar #vim[aria-checked="true"] {
+    color: var(--good);
+    background: #293d39;
+  }
+}
+.lsOption {
+  display: flex;
+  align-items: baseline;
+  gap: 0.55em;
+  line-height: 1.4;
+  margin: 0.9em 0;
+  cursor: pointer;
+}
+.lsOption input[type="checkbox"] {
+  appearance: auto;
+  width: 1em;
+  height: 1em;
+  min-height: 0;
+  flex-shrink: 0;
+  margin: 0;
+  accent-color: var(--good);
+  align-self: baseline;
+}
+#lsState {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+#lsProblems button {
+  display: block;
+  text-align: left;
+  padding: 0.7em 0.3em;
+  width: 100%;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--gold);
+  border-top: 1px solid var(--rule);
+  border-radius: 0;
+  font-family: var(--mono);
+  font-size: 0.87em;
+}
+.lsIssue {
+  text-decoration: underline wavy #8ed3eb;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+}
+.lsSeverity1 {
+  text-decoration-color: #ff8983;
+}
+.lsSeverity2 {
+  text-decoration-color: var(--gold);
+}
+.lsInlay {
+  display: inline-block;
+  vertical-align: baseline;
+  color: #adbfce;
+  background: #92aac31c;
+  border-radius: 3px;
+  user-select: none;
+  font-size: 0.84em;
+  line-height: 1.26;
+  padding: 0 0.27em;
+  margin-inline: 0.13em;
+  text-indent: 0;
+}
+#lsTip,
+.CodeMirror-hints {
+  box-sizing: border-box;
+  background: #182439;
+  color: #f1e9d9;
+  border: 1px solid #61758b;
+  box-shadow: 0 5px 18px #08091366;
+  font: 14px/1.48 var(--mono);
+  z-index: 100000;
+  border-radius: 6px;
+  max-width: min(35rem, 95vw);
+  max-height: min(18rem, 42dvh);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+#lsTip {
+  position: fixed;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  padding: 10px 13px;
+}
+.CodeMirror-hints {
+  padding: 4px;
+}
+li.CodeMirror-hint {
+  color: inherit;
+  padding: 0.18em 0.6em;
+  max-width: unset;
+}
+li.CodeMirror-hint-active {
+  background: #2f5966;
+  color: #fff;
+}

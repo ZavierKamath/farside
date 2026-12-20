@@ -9,6 +9,7 @@ from pathlib import Path
 from random import Random
 from threading import Lock
 
+import editor_files
 from engines import LANGUAGES, session, starter
 from engines.starters import FLIGHT, FLIGHT_HEADERS, JOBS
 from observations import HOOKS, PRACTICE, SETS, scan, verdict
@@ -65,6 +66,8 @@ class Project:
                     preamble = FLIGHT_HEADERS.get(lang, '') if self.chapter > 1 else ''
                     atomic(self.root / self.main, preamble + self.stub(0).lstrip('\n'))
             self.save()
+        # The launcher also opens older folders created before editor support.
+        editor_files.prepare(self.root, self.lang)
 
     def launch(self, home):
         # Never edit the observatory or pick up unfinished experiments. Start
@@ -110,7 +113,11 @@ class Project:
                     continue
                 if path.stat().st_size > 512000:
                     raise ValueError(f"{name} is too large. Keep source files under 512 KB.")
-                files[name] = path.read_text(encoding="utf8")
+                text = path.read_text(encoding="utf8")
+                # Generated metadata belongs to the editor, not a winning snapshot.
+                # As soon as the player customizes it, treat it like any other file.
+                if text != editor_files.TEMPLATES.get(self.lang, {}).get(name):
+                    files[name] = text
                 if len(files) > 128:
                     raise ValueError("Use at most 128 source files in one project.")
         return files
@@ -158,7 +165,7 @@ class Project:
                 if q.get("create") and name in files:
                     raise ValueError("That file already exists.")
                 atomic(path, text)
-                if name not in self.snapshot():
+                if name not in self.snapshot() and name not in editor_files.TEMPLATES.get(self.lang, {}):
                     path.unlink()
                     raise ValueError("Choose a source file extension.")
             elif op == "move":

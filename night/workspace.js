@@ -47,6 +47,7 @@ function makeEditor(container) {
     element.style.textIndent = `-${indent}px`;
     element.style.paddingLeft = `${indent + 4}px`;
   });
+  languageTools.bind(cm);
   cm.on("change", edited);
   cm.on("cursorActivity", () => {
     if (cm === currentEditor()) pos();

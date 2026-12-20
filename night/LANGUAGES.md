@@ -101,6 +101,43 @@ Inputs and results fit 32 bits. Some intermediate sums do not. When measuring wa
 
 For C, the build provides `#include "night.h"`. A `Vec` contains `int len` and `int *data`. A `Matrix` contains `int len` and `Vec *data`. Read an element with `pixels.data[y].data[x]`. Use `Vec result = vec(n);` for a zero-filled vector, `vec(0)` for an empty vector, or `pair(x, step)` for two values. Keep returned storage alive until the runner reads it. The process releases it on exit.
 
+## Language servers
+
+The built-in editor can show types, errors and suggestions from a language server, the same tool Neovim, VS Code and Zed use. When you trust a project, leave **Start a local language server** checked. The **LSP** button beside **Vim** shows whether the server is running and lists its errors. Point at a name or press Alt + K to see its type. Press Ctrl + Space for completions. Press F12 or Ctrl-click a name to jump to its definition. Faint labels such as `: i32` are inlay hints. Turn them off in the **LSP** panel.
+
+These suggestions come from your local tools, not the game’s tests. A clean editor doesn’t mean your answer is right. The game looks for these servers in `~/.local/share/nvim/mason/bin`, then on your `PATH`:
+
+| Key | Server |
+| --- | --- |
+| `py` | `basedpyright-langserver`, `pyright-langserver` or `pylsp` |
+| `js`, `ts` | `vtsls` or `typescript-language-server` |
+| `rust` | `rust-analyzer` (needs `cargo` on your `PATH`) |
+| `c`, `cpp` | `clangd` |
+| `go` | `gopls` |
+| `lua` | `lua-language-server` |
+| `ruby` | `ruby-lsp` or `solargraph` |
+| `java` | `jdtls` |
+
+To use a different command, set `FAR_SIDE_LSP_<KEY>` before starting the game, for example `FAR_SIDE_LSP_PY="pylsp -v"`. The game runs it without a shell. **Custom** projects only use a server you set this way.
+
+### Your own editor
+
+Language servers need to know where a project starts. Far Side builds Rust with `rustc` and Go with its own module name, so the game adds a few small settings files the first time it opens each project folder:
+
+| Key | Added files |
+| --- | --- |
+| `rust` | `Cargo.toml`, with `main.rs` as a library |
+| `go` | `go.mod` for module `night` |
+| `c` | `night.h` and `compile_flags.txt` |
+| `cpp` | `compile_flags.txt` |
+| `py` | `pyrightconfig.json` |
+| `js`, `ts` | `jsconfig.json` or `tsconfig.json` |
+| `lua` | `.luarc.json` for Lua 5.3 |
+
+The game never replaces a file you already have. These files don’t count as your code in snapshots unless you change them. Without `Cargo.toml`, rust-analyzer attaches in Neovim but shows no types, errors or hints. To add the files to existing projects without opening the game, run `python3 Far-Side.pyz --editor-files`.
+
+The game still ignores `[dependencies]` in `Cargo.toml`, so crates won’t build yet. Rust-analyzer will warn that your functions are unused because the game, not your code, calls them. Add `#![allow(dead_code)]` at the top of `main.rs` if that bothers you.
+
 ## Using another local language
 
 Select **Custom**. The project starts with working Python stubs. Keep `main.py` for the new function signatures. Once you add `run.sh`, the launcher calls `sh run.sh INPUT OUTPUT` instead of running the Python stubs. Both arguments are paths relative to the temporary project directory. Your script can invoke any installed compiler or interpreter. For example, a Swift project can use the following `run.sh`.
